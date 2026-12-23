@@ -146,12 +146,23 @@ export function ApplicationsPage() {
         (filter === 'todas' ? (
           <EmptyState
             title="Todavía no registraste postulaciones"
-            description="Creá la primera con «Nueva postulación»."
+            description="Registrá la primera para seguir cada proceso."
+            action={
+              <Button onClick={() => openDialog({})}>
+                <Plus aria-hidden />
+                Nueva postulación
+              </Button>
+            }
           />
         ) : (
           <EmptyState
             title="No hay postulaciones con este estado"
-            description="Cambiá el filtro de estado o creá una nueva."
+            description="Mostrá todas para ver el resto de tus postulaciones."
+            action={
+              <Button variant="outline" onClick={() => changeFilter('todas')}>
+                Ver todas
+              </Button>
+            }
           />
         ))}
 

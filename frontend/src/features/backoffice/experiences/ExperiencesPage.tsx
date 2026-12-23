@@ -64,13 +64,15 @@ export function ExperiencesPage() {
     });
   };
 
+  const newExperience = () => setEditing({ title: 'Nueva experiencia' });
+
   return (
     <>
       <PageHeader
         title="Experiencias"
         description="Trayectoria laboral que alimenta la vista pública y los perfiles curados."
         actions={
-          <Button onClick={() => setEditing({ title: 'Nueva experiencia' })}>
+          <Button onClick={newExperience}>
             <Plus aria-hidden />
             Nueva experiencia
           </Button>
@@ -89,6 +91,12 @@ export function ExperiencesPage() {
         <EmptyState
           title="Todavía no hay experiencias"
           description="Creá la primera para empezar."
+          action={
+            <Button onClick={newExperience}>
+              <Plus aria-hidden />
+              Nueva experiencia
+            </Button>
+          }
         />
       )}
 

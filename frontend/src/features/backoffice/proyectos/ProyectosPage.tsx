@@ -139,6 +139,12 @@ function ProjectsSection() {
         <EmptyState
           title="Todavía no hay proyectos"
           description="Creá el primero para mostrarlo en los perfiles curados."
+          action={
+            <Button size="sm" onClick={() => setEditing({ title: 'Nuevo proyecto' })}>
+              <Plus aria-hidden />
+              Nuevo proyecto
+            </Button>
+          }
         />
       )}
 
@@ -224,6 +230,11 @@ function RepositoriesSection() {
   // La URL que el servidor rechazó por repetida (409): el error va en el campo, no en un aviso.
   const [conflictUrl, setConflictUrl] = useState<string | null>(null);
 
+  const newRepository = () => {
+    setConflictUrl(null);
+    setEditing({ title: 'Nuevo repositorio' });
+  };
+
   const openEdit = (repository: AdminRepository) => {
     setConflictUrl(null);
     setEditing({
@@ -266,13 +277,7 @@ function RepositoriesSection() {
     <Section
       label="Repositorios destacados"
       action={
-        <Button
-          size="sm"
-          onClick={() => {
-            setConflictUrl(null);
-            setEditing({ title: 'Nuevo repositorio' });
-          }}
-        >
+        <Button size="sm" onClick={newRepository}>
           <Plus aria-hidden />
           Nuevo repositorio
         </Button>
@@ -290,6 +295,12 @@ function RepositoriesSection() {
         <EmptyState
           title="Todavía no hay repositorios"
           description="Cargá al menos dos para que la sección se muestre en los perfiles curados."
+          action={
+            <Button size="sm" onClick={newRepository}>
+              <Plus aria-hidden />
+              Nuevo repositorio
+            </Button>
+          }
         />
       )}
 
@@ -426,6 +437,12 @@ function SocialLinksSection() {
         <EmptyState
           title="Todavía no hay enlaces sociales"
           description="Agregá GitHub, LinkedIn o el canal que quieras mostrar."
+          action={
+            <Button size="sm" onClick={() => setEditing({ title: 'Nuevo enlace' })}>
+              <Plus aria-hidden />
+              Nuevo enlace
+            </Button>
+          }
         />
       )}
 

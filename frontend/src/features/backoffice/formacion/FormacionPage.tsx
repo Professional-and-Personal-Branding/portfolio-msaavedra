@@ -120,6 +120,12 @@ function EducationSection() {
         <EmptyState
           title="Todavía no hay formación cargada"
           description="Creá la primera para que aparezca en el sitio."
+          action={
+            <Button onClick={() => setEditing({ title: 'Nueva formación' })}>
+              <Plus aria-hidden />
+              Nueva formación
+            </Button>
+          }
         />
       )}
       {education.data && education.data.length > 0 && (
@@ -216,6 +222,12 @@ function CertificationsSection() {
         <EmptyState
           title="Todavía no hay certificaciones"
           description="Creá la primera para que aparezca en el sitio."
+          action={
+            <Button onClick={() => setEditing({ title: 'Nueva certificación' })}>
+              <Plus aria-hidden />
+              Nueva certificación
+            </Button>
+          }
         />
       )}
       {certifications.data && certifications.data.length > 0 && (
