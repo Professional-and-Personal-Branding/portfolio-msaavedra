@@ -1,24 +1,17 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/components/ui/dialog';
-import { Input } from '@/shared/components/ui/input';
-import { Label } from '@/shared/components/ui/label';
 import { formatCount } from '@/shared/i18n/plural';
 import type { AdminSkill, AdminSkillCategory } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
-import { UnsavedChangesPrompt } from '../shared/UnsavedChangesPrompt';
-import { useDialogDiscardGuard } from '../shared/use-dialog-discard-guard';
-import { toCategoryBody, toSkillBody, type CategoryDraft, type SkillDraft } from './skills-form';
-import { ChipListField } from '../shared/fields/ChipListField';
-import { LocalizedField } from '../shared/fields/LocalizedField';
+import { CategoryDialog, SkillDialog } from './SkillDialogs';
+import {
+  toCategoryBody,
+  toSkillCreate,
+  toSkillPatch,
+  type CategoryDraft,
+  type SkillDraft,
+} from './skills-form';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { useEditParam } from '../shared/use-edit-param';
@@ -40,19 +33,12 @@ export function SkillsPage() {
   const saveSkill = useSaveSkill();
   const deleteSkill = useDeleteSkill();
 
+  // Valores con los que se abrió cada diálogo (el formulario vive dentro del diálogo, D5).
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null);
   const [skillDraft, setSkillDraft] = useState<SkillDraft | null>(null);
-  // Borrador al abrir cada diálogo: contra él se mide si hay cambios (D12).
-  const [categoryBase, setCategoryBase] = useState<CategoryDraft | null>(null);
-  const [skillBase, setSkillBase] = useState<SkillDraft | null>(null);
-  const openCategory = (draft: CategoryDraft) => {
-    setCategoryBase(draft);
-    setCategoryDraft(draft);
-  };
-  const openSkill = (draft: SkillDraft) => {
-    setSkillBase(draft);
-    setSkillDraft(draft);
-  };
+  const openCategory = (draft: CategoryDraft) => setCategoryDraft(draft);
+  const openSkill = (draft: SkillDraft) => setSkillDraft(draft);
+  const newCategory = () => openCategory({ name: { es: '', en: '' }, order: 0 });
   const editCategory = (category: AdminSkillCategory) =>
     openCategory({
       id: category.id,
@@ -63,7 +49,7 @@ export function SkillsPage() {
     openSkill({
       id: skill.id,
       categoryId: category.id,
-      categoryName: category.name.es,
+      originalCategoryId: category.id,
       name: skill.name,
       tags: [...skill.tags],
       order: skill.order,
@@ -81,33 +67,12 @@ export function SkillsPage() {
     },
     onFound: ({ category, skill }) => (skill ? editSkill(category, skill) : editCategory(category)),
   });
-  const categoryGuard = useDialogDiscardGuard({
-    dirty:
-      categoryDraft !== null &&
-      categoryBase !== null &&
-      JSON.stringify(toCategoryBody(categoryDraft)) !==
-        JSON.stringify(toCategoryBody(categoryBase)),
-    onClose: () => setCategoryDraft(null),
-  });
-  const skillGuard = useDialogDiscardGuard({
-    dirty:
-      skillDraft !== null &&
-      skillBase !== null &&
-      JSON.stringify(toSkillBody(skillDraft)) !== JSON.stringify(toSkillBody(skillBase)),
-    onClose: () => setSkillDraft(null),
-  });
-
-  const submitCategory = (event: FormEvent) => {
-    event.preventDefault();
-    if (!categoryDraft || !categoryDraft.name.es.trim()) return;
+  const submitCategory = (draft: CategoryDraft) => {
     saveCategory.mutate(
-      {
-        id: categoryDraft.id,
-        body: toCategoryBody(categoryDraft),
-      },
+      { id: draft.id, body: toCategoryBody(draft) },
       {
         onSuccess: () => {
-          notifySuccess(categoryDraft.id ? 'Categoría actualizada' : 'Categoría creada');
+          notifySuccess(draft.id ? 'Categoría actualizada' : 'Categoría creada');
           setCategoryDraft(null);
         },
         onError: (error) => notifyError(error),
@@ -115,23 +80,20 @@ export function SkillsPage() {
     );
   };
 
-  const submitSkill = (event: FormEvent) => {
-    event.preventDefault();
-    if (!skillDraft || !skillDraft.name.trim()) return;
-    saveSkill.mutate(
-      {
-        id: skillDraft.id,
-        categoryId: skillDraft.categoryId,
-        body: toSkillBody(skillDraft),
+  const submitSkill = (draft: SkillDraft) => {
+    const options = {
+      onSuccess: () => {
+        notifySuccess(draft.id ? 'Skill actualizada' : 'Skill creada');
+        setSkillDraft(null);
       },
-      {
-        onSuccess: () => {
-          notifySuccess(skillDraft.id ? 'Skill actualizada' : 'Skill creada');
-          setSkillDraft(null);
-        },
-        onError: (error) => notifyError(error),
-      },
-    );
+      // Un 404 (la categoría se borró en otra pestaña) deja el diálogo abierto con lo escrito.
+      onError: (error: Error) => notifyError(error),
+    };
+    if (draft.id !== undefined) {
+      saveSkill.mutate({ id: draft.id, patch: toSkillPatch(draft) }, options);
+    } else {
+      saveSkill.mutate({ categoryId: draft.categoryId, create: toSkillCreate(draft) }, options);
+    }
   };
 
   return (
@@ -140,7 +102,7 @@ export function SkillsPage() {
         title="Skills"
         description="Categorías y habilidades técnicas; sus tags deciden qué aparece en cada perfil curado."
         actions={
-          <Button onClick={() => openCategory({ name: { es: '', en: '' }, order: 0 })}>
+          <Button onClick={newCategory}>
             <Plus aria-hidden />
             Nueva categoría
           </Button>
@@ -152,7 +114,16 @@ export function SkillsPage() {
         <ErrorPanel message={categories.error.message} onRetry={() => void categories.refetch()} />
       )}
       {categories.data?.length === 0 && (
-        <EmptyState title="Todavía no hay categorías" description="Creá la primera para empezar." />
+        <EmptyState
+          title="Todavía no hay categorías"
+          description="Creá la primera para empezar."
+          action={
+            <Button onClick={newCategory}>
+              <Plus aria-hidden />
+              Nueva categoría
+            </Button>
+          }
+        />
       )}
 
       {categories.data && categories.data.length > 0 && (
@@ -171,7 +142,7 @@ export function SkillsPage() {
               onAddSkill={() =>
                 openSkill({
                   categoryId: category.id,
-                  categoryName: category.name.es,
+                  originalCategoryId: category.id,
                   name: '',
                   tags: [],
                   order: category.skills.length,
@@ -189,110 +160,25 @@ export function SkillsPage() {
         </div>
       )}
 
-      {/* Categoría */}
-      <Dialog
-        open={categoryDraft !== null}
-        onOpenChange={(open) => !open && categoryGuard.requestClose()}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{categoryDraft?.id ? 'Editar categoría' : 'Nueva categoría'}</DialogTitle>
-            <DialogDescription>
-              El nombre se muestra en la grilla de skills de la vista pública.
-            </DialogDescription>
-          </DialogHeader>
-          {categoryDraft && (
-            <form onSubmit={submitCategory} className="flex flex-col gap-4" noValidate>
-              <LocalizedField
-                label="Nombre"
-                required
-                value={categoryDraft.name}
-                onChange={(name) =>
-                  setCategoryDraft({ ...categoryDraft, name: { es: name.es, en: name.en ?? '' } })
-                }
-              />
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="category-order">Orden</Label>
-                <Input
-                  id="category-order"
-                  type="number"
-                  min={0}
-                  value={categoryDraft.order}
-                  onChange={(event) =>
-                    setCategoryDraft({ ...categoryDraft, order: Number(event.target.value) })
-                  }
-                />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={categoryGuard.requestClose}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={saveCategory.isPending}>
-                  {saveCategory.isPending ? 'Guardando…' : 'Guardar'}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-          <UnsavedChangesPrompt {...categoryGuard.promptProps} />
-        </DialogContent>
-      </Dialog>
-
-      {/* Skill */}
-      <Dialog
-        open={skillDraft !== null}
-        onOpenChange={(open) => !open && skillGuard.requestClose()}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{skillDraft?.id ? 'Editar skill' : 'Nueva skill'}</DialogTitle>
-            <DialogDescription>
-              {skillDraft ? `Categoría: ${skillDraft.categoryName}` : ''}
-            </DialogDescription>
-          </DialogHeader>
-          {skillDraft && (
-            <form onSubmit={submitSkill} className="flex flex-col gap-4" noValidate>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="skill-name">
-                  Nombre<span className="text-brand-ink"> *</span>
-                </Label>
-                <Input
-                  id="skill-name"
-                  value={skillDraft.name}
-                  onChange={(event) => setSkillDraft({ ...skillDraft, name: event.target.value })}
-                />
-              </div>
-              <ChipListField
-                label="Tags"
-                value={skillDraft.tags}
-                placeholder="java"
-                description="Deciden en qué perfiles curados aparece esta skill."
-                onChange={(tags) => setSkillDraft({ ...skillDraft, tags })}
-              />
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="skill-order">Orden</Label>
-                <Input
-                  id="skill-order"
-                  type="number"
-                  min={0}
-                  value={skillDraft.order}
-                  onChange={(event) =>
-                    setSkillDraft({ ...skillDraft, order: Number(event.target.value) })
-                  }
-                />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={skillGuard.requestClose}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={saveSkill.isPending}>
-                  {saveSkill.isPending ? 'Guardando…' : 'Guardar'}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-          <UnsavedChangesPrompt {...skillGuard.promptProps} />
-        </DialogContent>
-      </Dialog>
+      {categoryDraft && (
+        <CategoryDialog
+          key={categoryDraft.id ?? 'nueva'}
+          initial={categoryDraft}
+          saving={saveCategory.isPending}
+          onSubmit={submitCategory}
+          onClose={() => setCategoryDraft(null)}
+        />
+      )}
+      {skillDraft && (
+        <SkillDialog
+          key={skillDraft.id ?? `nueva-${skillDraft.categoryId}`}
+          initial={skillDraft}
+          categories={categories.data ?? []}
+          saving={saveSkill.isPending}
+          onSubmit={submitSkill}
+          onClose={() => setSkillDraft(null)}
+        />
+      )}
     </>
   );
 }

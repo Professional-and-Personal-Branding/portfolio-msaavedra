@@ -13,6 +13,7 @@ export type AdminSkillCategory = Schemas['AdminSkillCategoryResponse'];
 export type AdminSkill = Schemas['AdminSkillResponse'];
 export type CreateSkillCategoryBody = Schemas['CreateSkillCategoryDto'];
 export type CreateSkillBody = Schemas['CreateSkillDto'];
+export type UpdateSkillBody = Schemas['UpdateSkillDto'];
 
 export type AdminCuratedProfile = Schemas['AdminCuratedProfileResponse'];
 export type CreateCuratedProfileBody = Schemas['CreateCuratedProfileDto'];
