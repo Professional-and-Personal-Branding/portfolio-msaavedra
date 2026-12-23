@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { KeyRound, Pause, Play, RefreshCw, Trash2 } from 'lucide-react';
+import { KeyRound, Pause, Play, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
-import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -11,6 +10,7 @@ import { isHttpError } from '@/shared/lib/api-client';
 import type { IntegrationStatus } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { PageHeader } from '../shared/PageHeader';
+import { StatusBadge } from '../shared/StatusBadge';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { AiUsageBlock } from './AiUsageBlock';
 import {
@@ -144,14 +144,8 @@ function IntegrationCard({ status }: { status: IntegrationStatus }) {
           <h2 id={headingId} className="text-lg font-semibold">
             {status.provider}
           </h2>
-          <Badge variant="outline" className={state.tone}>
-            {state.text}
-          </Badge>
-          {status.stale && (
-            <Badge variant="outline" className="text-danger-ink">
-              {STALE_LABEL}
-            </Badge>
-          )}
+          <StatusBadge icon={state.icon} tone={state.tone} label={state.text} />
+          {status.stale && <StatusBadge icon={TriangleAlert} tone="danger" label={STALE_LABEL} />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={onSync} disabled={sync.isPending || !status.enabled}>
@@ -308,6 +302,7 @@ function CredentialForm({ provider, stored }: { provider: string; stored: boolea
         </Button>
         {stored && (
           <ConfirmDialog
+            tone="destructive"
             open={confirming}
             onOpenChange={setConfirming}
             trigger={

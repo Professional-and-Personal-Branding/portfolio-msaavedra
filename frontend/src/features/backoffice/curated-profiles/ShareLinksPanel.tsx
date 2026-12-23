@@ -1,4 +1,4 @@
-import { Check, Copy, Link2, Pencil, TriangleAlert, X } from 'lucide-react';
+import { Check, Copy, Link2, Link2Off, Pencil, TriangleAlert, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -24,6 +24,8 @@ import {
   type SavedProfileRef,
   type ShareUrlContext,
 } from './share-link-url';
+import { IconButton } from '../shared/IconButton';
+import { StatusBadge } from '../shared/StatusBadge';
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('es');
 
@@ -240,35 +242,39 @@ function ShareLinkRow({
             <Button type="submit" size="sm" disabled={rename.isPending}>
               Guardar etiqueta
             </Button>
-            <Button
+            <IconButton
               type="button"
               variant="ghost"
               size="icon"
-              aria-label="Cancelar"
+              label="Cancelar"
               onClick={() => {
                 setEditing(false);
                 setLabel(link.label);
               }}
             >
               <X aria-hidden />
-            </Button>
+            </IconButton>
           </form>
         ) : (
           <>
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{link.label}</span>
-            <Button
+            <IconButton
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Renombrar el enlace ${link.label}`}
+              label={`Renombrar el enlace ${link.label}`}
               onClick={() => setEditing(true)}
             >
               <Pencil aria-hidden />
-            </Button>
+            </IconButton>
           </>
         )}
         {link.portal && <Badge variant="outline">{link.portal}</Badge>}
-        {revoked ? <Badge variant="outline">Revocado</Badge> : <Badge>Activo</Badge>}
+        {revoked ? (
+          <StatusBadge icon={Link2Off} tone="muted" label="Revocado" />
+        ) : (
+          <StatusBadge icon={Link2} tone="success" label="Activo" />
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-text-dim">
@@ -294,6 +300,7 @@ function ShareLinkRow({
                 Copiar link
               </Button>
               <ConfirmDialog
+                tone="destructive"
                 trigger={
                   <Button
                     type="button"

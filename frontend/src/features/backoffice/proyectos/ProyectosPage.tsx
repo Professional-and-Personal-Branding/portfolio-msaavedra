@@ -40,6 +40,7 @@ import {
   useSaveSocialLink,
   useSocialLinks,
 } from './use-proyectos-api';
+import { IconButton } from '../shared/IconButton';
 
 interface Editing<T> {
   id?: string;
@@ -184,19 +185,20 @@ function ProjectsSection() {
 
               <span className="text-xs text-text-dim">orden {project.order}</span>
 
-              <Button
+              <IconButton
                 variant="outline"
                 size="icon-sm"
-                aria-label={`Editar ${project.name}`}
+                label={`Editar ${project.name}`}
                 onClick={() => openEdit(project)}
               >
                 <Pencil aria-hidden />
-              </Button>
+              </IconButton>
               <ConfirmDialog
+                tone="destructive"
                 trigger={
-                  <Button variant="outline" size="icon-sm" aria-label={`Borrar ${project.name}`}>
+                  <IconButton variant="outline" size="icon-sm" label={`Borrar ${project.name}`}>
                     <Trash2 aria-hidden />
-                  </Button>
+                  </IconButton>
                 }
                 title="Borrar proyecto"
                 description={`Se borrará "${project.name}". Esta acción no se puede deshacer.`}
@@ -340,23 +342,24 @@ function RepositoriesSection() {
 
               <span className="text-xs text-text-dim">orden {repository.order}</span>
 
-              <Button
+              <IconButton
                 variant="outline"
                 size="icon-sm"
-                aria-label={`Editar repositorio ${repository.name}`}
+                label={`Editar repositorio ${repository.name}`}
                 onClick={() => openEdit(repository)}
               >
                 <Pencil aria-hidden />
-              </Button>
+              </IconButton>
               <ConfirmDialog
+                tone="destructive"
                 trigger={
-                  <Button
+                  <IconButton
                     variant="outline"
                     size="icon-sm"
-                    aria-label={`Borrar repositorio ${repository.name}`}
+                    label={`Borrar repositorio ${repository.name}`}
                   >
                     <Trash2 aria-hidden />
-                  </Button>
+                  </IconButton>
                 }
                 title="Borrar repositorio"
                 description={`Se borrará "${repository.name}" de la lista. El repositorio en GitHub no se toca. Esta acción no se puede deshacer.`}
@@ -478,23 +481,24 @@ function SocialLinksSection() {
 
               <span className="text-xs text-text-dim">orden {link.order}</span>
 
-              <Button
+              <IconButton
                 variant="outline"
                 size="icon-sm"
-                aria-label={`Editar enlace ${link.label.es}`}
+                label={`Editar enlace ${link.label.es}`}
                 onClick={() => openEdit(link)}
               >
                 <Pencil aria-hidden />
-              </Button>
+              </IconButton>
               <ConfirmDialog
+                tone="destructive"
                 trigger={
-                  <Button
+                  <IconButton
                     variant="outline"
                     size="icon-sm"
-                    aria-label={`Borrar enlace ${link.label.es}`}
+                    label={`Borrar enlace ${link.label.es}`}
                   >
                     <Trash2 aria-hidden />
-                  </Button>
+                  </IconButton>
                 }
                 title="Borrar enlace social"
                 description={`Se borrará el enlace a ${link.label.es} y dejará de verse en la vista pública.`}

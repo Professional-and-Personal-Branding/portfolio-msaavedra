@@ -1,9 +1,9 @@
 import { Plus, X } from 'lucide-react';
 import { useId, useState, type KeyboardEvent } from 'react';
-import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Textarea } from '@/shared/components/ui/textarea';
+import { IconButton } from '../IconButton';
 
 export interface ChipListFieldProps {
   label: string;
@@ -65,15 +65,15 @@ export function ChipListField({
                 rows={2}
                 onChange={(event) => updateAt(index, event.target.value)}
               />
-              <Button
+              <IconButton
                 type="button"
                 variant="outline"
                 size="icon-sm"
-                aria-label={`Quitar ${label} ${index + 1}`}
+                label={`Quitar ${label} ${index + 1}`}
                 onClick={() => removeAt(index)}
               >
                 <X aria-hidden />
-              </Button>
+              </IconButton>
             </li>
           ))}
         </ul>
@@ -115,15 +115,15 @@ export function ChipListField({
             onKeyDown={onKeyDown}
           />
         )}
-        <Button
+        <IconButton
           type="button"
           variant="outline"
           size="icon-sm"
-          aria-label={`Agregar ${label}`}
+          label={`Agregar ${label}`}
           onClick={add}
         >
           <Plus aria-hidden />
-        </Button>
+        </IconButton>
       </div>
       {description && <p className="text-xs text-text-dim">{description}</p>}
     </div>

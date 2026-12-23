@@ -24,6 +24,7 @@ import {
   useSaveSkillCategory,
   useSkillCategories,
 } from '../shared/use-admin-api';
+import { IconButton } from '../shared/IconButton';
 
 /** Gestión de categorías y skills (spec `admin-content-management`). */
 export function SkillsPage() {
@@ -207,23 +208,24 @@ function CategoryCard({
         <span className="text-xs text-text-dim">
           {formatCount(category.skills.length, { one: 'skill', other: 'skills' })}
         </span>
-        <Button
+        <IconButton
           variant="outline"
           size="icon-sm"
-          aria-label={`Editar categoría ${category.name.es}`}
+          label={`Editar categoría ${category.name.es}`}
           onClick={onEdit}
         >
           <Pencil aria-hidden />
-        </Button>
+        </IconButton>
         <ConfirmDialog
+          tone="destructive"
           trigger={
-            <Button
+            <IconButton
               variant="outline"
               size="icon-sm"
-              aria-label={`Borrar categoría ${category.name.es}`}
+              label={`Borrar categoría ${category.name.es}`}
             >
               <Trash2 aria-hidden />
-            </Button>
+            </IconButton>
           }
           title="Borrar categoría"
           description={`Se borrará "${category.name.es}" y también ${category.skills.length === 1 ? 'su' : 'sus'} ${formatCount(category.skills.length, { one: 'skill', other: 'skills' })}. Esta acción no se puede deshacer.`}
@@ -248,19 +250,20 @@ function CategoryCard({
               {skill.tags.length > 0 && (
                 <span className="text-[10px] text-text-dim">{skill.tags.join(',')}</span>
               )}
-              <Button
+              <IconButton
                 variant="ghost"
                 size="icon-xs"
-                aria-label={`Editar ${skill.name}`}
+                label={`Editar ${skill.name}`}
                 onClick={() => onEditSkill(skill)}
               >
                 <Pencil aria-hidden />
-              </Button>
+              </IconButton>
               <ConfirmDialog
+                tone="destructive"
                 trigger={
-                  <Button variant="ghost" size="icon-xs" aria-label={`Borrar ${skill.name}`}>
+                  <IconButton variant="ghost" size="icon-xs" label={`Borrar ${skill.name}`}>
                     <Trash2 aria-hidden />
-                  </Button>
+                  </IconButton>
                 }
                 title="Borrar skill"
                 description={`Se borrará "${skill.name}" de ${category.name.es}.`}

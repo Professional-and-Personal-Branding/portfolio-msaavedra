@@ -1,6 +1,5 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { CircleDot, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import type { AdminExperience, CreateExperienceBody } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
@@ -17,6 +16,8 @@ import {
 } from '../shared/use-admin-api';
 import { ExperienceForm } from './ExperienceForm';
 import { toFormValues, type ExperienceFormValues } from './experience-form';
+import { IconButton } from '../shared/IconButton';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface Editing {
   id?: string;
@@ -112,9 +113,7 @@ export function ExperiencesPage() {
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   {experience.role.es}
                   {experience.current && (
-                    <Badge variant="outline" className="text-success-ink">
-                      Actual
-                    </Badge>
+                    <StatusBadge icon={CircleDot} tone="success" label="Actual" />
                   )}
                   {!experience.visible && <HiddenBadge feminine />}
                 </p>
@@ -131,24 +130,25 @@ export function ExperiencesPage() {
 
               <span className="text-xs text-text-dim">orden {experience.order}</span>
 
-              <Button
+              <IconButton
                 variant="outline"
                 size="icon-sm"
-                aria-label={`Editar ${experience.company}`}
+                label={`Editar ${experience.company}`}
                 onClick={() => openEdit(experience)}
               >
                 <Pencil aria-hidden />
-              </Button>
+              </IconButton>
 
               <ConfirmDialog
+                tone="destructive"
                 trigger={
-                  <Button
+                  <IconButton
                     variant="outline"
                     size="icon-sm"
-                    aria-label={`Borrar ${experience.company}`}
+                    label={`Borrar ${experience.company}`}
                   >
                     <Trash2 aria-hidden />
-                  </Button>
+                  </IconButton>
                 }
                 title="Borrar experiencia"
                 description={`Se borrará "${experience.role.es}" en ${experience.company}. Esta acción no se puede deshacer.`}

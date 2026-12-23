@@ -27,6 +27,7 @@ import {
   useDeleteCuratedProfile,
   useDuplicateCuratedProfile,
 } from '../shared/use-admin-api';
+import { IconButton } from '../shared/IconButton';
 
 const VISIBILITY_META: Record<Visibility, { label: string; icon: typeof Eye }> = {
   PUBLIC: { label: 'Público', icon: Eye },
@@ -150,28 +151,24 @@ function ProfileRow({ profile, onDelete, onDuplicate }: ProfileRowProps) {
         {formatCount(profile.views, { one: 'visita', other: 'visitas' })}
       </span>
 
-      <Button asChild variant="outline" size="icon-sm">
-        <Link
-          to={profilePath(profile.slug)}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Abrir ${profile.slug} en el portafolio`}
-        >
+      <IconButton asChild variant="outline" label={`Abrir ${profile.slug} en el portafolio`}>
+        <Link to={profilePath(profile.slug)} target="_blank" rel="noreferrer">
           <ExternalLink aria-hidden />
         </Link>
-      </Button>
+      </IconButton>
 
-      <Button asChild variant="outline" size="icon-sm">
-        <Link to={`/admin/perfiles/${profile.id}`} aria-label={`Editar ${profile.slug}`}>
+      <IconButton asChild variant="outline" label={`Editar ${profile.slug}`}>
+        <Link to={`/admin/perfiles/${profile.id}`}>
           <Pencil aria-hidden />
         </Link>
-      </Button>
+      </IconButton>
 
       <ConfirmDialog
+        tone="neutral"
         trigger={
-          <Button variant="outline" size="icon-sm" aria-label={`Duplicar ${profile.slug}`}>
+          <IconButton variant="outline" size="icon-sm" label={`Duplicar ${profile.slug}`}>
             <Copy aria-hidden />
-          </Button>
+          </IconButton>
         }
         title="Duplicar perfil curado"
         description={`Se crea una copia de "${profile.title.es}" con toda su configuración. Nace privada y sin enumerar, sin token ni visitas, y se abre para que la ajustes.`}
@@ -180,10 +177,11 @@ function ProfileRow({ profile, onDelete, onDuplicate }: ProfileRowProps) {
       />
 
       <ConfirmDialog
+        tone="destructive"
         trigger={
-          <Button variant="outline" size="icon-sm" aria-label={`Borrar ${profile.slug}`}>
+          <IconButton variant="outline" size="icon-sm" label={`Borrar ${profile.slug}`}>
             <Trash2 aria-hidden />
-          </Button>
+          </IconButton>
         }
         title="Borrar perfil curado"
         description={`Se borrará "${profile.title.es}" (/${profile.slug}) y ${profile.views === 1 ? 'su' : 'sus'} ${formatCount(profile.views, { one: 'visita registrada', other: 'visitas registradas' })}. Para retirarlo conservando las visitas, archivalo desde su pestaña Publicación.`}

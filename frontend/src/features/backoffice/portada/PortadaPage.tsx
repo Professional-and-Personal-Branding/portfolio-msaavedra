@@ -1,4 +1,4 @@
-import { Pencil, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { Hero } from '@/shared/components/portfolio/Hero';
 import { Button } from '@/shared/components/ui/button';
@@ -44,6 +44,8 @@ import {
   useReplaceProfile,
   useSaveLanguage,
 } from './use-portada-api';
+import { IconButton } from '../shared/IconButton';
+import { StickyActionBar } from '../shared/StickyActionBar';
 
 /**
  * Portada (spec `admin-content-management`, D3): lo que cambia durante la
@@ -185,13 +187,7 @@ function ProfileEditor({ initialDraft }: { initialDraft: PortadaDraft }) {
           onChange={(value) => update('contractType', localized(value))}
         />
 
-        <div className="flex items-center justify-end gap-2">
-          {dirty && <span className="text-xs text-text-dim">Cambios sin guardar</span>}
-          <Button type="submit" disabled={replace.isPending || !dirty}>
-            <Save aria-hidden />
-            {replace.isPending ? 'Guardando…' : 'Guardar portada'}
-          </Button>
-        </div>
+        <StickyActionBar dirty={dirty} saving={replace.isPending} saveLabel="Guardar portada" />
       </form>
 
       <HeroPreview
@@ -422,19 +418,20 @@ function LanguagesSection() {
                   {shown}{' '}
                   <span className="text-text-dim">· {es(editableText(language.level))}</span>
                 </span>
-                <Button
+                <IconButton
                   variant="outline"
                   size="icon-sm"
-                  aria-label={`Editar ${shown}`}
+                  label={`Editar ${shown}`}
                   onClick={() => edit(language)}
                 >
                   <Pencil aria-hidden />
-                </Button>
+                </IconButton>
                 <ConfirmDialog
+                  tone="destructive"
                   trigger={
-                    <Button variant="outline" size="icon-sm" aria-label={`Borrar ${shown}`}>
+                    <IconButton variant="outline" size="icon-sm" label={`Borrar ${shown}`}>
                       <Trash2 aria-hidden />
-                    </Button>
+                    </IconButton>
                   }
                   title="Borrar idioma"
                   description={`Se borrará "${shown}" del perfil base y de todos los links.`}

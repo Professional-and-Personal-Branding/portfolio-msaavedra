@@ -102,3 +102,32 @@ describe('AdminShell — menú Cuenta', () => {
     expect(trigger).toHaveFocus();
   });
 });
+
+// add-admin-ui-kit (D6): los avisos suben mientras haya una barra fija montada.
+describe('AdminShell — avisos y barra fija', () => {
+  it('El aviso no tapa la barra: el desplazamiento inferior sube y vuelve al desmontarla', async () => {
+    const { StickyActionBar } = await import('./StickyActionBar');
+    const { AdminShell } = await import('./AdminShell');
+    const { notifySuccess } = await import('./use-admin-api');
+    const offset = () =>
+      (
+        document.querySelector('[data-sonner-toaster]') as HTMLElement | null
+      )?.style.getPropertyValue('--offset-bottom');
+
+    const { rerender } = renderWithProviders(
+      <AdminShell>
+        <StickyActionBar dirty saving={false} saveLabel="Guardar" />
+      </AdminShell>,
+    );
+    notifySuccess('Guardado');
+    await screen.findByText('Guardado');
+    await waitFor(() => expect(offset()).toBe('calc(var(--admin-action-bar-h) + 24px)'));
+
+    rerender(
+      <AdminShell>
+        <p>Sin barra</p>
+      </AdminShell>,
+    );
+    await waitFor(() => expect(offset()).toBe('24px'));
+  });
+});

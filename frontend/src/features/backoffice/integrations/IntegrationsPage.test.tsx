@@ -147,7 +147,10 @@ describe('IntegrationsPage', () => {
     installBackend(makeIntegrations([makeIntegrationStatus({ stale: true })]));
     renderIntegrations();
     const region = await card();
-    expect(within(region).getByText('Sin sincronizar hace más de 48 h')).toBeInTheDocument();
+    const badge = within(region).getByText('Sin sincronizar hace más de 48 h');
+    expect(badge).toBeInTheDocument();
+    expect(badge).toHaveClass('text-danger-ink');
+    expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('una pausa vigente se dice por texto, con su fecha y motivo', async () => {

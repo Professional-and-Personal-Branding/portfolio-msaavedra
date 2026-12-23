@@ -244,6 +244,7 @@ function ThemeSelect({
       </Select>
 
       <ConfirmDialog
+        tone="destructive"
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
         title="Cambiar el tema base"

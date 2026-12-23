@@ -28,6 +28,7 @@ import {
   useSaveCertification,
   useSaveEducation,
 } from './use-formacion-api';
+import { IconButton } from '../shared/IconButton';
 
 interface Editing<V> {
   id?: string;
@@ -319,15 +320,16 @@ function Row({
 
       <span className="text-xs text-text-dim">orden {order}</span>
 
-      <Button variant="outline" size="icon-sm" aria-label={`Editar ${title}`} onClick={onEdit}>
+      <IconButton variant="outline" size="icon-sm" label={`Editar ${title}`} onClick={onEdit}>
         <Pencil aria-hidden />
-      </Button>
+      </IconButton>
 
       <ConfirmDialog
+        tone="destructive"
         trigger={
-          <Button variant="outline" size="icon-sm" aria-label={`Borrar ${title}`}>
+          <IconButton variant="outline" size="icon-sm" label={`Borrar ${title}`}>
             <Trash2 aria-hidden />
-          </Button>
+          </IconButton>
         }
         title={deleteTitle}
         description={deleteDescription}

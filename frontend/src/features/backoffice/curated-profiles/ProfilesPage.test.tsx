@@ -89,6 +89,24 @@ describe('ProfilesPage', () => {
     expect(await screen.findByLabelText('Slug *')).toHaveValue('acme-backend-2');
   });
 
+  // add-admin-ui-kit (D4): Duplicar es una confirmación neutral, sin ícono de advertencia.
+  it('Duplicar un perfil: diálogo neutral con el botón por defecto', async () => {
+    server.use(
+      http.get(`${API}/admin/curated-profiles`, () => HttpResponse.json([PUBLICADO])),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<AppRouter />, { route: '/admin/perfiles' });
+
+    await user.click(await screen.findByRole('button', { name: 'Duplicar acme-backend' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Duplicar perfil curado' });
+    expect(dialog.querySelector('h2 svg')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Duplicar' })).toHaveAttribute(
+      'data-variant',
+      'default',
+    );
+  });
+
   // polish-views-updated-at-and-builder, P2: las visitas concuerdan en número.
   it('con una sola visita usa el singular en la fila y en el aviso de borrar', async () => {
     const unaVisita = makeAdminCuratedProfile({ views: 1 });
