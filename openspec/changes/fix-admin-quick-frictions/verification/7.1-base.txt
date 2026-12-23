@@ -1,0 +1,6 @@
+# 7.1 — base descartable y app real
+Base: portfolio_frictions_check (contenedor portfolio-postgres, puerto 5434), sembrada con seed:example; migraciones aplicadas con prisma:deploy.
+API en :3301 (NODE_ENV=development), frontend: vite preview del dist/ de la rama en :5174 con proxy /api -> :3301 (en vez de la imagen de frontend/Dockerfile, ver desvío en el informe).
+Datasource "db": PostgreSQL database "portfolio_frictions_check", schema "public" at "localhost:5434"
+Database schema is up to date!
+{"status":"ok","uptime":487,"checks":{"database":{"status":"up","responseTime":2}}}

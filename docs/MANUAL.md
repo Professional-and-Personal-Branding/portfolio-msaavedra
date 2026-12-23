@@ -342,7 +342,7 @@ Nueve tareas reales, con los pasos por pantalla, lo que tiene que pasar, los err
 
 ## C. Manual del backoffice por pantalla
 
-Una subsección por pantalla del panel (`/admin`). Las tablas de campos usan la **etiqueta tal como se ve**; la columna *Mensaje* cita el texto **literal** del código (`npm run manual:check` lo comprueba contra `frontend/src`). Los ejemplos son del archivo de ejemplo.
+Una subsección por pantalla del panel (`/admin`). Las tablas de campos usan la **etiqueta tal como se ve**; la columna *Mensaje* cita el texto **literal** del código (`npm run manual:check` lo comprueba contra `frontend/src`). Los ejemplos son del archivo de ejemplo. Cuando una lista está vacía, el estado vacío trae el mismo botón de alta que el encabezado (**Nueva experiencia**, **Nueva categoría**, **Nuevo proyecto**, **Nueva postulación**…), y una dirección del panel que no existe muestra «Esta pantalla no existe» con **Ir al Dashboard** (TC-55).
 
 ### B1 — Login
 
@@ -358,7 +358,7 @@ Ruta: `/admin/login`. Entrada al panel. La sesión es una cookie `httpOnly`: el 
 | Email o contraseña incorrectos | La API respondió 401. El email escrito se conserva. |
 | No pudimos contactar al servidor. Intentá de nuevo. | Cualquier otro error (red caída, API apagada). |
 
-**Acciones y avisos:** El login está limitado a 5 intentos por minuto y por IP (429 con `Retry-After`).
+**Acciones y avisos:** El login está limitado a 5 intentos por minuto y por IP (429 con `Retry-After`). Ya dentro, el menú **Cuenta** de la barra superior muestra el nombre y el email del administrador conectado y ofrece **Cuenta y contraseña** (B14) y **Cerrar sesión** (TC-55).
 
 Para la guía y las capturas se usa un administrador de prueba (`npm run admin:bootstrap` con una contraseña aleatoria de la sesión). Una vez dentro, la contraseña se cambia desde **Cuenta** (B14); si se perdió, `npm run admin:bootstrap` es la recuperación.
 
@@ -368,11 +368,11 @@ Para la guía y las capturas se usa un administrador de prueba (`npm run admin:b
 
 ### B2 — Dashboard
 
-Ruta: `/admin`. Visitas de las vistas públicas. Rango: 7, 30 (por defecto), 90 días o el último año. Totales (de **personas**), **Visitas por día**, **Por perfil** (con enlaces al constructor y a la vista pública y la marca `archivado`), **Por idioma**, **Por origen** (con la aclaración de que casi siempre da `directo`), **Por enlace** (etiqueta, perfil, portal, marca `revocado` y visitas, más una fila final **Sin enlace**), **Por portal** (con una fila final **Sin portal**) y **Por tipo** (*Personas*, *Tus visitas* y *Bots*, con la aclaración de que solo las de personas suman). Sobre los totales hay una franja con las postulaciones activas por estado y el enlace **Ver postulaciones** (B15); muestra el estado de hoy y no cambia con el rango.
+Ruta: `/admin`. Visitas de las vistas públicas. Rango: 7, 30 (por defecto), 90 días o el último año; el elegido vive en la URL como `?dias=7`, `?dias=30`, `?dias=90` o `?dias=365`, así que recargar o compartir el enlace lo conserva (un valor desconocido vuelve a 30 días sin reescribir la URL). Totales (de **personas**), **Visitas por día**, **Por perfil** (con enlaces al constructor y a la vista pública y la marca `archivado`), **Por idioma**, **Por origen** (con la aclaración de que casi siempre da `directo`), **Por enlace** (etiqueta, perfil, portal, marca `revocado` y visitas, más una fila final **Sin enlace**), **Por portal** (con una fila final **Sin portal**) y **Por tipo** (*Personas*, *Tus visitas* y *Bots*, con la aclaración de que solo las de personas suman). Sobre los totales hay una franja con las postulaciones activas por estado y el enlace **Ver postulaciones** (B15); muestra el estado de hoy y no cambia con el rango.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
-| Rango | selector | Sí (30 días por defecto) | 7, 30, 90 días o último año | Últimos 30 días |
+| Rango | selector | Sí (30 días por defecto) | 7, 30, 90 días o último año; se refleja en `?dias=` | Últimos 30 días |
 
 | Mensaje | Cuándo |
 |---|---|
@@ -457,17 +457,25 @@ El formulario expone **Logros (es)** y **Logros (en)**. La traducción al inglé
 
 ### B5 — Skills
 
-Ruta: `/admin/skills`. Las skills viven dentro de categorías. **Nueva categoría** (nombre ES/EN y orden) y, dentro de cada una, **Nueva skill** (nombre, tags y orden). Una skill se mueve de categoría editándola.
+Ruta: `/admin/skills`. Las skills viven dentro de categorías. **Nueva categoría** (nombre ES/EN y orden) y, dentro de cada una, **Nueva skill** (nombre, tags y orden). Una skill se mueve de categoría editándola: el diálogo trae un selector **Categoría** con la actual y las demás, ordenadas por nombre; la skill aparece bajo la otra tarjeta al guardar y conserva su orden. También se elige la categoría al crear una skill.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
 | Categoría · Nombre | ES/EN | Sí (ES) | Español obligatorio | `Lenguajes` / `Languages` |
-| Categoría · Orden | entero | No | Mayor o igual a 0 | `0` |
+| Categoría · Orden | entero | No | Entero mayor o igual a 0 | `0` |
+| Skill · Categoría | selector | Sí | Una de las categorías existentes; cambiarla mueve la skill | `Backend` |
 | Skill · Nombre | texto | Sí | No vacío | `Spring Boot` |
 | Skill · Tags | chips | No | Deciden en qué perfiles aparece | `java` · `spring-boot` |
-| Skill · Orden | entero | No | Mayor o igual a 0 | `0` |
+| Skill · Orden | entero | No | Entero mayor o igual a 0 | `0` |
 
-**Acciones y avisos:** Sin mensaje en línea: con el nombre vacío, **Guardar** no hace nada. Borrar una categoría borra sus skills y el diálogo de confirmación lo dice con la cuenta de skills (*«Se borrará "…" y también sus N skills. Esta acción no se puede deshacer.»*).
+| Mensaje | Cuándo |
+|---|---|
+| El nombre en español es obligatorio | Categoría sin nombre en español. |
+| El nombre es obligatorio | Skill sin nombre. |
+| El orden debe ser un entero | Orden vacío o con decimales. |
+| El orden no puede ser negativo | Orden menor que 0. |
+
+**Acciones y avisos:** **Guardar** valida al pulsarlo: con errores no sale ninguna petición, el campo se marca (`aria-invalid`), su mensaje se lee con el campo y el foco va al primero inválido; el mensaje desaparece al corregirlo. Cambiar la categoría cuenta como cambio al cerrar el diálogo (**Tenés cambios sin guardar**); un espacio al borde del nombre no. Borrar una categoría borra sus skills y el diálogo de confirmación lo dice con la cuenta de skills (*«Se borrará "…" y también sus N skills. Esta acción no se puede deshacer.»*).
 
 Una categoría entra en un perfil si alguna de sus skills comparte un tag con `filterTags`. En el ejemplo, la categoría *Backend* usa skills `{ name, tags }` y *Lenguajes* un tag por categoría.
 
@@ -603,7 +611,7 @@ Es la entrada al constructor (B9 a B13).
 
 ### B9 — Constructor · Identidad
 
-Ruta: `/admin/perfiles/:id`. Primera de las cuatro pestañas del constructor (**Identidad**, **Selección**, **Diseño**, **Publicación**), con la vista previa en vivo a la derecha. Guardar un perfil nuevo lo crea y deja el constructor abierto sobre él.
+Ruta: `/admin/perfiles/:id`. Primera de las cuatro pestañas del constructor (**Identidad**, **Selección**, **Diseño**, **Publicación**), con la vista previa en vivo a la derecha. Guardar un perfil nuevo lo crea y deja el constructor abierto sobre él. La pestaña vigente vive en la URL (`?tab=identidad`, `seleccion`, `diseno` o `publicacion`): recargar o compartir el enlace abre la misma pestaña, un valor desconocido abre **Identidad** y cambiar de pestaña no cuenta como cambio del perfil. Un perfil que no existe (borrado o con el enlace mal escrito) muestra «Ese perfil no existe» con **Volver a perfiles**.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -657,7 +665,7 @@ Los ítems con `visible: false` nunca entran, ni forzándolos: en `ejemplo-overr
 
 ### B11 — Constructor · Diseño
 
-Ruta: `/admin/perfiles/:id`. Layout, **Secciones** (un interruptor de visibilidad y las flechas **Subir** y **Bajar** por cada una de las diez) y el customizador de **Tema**: tema base, ocho colores, fuentes, densidad y efectos. Solo se guardan las diferencias contra el tema base en `themeOverrides`.
+Ruta: `/admin/perfiles/:id`. Layout, **Secciones** (un interruptor de visibilidad y las flechas **Subir** y **Bajar** por cada una de las diez, nombradas en español: Encabezado, Estadísticas, Experiencia, Skills, Proyectos, Repositorios, Educación, Certificaciones, Presencia y Contacto; los controles se leen «Mostrar Experiencia», «Subir Experiencia» y «Bajar Experiencia») y el customizador de **Tema**: tema base, ocho colores, fuentes, densidad y efectos. Solo se guardan las diferencias contra el tema base en `themeOverrides`.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -749,7 +757,7 @@ Ruta: `/admin/perfiles/:id`. A la derecha del constructor, con los componentes r
 
 ### B14 — Cuenta
 
-Ruta: `/admin/cuenta`. Se llega con el botón **Cuenta** de la barra superior (antes de **Cerrar sesión**). Muestra el nombre y el email del administrador (solo lectura) y el formulario **Cambiar contraseña**. Al cambiarla se **cierran las sesiones abiertas en otros navegadores y dispositivos**; la sesión que hizo el cambio sigue, porque el servidor le emite una cookie nueva. Ninguna contraseña ni token toca `localStorage` ni `sessionStorage`.
+Ruta: `/admin/cuenta`. Se llega desde el menú **Cuenta** de la barra superior, con **Cuenta y contraseña**; el mismo menú tiene **Cerrar sesión**. Muestra el nombre y el email del administrador (solo lectura) y el formulario **Cambiar contraseña**. Al cambiarla se **cierran las sesiones abiertas en otros navegadores y dispositivos**; la sesión que hizo el cambio sigue, porque el servidor le emite una cookie nueva. Ninguna contraseña ni token toca `localStorage` ni `sessionStorage`.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
