@@ -323,3 +323,24 @@ Siguen abiertas, y condicionan el change 16, las preguntas 1 (dirección) y 2 (F
 ---
 
 *Archivos: ninguno creado ni modificado. Fuentes verificadas al integrar: `frontend/src/features/backoffice/BackofficeApp.tsx`, `backend/src/modules/auth/infrastructure/controllers/auth.controller.ts`, `docs/relook/PROPUESTA-RELOOK.md`, `docs/PROPUESTA-FEATURES.md`, `docs/MANUAL.md` (el último caso es TC-54), `openspec/changes/archive/*add-integrations-foundation*/design.md` (D25) y `.github/workflows/ci.yml`. No hay changes abiertos que choquen: solo `openspec/changes/migrate-railway-iac`.*
+
+---
+
+## 9. Decisiones del owner (2026-12-23)
+
+El owner aceptó todas las recomendaciones:
+
+| Decisión | Elegida |
+|---|---|
+| P1. Alcance y orden | **A**: los 16 changes en el orden de la § 5 |
+| P2. Vencimiento de la sesión | **B**: reautenticación modal, borrador en memoria y aviso «vence en 5 min» con solo `expiresAt` en `/me`; sin renovación deslizante |
+| P3. Integraciones en la navegación | **A**: se mantiene D25 |
+| P4. Paleta Ctrl/Cmd+K | **A**: no por ahora |
+| P5. Primera tarea de IA | **A**: traducción EN asistida (E2.4) |
+| P6. Tema del panel | **A**: `admin-light` y `admin-dark` por `prefers-color-scheme`, con conmutador por cookie; nunca localStorage |
+| P7. Versión enviada | **A**: incluida, con retención de 180 días |
+| P8. Temas guardables | **A**: diferidos |
+| P9. Slug desde una vacante | **A**: neutro |
+| P10. Eventos de conversión públicos | **A**: fuera hasta después del deploy |
+
+El change 16 (`restyle-admin-shell-and-components`) sigue condicionado a las fases F1 a F3 de `docs/relook/PROPUESTA-RELOOK.md` y a sus preguntas 1 y 2, que el owner todavía no decidió.
