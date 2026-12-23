@@ -36,7 +36,11 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByTestId('admin-name')).toHaveTextContent('Ada Administradora');
+    // El nombre y el email viven en el menú Cuenta (D9 de `fix-admin-quick-frictions`).
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    expect(await screen.findByText('Ada Administradora')).toBeInTheDocument();
+    expect(screen.getByText('admin@example.com')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
     expect(bodies[0]).toEqual({ email: 'admin@example.com', password: 'secreta' });
 
     // El JWT nunca toca el almacenamiento del navegador (CLAUDE.md).
@@ -115,7 +119,8 @@ describe('RequireSession', () => {
 
     // Tras cerrar sesión, la API deja de reconocerla.
     server.use(...anonymousHandlers);
-    await user.click(screen.getByRole('button', { name: /Cerrar sesión/ }));
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }));
 
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument();
     await waitFor(() => expect(requests).toContain('POST /api/auth/logout'));

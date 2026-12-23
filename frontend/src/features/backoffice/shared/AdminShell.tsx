@@ -17,6 +17,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@/shared/components/ui/button';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -119,11 +127,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            {admin && (
-              <span className="hidden text-xs text-text-dim" data-testid="admin-name">
-                {admin.name}
-              </span>
-            )}
             {/* Desde `lg` la navegación ocupa el ancho: las acciones van solo con ícono (con `title`). */}
             <Button asChild variant="outline" size="sm">
               <Link
@@ -137,23 +140,34 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 <span className={ACTION_LABEL}>Ver portafolio</span>
               </Link>
             </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/admin/cuenta" aria-label="Cuenta" title="Cuenta">
-                <UserCog aria-hidden />
-                <span className={ACTION_LABEL}>Cuenta</span>
-              </Link>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void logout()}
-              disabled={isPending}
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
-            >
-              <LogOut aria-hidden />
-              <span className={ACTION_LABEL}>Cerrar sesión</span>
-            </Button>
+            {/* Menú Cuenta (D9): quién está conectado, la pantalla de la cuenta y Cerrar sesión. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" aria-label="Cuenta" title="Cuenta">
+                  <UserCog aria-hidden />
+                  <span className={ACTION_LABEL}>Cuenta</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-56">
+                {admin && (
+                  <DropdownMenuLabel className="flex flex-col font-normal">
+                    <span className="font-semibold text-text">{admin.name}</span>
+                    <span className="text-xs text-text-muted">{admin.email}</span>
+                  </DropdownMenuLabel>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link to="/admin/cuenta">
+                    <UserCog aria-hidden />
+                    Cuenta y contraseña
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={isPending} onSelect={() => void logout()}>
+                  <LogOut aria-hidden />
+                  Cerrar sesión
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>

@@ -925,7 +925,8 @@ describe('ProfileBuilderPage — aviso de cambios sin guardar', () => {
     await openBuilder();
 
     await editTitle(user);
-    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }));
 
     expect(await screen.findByLabelText(/Contraseña/)).toBeInTheDocument();
     expect(screen.queryByText(DIALOG_TITLE)).not.toBeInTheDocument();
