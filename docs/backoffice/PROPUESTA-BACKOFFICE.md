@@ -187,7 +187,7 @@ Cada change se archiva solo, suma su TC en `docs/MANUAL.md` (desde **TC-55**, re
 
 | # | Change | Contenido | Esf. | Depende de | Check del CI |
 |---|---|---|---|---|---|
-| 1 | `fix-admin-quick-frictions` | §4.1 ítem 1 | S | — | `frontend`, `web-quality` (a11y: 404 y formularios con errores) |
+| 1 | `fix-admin-quick-frictions` | §4.1 ítem 1 — **hecho** (TC-55). MODIFIED: Rango de fechas, Login del backoffice, Gestión de skills por categoría, Tema, layout y secciones. ADDED: Pantalla inexistente dentro del panel, Menú Cuenta del encabezado, Estados vacíos con su acción, Validación en línea de los diálogos de categoría y skill, Pestaña del constructor en la URL, Perfil inexistente en el constructor, Caso TC-55 y la auditoría de las tres entradas nuevas. `EmptyState` con acción (`action`) ya quedó en este change para las listas vacías, de modo que el ítem 2 solo suma el resto del kit | S | — | `frontend`, `web-quality` (a11y: 404 y formularios con errores) |
 | 2 | `add-admin-ui-kit` | `IconButton`+Tooltip, `StatusBadge`, `ConfirmDialog` con tono, `ListToolbar`, `StickyActionBar` y `EmptyState` con acción, **sobre los tokens actuales** (sin re-tematizar) | S-M | 1 | `frontend`, `web-quality` |
 | 3 | `add-admin-list-toolbar` | Búsqueda, filtros y agrupación en la URL (Perfiles, Skills, Experiencias, Postulaciones) | S | 2 | `frontend`, `web-quality` |
 | 4 | `add-builder-action-bar-and-preview-modes` | Barra fija, Ctrl/Cmd+S, preview sticky, modos Móvil e Impresión | M | 2 | `frontend`, `web-quality` (`perf:budget` confirma que no cambia lo público). `print:check` sigue siendo manual, sobre una base descartable |
