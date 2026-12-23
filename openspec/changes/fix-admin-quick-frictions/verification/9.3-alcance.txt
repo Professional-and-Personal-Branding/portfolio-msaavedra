@@ -1,0 +1,4 @@
+# 9.3 — alcance (23 de diciembre de 2026)
+git diff --stat main -- backend/src backend/prisma backend/scripts frontend/src/test/setup.ts: vacío
+Base portfolio del owner: sin escrituras (todo corrió contra portfolio_frictions_check, que se borró con DROP DATABASE; quedan postgres, portfolio, template0 y template1).
+Procesos propios (API :3301, vite preview :5174, proxy de registro :3302) apagados.

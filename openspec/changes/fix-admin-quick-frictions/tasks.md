@@ -65,6 +65,6 @@
 
 ## 9. Cierre
 
-- [ ] 9.1 `frontend/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run perf:budget` y `npm run manual:check`; `backend/`: `npm run openapi:export` sin diferencias en `openapi.json`. Verificar: todo verde; salida en `verification/9.1-cierre.txt`.
-- [ ] 9.2 `npx --no-install openspec validate fix-admin-quick-frictions --strict` y `npx --no-install openspec validate --all --strict`, sin «Archive would refuse». Verificar: salida en `verification/9.2-validacion.txt`.
-- [ ] 9.3 `git diff --stat main -- backend/src backend/prisma backend/scripts frontend/src/test/setup.ts` vacío (D1), la base `portfolio` del owner sin escrituras y `portfolio_frictions_check` borrada. Verificar: nota en `verification/9.3-alcance.txt`.
+- [x] 9.1 `frontend/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run perf:budget` y `npm run manual:check`; `backend/`: `npm run openapi:export` sin diferencias en `openapi.json`. Verificar: todo verde; salida en `verification/9.1-cierre.txt`.
+- [x] 9.2 `npx --no-install openspec validate fix-admin-quick-frictions --strict` y `npx --no-install openspec validate --all --strict`, sin «Archive would refuse». Verificar: salida en `verification/9.2-validacion.txt`.
+- [x] 9.3 `git diff --stat main -- backend/src backend/prisma backend/scripts frontend/src/test/setup.ts` vacío (D1), la base `portfolio` del owner sin escrituras y `portfolio_frictions_check` borrada. Verificar: nota en `verification/9.3-alcance.txt`.
