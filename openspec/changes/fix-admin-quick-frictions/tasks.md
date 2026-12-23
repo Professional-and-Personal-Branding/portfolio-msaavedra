@@ -24,8 +24,8 @@
 
 ## 3. Pantalla y perfil inexistentes (D2, D3)
 
-- [ ] 3.1 `shared/NotFoundScreen.tsx` y `<Route path="*" element={<NotFoundScreen />} />` al final del `<Routes>` interno de `BackofficeApp.tsx`: título «Esta pantalla no existe» (`h1`), descripción «La dirección no corresponde a ninguna pantalla del panel.» y **Ir al Dashboard** (`Link` a `/admin` con `Button asChild`). Verificar: test de Vitest con sesión en `/admin/postulacion` (heading nivel 1, barra presente, `location.pathname` sin cambios, el enlace lleva a `/admin`) y en `/admin/integraciones` (no aparece el estado).
-- [ ] 3.2 `ProfileBuilderPage.tsx`: perfil inexistente → `EmptyState` `headingLevel={1}` «Ese perfil no existe», descripción «Puede que se haya borrado o que el enlace esté mal.» y **Volver a perfiles**; el error de la lista sigue con `ErrorPanel` y **Reintentar** (`refetch`). Verificar: tests del escenario *Perfil borrado* (sin botón **Reintentar**) y *Error de la API* (500 → **Reintentar** vuelve a pedir la lista).
+- [x] 3.1 `shared/NotFoundScreen.tsx` y `<Route path="*" element={<NotFoundScreen />} />` al final del `<Routes>` interno de `BackofficeApp.tsx`: título «Esta pantalla no existe» (`h1`), descripción «La dirección no corresponde a ninguna pantalla del panel.» y **Ir al Dashboard** (`Link` a `/admin` con `Button asChild`). Verificar: test de Vitest con sesión en `/admin/postulacion` (heading nivel 1, barra presente, `location.pathname` sin cambios, el enlace lleva a `/admin`) y en `/admin/integraciones` (no aparece el estado).
+- [x] 3.2 `ProfileBuilderPage.tsx`: perfil inexistente → `EmptyState` `headingLevel={1}` «Ese perfil no existe», descripción «Puede que se haya borrado o que el enlace esté mal.» y **Volver a perfiles**; el error de la lista sigue con `ErrorPanel` y **Reintentar** (`refetch`). Verificar: tests del escenario *Perfil borrado* (sin botón **Reintentar**) y *Error de la API* (500 → **Reintentar** vuelve a pedir la lista).
 
 ## 4. Skills: categoría y validación (D4, D5)
 
@@ -37,9 +37,9 @@
 
 ## 5. Constructor y Dashboard en la URL; secciones en español (D6, D7, D8)
 
-- [ ] 5.1 `curated-profiles/section-labels.ts`: `SECTION_LABELS: Record<SectionId, string>` con la tabla de D8. Verificar: test que recorre `SECTION_IDS` y exige un nombre no vacío y distinto del id para cada uno.
-- [ ] 5.2 `ProfileBuilderPage.tsx`: la lista de secciones muestra `SECTION_LABELS[section]` y los `aria-label` pasan a «Mostrar <nombre>», «Subir <nombre>» y «Bajar <nombre>». Verificar: los tests existentes de secciones se ajustan a los nombres («Subir Skills», «Mostrar Estadísticas») y se suman *Nombres en español* (ningún id crudo visible) y *Controles con el nombre*.
-- [ ] 5.3 `ProfileBuilderPage.tsx`: `Tabs` controladas con `useViewParam('tab', ['identidad','seleccion','diseno','publicacion'], 'identidad')`; el alta navega a `/admin/perfiles/{id}?tab=<vigente>` con `replace`. Verificar: tests de *Recargar en Diseño* (montar con `?tab=diseno` abre Diseño; pulsar Publicación escribe `?tab=publicacion`), *Valor desconocido*, *Cambiar de pestaña con cambios sin guardar* (sin diálogo ni petición de preview nueva, contada con MSW) y *Crear conserva la pestaña*.
+- [x] 5.1 `curated-profiles/section-labels.ts`: `SECTION_LABELS: Record<SectionId, string>` con la tabla de D8. Verificar: test que recorre `SECTION_IDS` y exige un nombre no vacío y distinto del id para cada uno.
+- [x] 5.2 `ProfileBuilderPage.tsx`: la lista de secciones muestra `SECTION_LABELS[section]` y los `aria-label` pasan a «Mostrar <nombre>», «Subir <nombre>» y «Bajar <nombre>». Verificar: los tests existentes de secciones se ajustan a los nombres («Subir Skills», «Mostrar Estadísticas») y se suman *Nombres en español* (ningún id crudo visible) y *Controles con el nombre*.
+- [x] 5.3 `ProfileBuilderPage.tsx`: `Tabs` controladas con `useViewParam('tab', ['identidad','seleccion','diseno','publicacion'], 'identidad')`; el alta navega a `/admin/perfiles/{id}?tab=<vigente>` con `replace`. Verificar: tests de *Recargar en Diseño* (montar con `?tab=diseno` abre Diseño; pulsar Publicación escribe `?tab=publicacion`), *Valor desconocido*, *Cambiar de pestaña con cambios sin guardar* (sin diálogo ni petición de preview nueva, contada con MSW) y *Crear conserva la pestaña*.
 - [ ] 5.4 `dashboard/DashboardPage.tsx`: el rango sale de `useViewParam('dias', RANGE_OPTIONS.map(o => o.value), DEFAULT_RANGE_DAYS)`. Verificar: `DashboardPage.test.tsx` con *Rango en la URL* (montar con `?dias=90` pide `from` de hace 89 días y el selector muestra «Últimos 90 días»; elegir 7 escribe `?dias=7`), *Valor desconocido* (`?dias=15` → 30) y *Sin entrada nueva en el historial*; el test existente *Cambio de rango* sigue verde.
 
 ## 6. Encabezado y estados vacíos (D9, D10)

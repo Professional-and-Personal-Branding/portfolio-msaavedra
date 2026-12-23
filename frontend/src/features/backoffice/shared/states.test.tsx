@@ -5,7 +5,9 @@ import { EmptyState } from './states';
 describe('EmptyState', () => {
   it('con headingLevel={1} el título es un h1', () => {
     render(<EmptyState title="Esta pantalla no existe" headingLevel={1} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Esta pantalla no existe' })).toBeVisible();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Esta pantalla no existe' }),
+    ).toBeVisible();
   });
 
   it('sin la prop el título sigue siendo un párrafo', () => {

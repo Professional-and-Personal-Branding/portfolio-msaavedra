@@ -36,11 +36,12 @@ import { baseTokensOf, diffTokens, effectiveTokens } from '../theme-customizer/t
 import type { AdminCuratedProfile, Visibility } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { UnsavedChangesDialog } from '../shared/UnsavedChangesDialog';
+import { useViewParam } from '../shared/use-view-param';
 import { useUnsavedChangesGuard } from '../shared/use-unsaved-changes-guard';
 import { ChipListField } from '../shared/fields/ChipListField';
 import { LocalizedField } from '../shared/fields/LocalizedField';
 import { PageHeader } from '../shared/PageHeader';
-import { ErrorPanel, LoadingRows } from '../shared/states';
+import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import {
   notifyError,
   notifySuccess,
@@ -56,6 +57,7 @@ import { MissingTranslationsNotice } from './MissingTranslationsNotice';
 import { PreviewPanel } from './PreviewPanel';
 import { ResumeDownload } from './ResumeDownload';
 import { ExperiencesBlock, ProjectsBlock, RepositoriesBlock, SkillsBlock } from './SelectionBlocks';
+import { SECTION_LABELS } from './section-labels';
 import { ShareLinksPanel } from './ShareLinksPanel';
 import type { SavedProfileRef } from './share-link-url';
 import { ShareOnLinkedInButton } from './ShareOnLinkedInButton';
@@ -83,11 +85,13 @@ const VISIBILITIES: { value: Visibility; label: string }[] = [
   { value: 'PROTECTED', label: 'Protegido con token' },
 ];
 
+const BUILDER_TABS = ['identidad', 'seleccion', 'diseno', 'publicacion'] as const;
+type BuilderTab = (typeof BUILDER_TABS)[number];
+
 /** Constructor de perfiles curados con preview en vivo (specs `curated-profile-builder` y `theme-customizer`). */
 export function ProfileBuilderPage() {
   const { id } = useParams<{ id: string }>();
   const isNew = id === 'nuevo' || id === undefined;
-  const navigate = useNavigate();
   const profiles = useCuratedProfilesAdmin();
 
   if (isNew) return <ProfileEditor initialDraft={EMPTY_DRAFT} />;
@@ -99,7 +103,16 @@ export function ProfileBuilderPage() {
   const saved = profiles.data.find((profile) => profile.id === id);
   if (!saved) {
     return (
-      <ErrorPanel message="Ese perfil no existe" onRetry={() => void navigate('/admin/perfiles')} />
+      <EmptyState
+        headingLevel={1}
+        title="Ese perfil no existe"
+        description="Puede que se haya borrado o que el enlace esté mal."
+        action={
+          <Button asChild>
+            <Link to="/admin/perfiles">Volver a perfiles</Link>
+          </Button>
+        }
+      />
     );
   }
 
@@ -116,6 +129,8 @@ interface ProfileEditorProps {
 function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
   const isNew = id === undefined;
   const navigate = useNavigate();
+  // Pestaña en la URL (D6): estado de vista, no del borrador; recargar o compartir la conserva.
+  const [tab, setTab] = useViewParam<BuilderTab>('tab', BUILDER_TABS, 'identidad');
   const experiences = useExperiences();
   const categories = useSkillCategories();
   const projects = useProjects();
@@ -245,7 +260,7 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
           guard.markSaved();
           setBaseline(JSON.stringify(body));
           notifySuccess(isNew ? 'Perfil creado' : 'Perfil guardado');
-          if (isNew) void navigate(`/admin/perfiles/${result.id}`, { replace: true });
+          if (isNew) void navigate(`/admin/perfiles/${result.id}?tab=${tab}`, { replace: true });
         },
         onError: (error) => {
           if (isHttpError(error, 409)) {
@@ -280,7 +295,7 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
       />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Tabs defaultValue="identidad" className="min-w-0">
+        <Tabs value={tab} onValueChange={(next) => setTab(next as BuilderTab)} className="min-w-0">
           <TabsList>
             <TabsTrigger value="identidad">Identidad</TabsTrigger>
             <TabsTrigger value="seleccion">Selección</TabsTrigger>
@@ -451,10 +466,10 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                       <span
                         className={cn('flex-1 text-sm', hidden && 'text-text-dim line-through')}
                       >
-                        {section}
+                        {SECTION_LABELS[section]}
                       </span>
                       <Switch
-                        aria-label={`Mostrar ${section}`}
+                        aria-label={`Mostrar ${SECTION_LABELS[section]}`}
                         checked={!hidden}
                         onCheckedChange={() => toggleIn('sectionsHidden', section)}
                       />
@@ -462,7 +477,7 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                         type="button"
                         variant="outline"
                         size="icon-xs"
-                        aria-label={`Subir ${section}`}
+                        aria-label={`Subir ${SECTION_LABELS[section]}`}
                         disabled={index === 0}
                         onClick={() => update('sectionsOrder', moveSection(list, index, -1))}
                       >
@@ -472,7 +487,7 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                         type="button"
                         variant="outline"
                         size="icon-xs"
-                        aria-label={`Bajar ${section}`}
+                        aria-label={`Bajar ${SECTION_LABELS[section]}`}
                         disabled={index === list.length - 1}
                         onClick={() => update('sectionsOrder', moveSection(list, index, 1))}
                       >

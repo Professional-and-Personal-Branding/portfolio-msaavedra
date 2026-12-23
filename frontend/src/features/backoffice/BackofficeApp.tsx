@@ -15,6 +15,7 @@ import { ProfilesPage } from './curated-profiles/ProfilesPage';
 import { ProyectosPage } from './proyectos/ProyectosPage';
 import { RevisionPage } from './revision/RevisionPage';
 import { AdminLayout, AdminShell } from './shared/AdminShell';
+import { NotFoundScreen } from './shared/NotFoundScreen';
 import { SkillsPage } from './skills/SkillsPage';
 
 /** Rutas del backoffice, montadas bajo `/admin/*` con carga diferida. */
@@ -44,6 +45,7 @@ export function BackofficeApp() {
                     <Route path="revision" element={<RevisionPage />} />
                     {/* Sin ítem en la barra (D25 de `add-integrations-foundation`): se llega desde Cuenta y desde el aviso del Dashboard. */}
                     <Route path="integraciones" element={<IntegrationsPage />} />
+                    <Route path="*" element={<NotFoundScreen />} />
                   </Routes>
                 </AdminLayout>
               </RequireSession>
