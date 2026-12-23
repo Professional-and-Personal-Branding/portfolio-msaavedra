@@ -279,8 +279,11 @@ const MANIFEST = [
     ruta: '/admin/skills',
     sesion: true,
     esperar: 'Spring Boot',
-    pasos: [['click', 'aria/Editar Spring Boot'], ['esperarTexto', 'Nueva skill', 'Editar skill'], ['esperar', 500]],
+    // El diálogo trae el selector Categoría (change `fix-admin-quick-frictions`): se espera su descripción.
+    pasos: [['click', 'aria/Editar Spring Boot'], ['esperarTexto', 'La categoría decide en qué tarjeta se muestra'], ['esperar', 500]],
   },
+  // Dirección del panel que no es ninguna pantalla (change `fix-admin-quick-frictions`, TC-55).
+  { id: 'tc55-pantalla-inexistente', ruta: '/admin/no-existe', sesion: true, esperar: 'Esta pantalla no existe' },
   { id: 'tc25-portada', ruta: '/admin/portada', sesion: true, esperar: 'Identidad y contacto' },
   {
     id: 'bo-portada-idioma',
