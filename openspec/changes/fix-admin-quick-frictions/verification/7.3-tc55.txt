@@ -1,0 +1,24 @@
+TC-55 — recorrido en la app real (23 de diciembre de 2026)
+Entorno: vite preview del dist/ de la rama en localhost:5174, API de la rama en localhost:3301 (detrás de un proxy de registro en :3302 que anota los cuerpos de los POST/PATCH),
+base descartable portfolio_frictions_check sembrada con el ejemplo. Navegador integrado (Chromium) con la sesión abierta por fetch('/api/auth/login') sin escribir la contraseña en un campo.
+
+1. /admin/postulacion
+   URL: http://localhost:5174/admin/postulacion (sin cambios)
+   h1 «Esta pantalla no existe»; enlace «Ir al Dashboard» -> /admin; barra de secciones y botón Cuenta presentes; título de la pestaña «Backoffice · Portafolio».
+2. Clic en «Ir al Dashboard» -> /admin, h1 «Dashboard».
+3. /admin/perfiles/no-existe
+   h1 «Ese perfil no existe», «Puede que se haya borrado o que el enlace esté mal.», enlace «Volver a perfiles» -> /admin/perfiles; ningún botón «Reintentar».
+4. /admin/skills, «Editar Kotlin» (Lenguajes):
+   a) Guardar sin tocar la categoría:
+      PATCH /api/admin/skills/cmy0q3kvd000fuckc5hp7k5ho {"name":"Kotlin","tags":["java","nodejs","fullstack","python","data"],"order":4}      (sin categoryId)
+   b) Selector Categoría (orden por nombre: Backend, Cloud & DevOps, Frontend, Lenguajes) -> Frontend, Guardar:
+      PATCH /api/admin/skills/cmy0q3kvd000fuckc5hp7k5ho {"name":"Kotlin","tags":["java","nodejs","fullstack","python","data"],"order":4,"categoryId":"cmy0q3kvm000luckcyly4yem2"}
+      Tras guardar: Lenguajes: Java 21,TypeScript,Python,SQL · Frontend: React,Vite,Tailwind CSS,Kotlin.
+5. «Nueva categoría» -> Guardar vacío:
+   input «Nombre (es)» con aria-invalid="true" y aria-describedby -> «El nombre en español es obligatorio» (role="alert"); el foco queda en el campo; ningún POST en el registro del proxy.
+6. /admin/perfiles/cmy0q3kwr001guckcnofn2iyn?tab=diseno: abre Diseño; lista de secciones: Encabezado, Estadísticas, Experiencia, Skills, Proyectos, Repositorios, Educación, Certificaciones, Presencia, Contacto;
+   controles «Mostrar Encabezado», «Subir Encabezado», «Bajar Encabezado». Clic en Publicación -> ?tab=publicacion; recargar -> abre Publicación.
+7. /admin?dias=90: el selector dice «Últimos 90 días»; elegir «Últimos 7 días» -> ?dias=7; recargar -> «Últimos 7 días».
+8. Menú Cuenta: etiqueta «Ada Pruebas / frictions@example.test», ítems «Cuenta y contraseña» y «Cerrar sesión»; Escape cierra y devuelve el foco al botón Cuenta; Enter lo reabre;
+   «Cerrar sesión» -> /admin/login.
+Consola: sin errores propios; solo los 401 de GET /api/auth/me de las cargas sin sesión (login y antes del login).
