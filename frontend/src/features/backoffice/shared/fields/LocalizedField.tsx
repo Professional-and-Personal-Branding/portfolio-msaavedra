@@ -73,6 +73,7 @@ export function LocalizedField({
             id={`${id}-${code}`}
             aria-label={`${label} (${code})`}
             aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
             value={(code === 'es' ? value?.es : value?.en) ?? ''}
             rows={multiline ? 4 : undefined}
             onChange={(event: { target: { value: string } }) =>
@@ -83,7 +84,7 @@ export function LocalizedField({
       ))}
       {description && !error && <p className="text-xs text-text-dim">{description}</p>}
       {error && (
-        <p role="alert" className="text-xs text-danger-ink">
+        <p id={`${id}-error`} role="alert" className="text-xs text-danger-ink">
           {error}
         </p>
       )}

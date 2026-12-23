@@ -69,4 +69,33 @@ describe('LocalizedField', () => {
     await user.type(screen.getByRole('textbox', { name: 'Título (en)' }), 'Hi');
     expect(onChange).toHaveBeenLastCalledWith({ es: 'Hola', en: 'Hi' });
   });
+
+  it('con error, los dos controles apuntan al mensaje con aria-describedby', async () => {
+    const user = userEvent.setup();
+    render(
+      <LocalizedField
+        label="Nombre"
+        value={{ es: '', en: '' }}
+        onChange={() => undefined}
+        error="El nombre en español es obligatorio"
+      />,
+    );
+    const es = screen.getByRole('textbox', { name: 'Nombre (es)' });
+    const describedBy = es.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(describedBy)).toHaveTextContent(
+      'El nombre en español es obligatorio',
+    );
+    await user.click(screen.getByRole('tab', { name: 'en' }));
+    expect(screen.getByRole('textbox', { name: 'Nombre (en)' })).toHaveAttribute(
+      'aria-describedby',
+      describedBy,
+    );
+  });
+
+  it('sin error no hay aria-describedby', () => {
+    render(<Harness initial={{ es: 'Hola', en: '' }} />);
+    expect(screen.getByRole('textbox', { name: 'Título (es)' })).not.toHaveAttribute(
+      'aria-describedby',
+    );
+  });
 });

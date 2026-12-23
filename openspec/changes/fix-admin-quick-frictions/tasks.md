@@ -14,13 +14,13 @@
 
 ## 1. Punto de partida
 
-- [ ] 1.1 Confirmar en la rama lo que describe el Context de `design.md`: sin comodín en el `<Routes>` interno, `ErrorPanel` con **Reintentar** para el perfil inexistente, diálogos de skills sin RHF ni selector de categoría, `Tabs defaultValue` y `useState` del rango, ids crudos en la lista de secciones, `span` `admin-name` oculto y ningún `EmptyState` con `action`. Verificar: `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` verdes en `frontend/` antes de tocar nada, y `npm run perf:budget` anotado como referencia; salida en `verification/1.1-punto-de-partida.txt`.
+- [x] 1.1 Confirmar en la rama lo que describe el Context de `design.md`: sin comodín en el `<Routes>` interno, `ErrorPanel` con **Reintentar** para el perfil inexistente, diálogos de skills sin RHF ni selector de categoría, `Tabs defaultValue` y `useState` del rango, ids crudos en la lista de secciones, `span` `admin-name` oculto y ningún `EmptyState` con `action`. Verificar: `npm run lint`, `npm run typecheck`, `npm test` y `npm run build` verdes en `frontend/` antes de tocar nada, y `npm run perf:budget` anotado como referencia; salida en `verification/1.1-punto-de-partida.txt`.
 
 ## 2. Piezas compartidas (D2, D5, D6)
 
-- [ ] 2.1 `shared/states.tsx`: `EmptyState` suma `headingLevel?: 1` (título en `<h1>`; sin la prop, `<p>` como hoy). Verificar: test de Vitest que comprueba el `h1` con la prop y el `<p>` sin ella; los 15 usos existentes sin cambios de render.
-- [ ] 2.2 `shared/use-view-param.ts`: `useViewParam(name, allowed, fallback)` → `[value, setValue]`; lee `useSearchParams`, devuelve `fallback` si falta o no está en `allowed`, escribe con la forma funcional y `{ replace: true }` conservando los demás parámetros. Verificar: `use-view-param.test.tsx` con valor válido, inválido (la URL no se reescribe), ausente, escritura que conserva `?editar=` y que no suma entradas al historial (`MemoryRouter` con `initialEntries` y el índice).
-- [ ] 2.3 `shared/fields/LocalizedField.tsx`: el mensaje de error lleva `id` (derivado de `useId`) y los dos controles (ES y EN) `aria-describedby` hacia él cuando hay error. Verificar: `LocalizedField.test.tsx` suma el caso con `error` (`aria-describedby` apunta a un nodo con el texto) y el caso sin error (sin `aria-describedby`); los tests de Experiencias, Formación y Proyectos siguen verdes.
+- [x] 2.1 `shared/states.tsx`: `EmptyState` suma `headingLevel?: 1` (título en `<h1>`; sin la prop, `<p>` como hoy). Verificar: test de Vitest que comprueba el `h1` con la prop y el `<p>` sin ella; los 15 usos existentes sin cambios de render.
+- [x] 2.2 `shared/use-view-param.ts`: `useViewParam(name, allowed, fallback)` → `[value, setValue]`; lee `useSearchParams`, devuelve `fallback` si falta o no está en `allowed`, escribe con la forma funcional y `{ replace: true }` conservando los demás parámetros. Verificar: `use-view-param.test.tsx` con valor válido, inválido (la URL no se reescribe), ausente, escritura que conserva `?editar=` y que no suma entradas al historial (`MemoryRouter` con `initialEntries` y el índice).
+- [x] 2.3 `shared/fields/LocalizedField.tsx`: el mensaje de error lleva `id` (derivado de `useId`) y los dos controles (ES y EN) `aria-describedby` hacia él cuando hay error. Verificar: `LocalizedField.test.tsx` suma el caso con `error` (`aria-describedby` apunta a un nodo con el texto) y el caso sin error (sin `aria-describedby`); los tests de Experiencias, Formación y Proyectos siguen verdes.
 
 ## 3. Pantalla y perfil inexistentes (D2, D3)
 
