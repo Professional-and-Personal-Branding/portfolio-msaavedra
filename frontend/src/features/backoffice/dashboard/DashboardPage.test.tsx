@@ -8,6 +8,7 @@ import { makeIntegrations, makeIntegrationStatus } from '@/test/fixtures/integra
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { renderWithRouter } from '@/test/render-with-router';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -571,5 +572,59 @@ describe('DashboardPage — aviso de integraciones', () => {
     renderWithProviders(<AppRouter />, { route: '/admin' });
     expect(await screen.findByRole('region', { name: 'Totales' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Aviso de integraciones' })).toBeNull();
+  });
+});
+
+// fix-admin-quick-frictions (D7): el rango vive en la URL.
+describe('DashboardPage — ?dias=', () => {
+  const rangeOf = (url: string) => {
+    const params = new URL(url).searchParams;
+    return (
+      (Date.parse(`${params.get('to')!}T00:00:00Z`) -
+        Date.parse(`${params.get('from')!}T00:00:00Z`)) /
+        86_400_000 +
+      1
+    );
+  };
+
+  it('montar con ?dias=90 pide ese rango y elegir 7 escribe la URL con replace', async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get(`${API}/admin/analytics/views`, ({ request }) => {
+        urls.push(request.url);
+        return HttpResponse.json(ANALYTICS);
+      }),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    const router = renderWithRouter(<AppRouter />, '/admin?dias=90');
+
+    await screen.findByRole('region', { name: 'Totales' });
+    expect(rangeOf(urls[0]!)).toBe(90);
+    expect(screen.getByRole('combobox', { name: 'Rango de fechas' })).toHaveTextContent(
+      'Últimos 90 días',
+    );
+
+    await user.click(screen.getByRole('combobox', { name: 'Rango de fechas' }));
+    await user.click(await screen.findByRole('option', { name: 'Últimos 7 días' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?dias=7'));
+    expect(router.state.historyAction).toBe('REPLACE');
+    await waitFor(() => expect(rangeOf(urls.at(-1)!)).toBe(7));
+  });
+
+  it('un valor desconocido cae a 30 días sin reescribir la URL', async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get(`${API}/admin/analytics/views`, ({ request }) => {
+        urls.push(request.url);
+        return HttpResponse.json(ANALYTICS);
+      }),
+      ...adminHandlers,
+    );
+    const router = renderWithRouter(<AppRouter />, '/admin?dias=15');
+
+    await screen.findByRole('region', { name: 'Totales' });
+    expect(rangeOf(urls[0]!)).toBe(30);
+    expect(router.state.location.search).toBe('?dias=15');
   });
 });
