@@ -53,7 +53,7 @@ const SCROLLABLE_CANVAS = {
 
 /** Lienzo con desplazamiento propio; desde `xl` el panel es fijo y el alto sale de la ventana (D5). */
 const CANVAS_CLASS =
-  'max-h-[70vh] overflow-y-auto overflow-x-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:max-h-[calc(100vh-var(--admin-action-bar-h)-12rem)]';
+  'max-h-[70vh] overflow-y-auto overflow-x-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:max-h-[calc(100vh-var(--admin-action-bar-h)-13rem)]';
 
 /**
  * Preview del borrador con los mismos componentes que la vista pública
