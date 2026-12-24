@@ -343,6 +343,7 @@ model Application {
   status           ApplicationStatus @default(DRAFT)
   appliedAt        DateTime?         @db.Date
   statusChangedAt  DateTime          @default(now())
+  nextActionAt     DateTime?         @db.Date // próxima acción del owner; nula en estados cerrados
   curatedProfile   CuratedProfile?   @relation(fields: [curatedProfileId], references: [id], onDelete: SetNull)
   curatedProfileId String?
   shareLink        ShareLink?        @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
