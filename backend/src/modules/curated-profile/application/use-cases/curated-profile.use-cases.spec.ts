@@ -225,6 +225,7 @@ const SOCIAL_LINKS = [
 ];
 
 const stubs = () => ({
+  applyOrder: jest.fn(),
   findAll: jest.fn(),
   findById: jest.fn(),
   create: jest.fn(),
@@ -294,6 +295,8 @@ function build(deps: Deps = {}) {
     createSkill: jest.fn(),
     updateSkill: jest.fn(),
     deleteSkill: jest.fn(),
+    applyCategoryOrder: jest.fn(),
+    applySkillOrder: jest.fn(),
     findAll: jest.fn().mockResolvedValue(deps.categories ?? CATEGORIES),
   };
   const themeRepo: ThemeRepository = {
