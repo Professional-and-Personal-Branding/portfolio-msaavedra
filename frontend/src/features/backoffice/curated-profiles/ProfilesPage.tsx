@@ -11,15 +11,24 @@ import {
   Shield,
   Trash2,
 } from 'lucide-react';
+import { useDeferredValue, useId, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
+import { Label } from '@/shared/components/ui/label';
+import { Switch } from '@/shared/components/ui/switch';
 import { formatCount } from '@/shared/i18n/plural';
 import { profilePath } from '@/shared/lib/profile-link';
 import type { AdminCuratedProfile, Visibility } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { FilterSelect } from '../shared/FilterSelect';
+import { ListToolbar } from '../shared/ListToolbar';
+import { NoResults } from '../shared/NoResults';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
+import { useClearParams } from '../shared/use-clear-params';
+import { useSearchParamText } from '../shared/use-search-param-text';
+import { useViewParam } from '../shared/use-view-param';
 import {
   notifyError,
   notifySuccess,
@@ -28,6 +37,15 @@ import {
   useDuplicateCuratedProfile,
 } from '../shared/use-admin-api';
 import { IconButton } from '../shared/IconButton';
+import {
+  DEFAULT_PROFILE_STATE,
+  filterProfiles,
+  groupProfilesByRole,
+  PROFILE_GROUP_OPTIONS,
+  PROFILE_STATE_FILTERS,
+  PROFILE_STATE_LABELS,
+  type ProfileStateFilter,
+} from './profile-list-filter';
 
 const VISIBILITY_META: Record<Visibility, { label: string; icon: typeof Eye }> = {
   PUBLIC: { label: 'Público', icon: Eye },
@@ -41,6 +59,47 @@ export function ProfilesPage() {
   const remove = useDeleteCuratedProfile();
   const duplicate = useDuplicateCuratedProfile();
   const navigate = useNavigate();
+
+  // Estado de la lista en la URL (D2 de `add-admin-list-toolbar`): `?q=`, `?estado=` y `?agrupar=`.
+  const [query, setQuery] = useSearchParamText('q');
+  const [estado, setEstado] = useViewParam<ProfileStateFilter>(
+    'estado',
+    PROFILE_STATE_FILTERS,
+    DEFAULT_PROFILE_STATE,
+    { omitFallback: true },
+  );
+  const [agrupar, setAgrupar] = useViewParam('agrupar', PROFILE_GROUP_OPTIONS, 'no', {
+    omitFallback: true,
+  });
+  const clearFilters = useClearParams(['q', 'estado']);
+  const deferredQuery = useDeferredValue(query);
+  const all = profiles.data;
+  const visible = useMemo(
+    () => (all ? filterProfiles(all, { q: deferredQuery, estado }) : []),
+    [all, deferredQuery, estado],
+  );
+  const groups = useMemo(
+    () => (agrupar === 'rol' ? groupProfilesByRole(visible) : []),
+    [agrupar, visible],
+  );
+  const archivedCount = all?.filter((profile) => profile.archivedAt !== null).length ?? 0;
+  const groupingId = useId();
+
+  const rowActions = (profile: AdminCuratedProfile) => ({
+    onDelete: () =>
+      remove.mutate(profile.id, {
+        onSuccess: () => notifySuccess('Perfil borrado'),
+        onError: (error) => notifyError(error, 'No se pudo borrar'),
+      }),
+    onDuplicate: () =>
+      duplicate.mutate(profile.id, {
+        onSuccess: (copy) => {
+          notifySuccess(`Duplicado como /${copy.slug}: privado hasta que lo publiques`);
+          void navigate(`/admin/perfiles/${copy.id}`);
+        },
+        onError: (error) => notifyError(error, 'No se pudo duplicar'),
+      }),
+  });
 
   return (
     <>
@@ -81,30 +140,74 @@ export function ProfilesPage() {
         />
       )}
 
-      {profiles.data && profiles.data.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {profiles.data.map((profile) => (
-            <ProfileRow
-              key={profile.id}
-              profile={profile}
-              onDelete={() =>
-                remove.mutate(profile.id, {
-                  onSuccess: () => notifySuccess('Perfil borrado'),
-                  onError: (error) => notifyError(error, 'No se pudo borrar'),
-                })
-              }
-              onDuplicate={() =>
-                duplicate.mutate(profile.id, {
-                  onSuccess: (copy) => {
-                    notifySuccess(`Duplicado como /${copy.slug}: privado hasta que lo publiques`);
-                    void navigate(`/admin/perfiles/${copy.id}`);
-                  },
-                  onError: (error) => notifyError(error, 'No se pudo duplicar'),
-                })
-              }
+      {all && all.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <ListToolbar
+            searchLabel="Buscar perfiles"
+            placeholder="Título, slug, tipo de rol…"
+            query={query}
+            onQueryChange={setQuery}
+            count={{
+              shown: visible.length,
+              total: all.length,
+              noun: { one: 'perfil', other: 'perfiles' },
+            }}
+          >
+            <FilterSelect
+              label="Mostrar"
+              value={estado}
+              options={PROFILE_STATE_FILTERS.map((value) => ({
+                value,
+                label: PROFILE_STATE_LABELS[value],
+              }))}
+              onChange={setEstado}
             />
-          ))}
-        </ul>
+            <div className="flex items-center gap-2">
+              <Switch
+                id={groupingId}
+                checked={agrupar === 'rol'}
+                onCheckedChange={(checked) => setAgrupar(checked ? 'rol' : 'no')}
+              />
+              <Label htmlFor={groupingId}>Agrupar por tipo de rol</Label>
+            </div>
+          </ListToolbar>
+
+          {visible.length === 0 ? (
+            <NoResults
+              query={query}
+              hint={
+                estado === 'activos' && archivedCount > 0
+                  ? `Hay ${formatCount(archivedCount, { one: 'archivado', other: 'archivados' })}: elegí Archivados en Mostrar.`
+                  : undefined
+              }
+              onClear={clearFilters}
+            />
+          ) : agrupar === 'rol' ? (
+            <div className="flex flex-col gap-6">
+              {groups.map((group, index) => {
+                const headingId = `${groupingId}-grupo-${index}`;
+                return (
+                  <section key={group.roleType ?? 'sin-rol'} aria-labelledby={headingId}>
+                    <h2 id={headingId} className="mb-2 font-semibold text-brand-2-ink">
+                      {group.roleType ?? 'Sin tipo de rol'} · {group.profiles.length}
+                    </h2>
+                    <ul className="flex flex-col gap-2">
+                      {group.profiles.map((profile) => (
+                        <ProfileRow key={profile.id} profile={profile} {...rowActions(profile)} />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {visible.map((profile) => (
+                <ProfileRow key={profile.id} profile={profile} {...rowActions(profile)} />
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </>
   );
