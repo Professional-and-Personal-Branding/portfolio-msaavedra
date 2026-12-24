@@ -19,6 +19,10 @@ describe('PreviewPanel', () => {
         error={null}
         locale="es"
         onLocaleChange={() => undefined}
+        mode="escritorio"
+        onModeChange={() => undefined}
+        paper="a4"
+        onPaperChange={() => undefined}
       />,
     );
 
@@ -54,6 +58,10 @@ describe('PreviewPanel', () => {
           error={null}
           locale={locale}
           onLocaleChange={() => undefined}
+          mode="escritorio"
+          onModeChange={() => undefined}
+          paper="a4"
+          onPaperChange={() => undefined}
         />,
       );
 

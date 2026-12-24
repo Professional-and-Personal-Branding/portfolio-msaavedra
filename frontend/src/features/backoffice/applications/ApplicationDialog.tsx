@@ -135,9 +135,11 @@ export function ApplicationDialog({
         </DialogHeader>
 
         <form
-          ref={guard.formRef}
+          ref={(node) => guard.bindForm(node)}
           onSubmit={(event) => void submit(event)}
-          noValidate className="flex flex-col gap-4">
+          noValidate
+          className="flex flex-col gap-4"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="app-company" label="Empresa" required error={errors.company?.message}>
               <Input

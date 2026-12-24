@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { UnsavedChangesPromptProps } from './UnsavedChangesPrompt';
 import { useSaveShortcut } from './use-save-shortcut';
 import { useWarnBeforeUnload } from './use-warn-before-unload';
@@ -8,8 +8,8 @@ export interface DialogDiscardGuard {
   requestClose: () => void;
   /** Props para `<UnsavedChangesPrompt />`, montado dentro del formulario. */
   promptProps: UnsavedChangesPromptProps;
-  /** Para el `<form ref>`: Ctrl/Cmd+S lo envía con `requestSubmit()`, por el mismo camino que el botón. */
-  formRef: RefObject<HTMLFormElement | null>;
+  /** Para el `<form ref={guard.bindForm}>`: Ctrl/Cmd+S lo envía con `requestSubmit()`, por el mismo camino que el botón. */
+  bindForm: (node: HTMLFormElement | null) => void;
 }
 
 /**
@@ -32,16 +32,20 @@ export function useDialogDiscardGuard({
   open?: boolean;
 }): DialogDiscardGuard {
   const [asking, setAsking] = useState(false);
-  const formRef = useRef<HTMLFormElement | null>(null);
+  // Ref de callback (y sin «Ref» en el nombre): el lint de React trata como ref a todo lo que lo lleva.
+  const form = useRef<HTMLFormElement | null>(null);
+  const bindForm = useCallback((node: HTMLFormElement | null) => {
+    form.current = node;
+  }, []);
   useWarnBeforeUnload(dirty);
   useSaveShortcut({
     enabled: dirty && !saving,
-    onSave: () => formRef.current?.requestSubmit(),
+    onSave: () => form.current?.requestSubmit(),
     active: open,
   });
 
   return {
-    formRef,
+    bindForm,
     requestClose: () => {
       if (dirty) setAsking(true);
       else onClose();

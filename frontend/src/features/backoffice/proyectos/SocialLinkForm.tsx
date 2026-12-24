@@ -71,7 +71,7 @@ export function SocialLinkForm({
         </DialogHeader>
 
         <form
-          ref={guard.formRef}
+          ref={(node) => guard.bindForm(node)}
           onSubmit={handleSubmit}
           noValidate
           className="flex flex-col gap-4"

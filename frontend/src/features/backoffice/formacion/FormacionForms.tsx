@@ -71,7 +71,7 @@ export function EducationForm({
   return (
     <FormDialog open={open} title={title} guard={guard}>
       <form
-        ref={guard.formRef}
+        ref={(node) => guard.bindForm(node)}
         onSubmit={handleSubmit}
         noValidate
         className="flex flex-col gap-4"
@@ -181,7 +181,7 @@ export function CertificationForm({
   return (
     <FormDialog open={open} title={title} guard={guard}>
       <form
-        ref={guard.formRef}
+        ref={(node) => guard.bindForm(node)}
         onSubmit={handleSubmit}
         noValidate
         className="flex flex-col gap-4"

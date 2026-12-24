@@ -7,11 +7,10 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
-  Save,
   TriangleAlert,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -41,6 +40,9 @@ import { useUnsavedChangesGuard } from '../shared/use-unsaved-changes-guard';
 import { ChipListField } from '../shared/fields/ChipListField';
 import { LocalizedField } from '../shared/fields/LocalizedField';
 import { PageHeader } from '../shared/PageHeader';
+import { SegmentedControl } from '../shared/SegmentedControl';
+import { StickyActionBar } from '../shared/StickyActionBar';
+import { useSaveShortcut } from '../shared/use-save-shortcut';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import {
   notifyError,
@@ -55,6 +57,7 @@ import {
 import { useProjects, useRepositories } from '../proyectos/use-proyectos-api';
 import { MissingTranslationsNotice } from './MissingTranslationsNotice';
 import { PreviewPanel } from './PreviewPanel';
+import { PAPER_SIZES, PREVIEW_MODES } from './preview-modes';
 import { ResumeDownload } from './ResumeDownload';
 import { ExperiencesBlock, ProjectsBlock, RepositoriesBlock, SkillsBlock } from './SelectionBlocks';
 import { SECTION_LABELS } from './section-labels';
@@ -88,6 +91,13 @@ const VISIBILITIES: { value: Visibility; label: string }[] = [
 
 const BUILDER_TABS = ['identidad', 'seleccion', 'diseno', 'publicacion'] as const;
 type BuilderTab = (typeof BUILDER_TABS)[number];
+
+/** Por debajo de `xl`: qué columna se ve (D5). Es estado de vista en memoria, no va a la URL. */
+const PANES = [
+  { value: 'editar', label: 'Editar' },
+  { value: 'vista', label: 'Vista previa' },
+] as const;
+type Pane = (typeof PANES)[number]['value'];
 
 /** Constructor de perfiles curados con preview en vivo (specs `curated-profile-builder` y `theme-customizer`). */
 export function ProfileBuilderPage() {
@@ -130,8 +140,13 @@ interface ProfileEditorProps {
 function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
   const isNew = id === undefined;
   const navigate = useNavigate();
+  const { search } = useLocation();
   // Pestaña en la URL (D6): estado de vista, no del borrador; recargar o compartir la conserva.
   const [tab, setTab] = useViewParam<BuilderTab>('tab', BUILDER_TABS, 'identidad');
+  // Modo y papel de la vista previa (D6): también estado de vista, sin tocar el borrador.
+  const [previewMode, setPreviewMode] = useViewParam('vista', PREVIEW_MODES, 'escritorio');
+  const [paper, setPaper] = useViewParam('papel', PAPER_SIZES, 'a4');
+  const [pane, setPane] = useState<Pane>('editar');
   const experiences = useExperiences();
   const categories = useSkillCategories();
   const projects = useProjects();
@@ -245,7 +260,12 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
       : ''
   }`;
 
+  // Candado de guardado en vuelo (D4): `isPending` llega al render con retraso, y dos Ctrl+S
+  // seguidos en un perfil nuevo crearían dos perfiles.
+  const savingRef = useRef(false);
+
   const handleSave = () => {
+    if (savingRef.current) return;
     const found = validateDraft(draft);
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -253,6 +273,7 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
       return;
     }
     const body = toProfileBody(draft);
+    savingRef.current = true;
     save.mutate(
       { id, body },
       {
@@ -261,7 +282,12 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
           guard.markSaved();
           setBaseline(JSON.stringify(body));
           notifySuccess(isNew ? 'Perfil creado' : 'Perfil guardado');
-          if (isNew) void navigate(`/admin/perfiles/${result.id}?tab=${tab}`, { replace: true });
+          if (isNew) {
+            // Conserva toda la query vigente (`?tab=`, `?vista=`, `?papel=`), no solo la pestaña.
+            const params = new URLSearchParams(search);
+            params.set('tab', tab);
+            void navigate(`/admin/perfiles/${result.id}?${params.toString()}`, { replace: true });
+          }
         },
         onError: (error) => {
           if (isHttpError(error, 409)) {
@@ -269,9 +295,14 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
           }
           notifyError(error);
         },
+        onSettled: () => {
+          savingRef.current = false;
+        },
       },
     );
   };
+
+  useSaveShortcut({ enabled: dirty && !save.isPending, onSave: handleSave });
 
   return (
     <>
@@ -279,24 +310,24 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
       <PageHeader
         title={isNew ? 'Nuevo perfil curado' : draft.title.es || 'Perfil curado'}
         description="Elegí qué entra, cómo se ve y con quién lo compartís. La vista previa usa los componentes reales del portafolio."
-        actions={
-          <>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/admin/perfiles">
-                <ArrowLeft aria-hidden />
-                Volver
-              </Link>
-            </Button>
-            <Button onClick={handleSave} disabled={save.isPending}>
-              <Save aria-hidden />
-              {save.isPending ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </>
-        }
       />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Tabs value={tab} onValueChange={(next) => setTab(next as BuilderTab)} className="min-w-0">
+      {/* Por debajo de `xl` una sola columna a la vez; ninguna se desmonta (D5). */}
+      <SegmentedControl
+        legend="Mostrar"
+        showLegend
+        options={PANES}
+        value={pane}
+        onChange={setPane}
+        className="mb-4 xl:hidden"
+      />
+
+      <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
+        <Tabs
+          value={tab}
+          onValueChange={(next) => setTab(next as BuilderTab)}
+          className={cn('min-w-0', pane === 'vista' && 'max-xl:hidden')}
+        >
           <TabsList>
             <TabsTrigger value="identidad">Identidad</TabsTrigger>
             <TabsTrigger value="seleccion">Selección</TabsTrigger>
@@ -685,16 +716,37 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
           </TabsContent>
         </Tabs>
 
-        <PreviewPanel
-          data={preview.data}
-          tokens={tokens}
-          layout={draft.layout}
-          isFetching={preview.isFetching}
-          error={preview.error}
-          locale={previewLocale}
-          onLocaleChange={setPreviewLocale}
-        />
+        <div className={cn('min-w-0 xl:sticky xl:top-20', pane === 'editar' && 'max-xl:hidden')}>
+          <PreviewPanel
+            data={preview.data}
+            tokens={tokens}
+            layout={draft.layout}
+            isFetching={preview.isFetching}
+            error={preview.error}
+            locale={previewLocale}
+            onLocaleChange={setPreviewLocale}
+            mode={previewMode}
+            onModeChange={setPreviewMode}
+            paper={paper}
+            onPaperChange={setPaper}
+          />
+        </div>
       </div>
+
+      <StickyActionBar
+        dirty={dirty}
+        saving={save.isPending}
+        saveLabel="Guardar"
+        onSave={handleSave}
+        secondary={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/admin/perfiles">
+              <ArrowLeft aria-hidden />
+              Volver
+            </Link>
+          </Button>
+        }
+      />
     </>
   );
 }

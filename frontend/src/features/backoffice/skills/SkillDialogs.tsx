@@ -93,7 +93,7 @@ export function CategoryDialog({ initial, saving, onSubmit, onClose }: CategoryD
           </DialogDescription>
         </DialogHeader>
         <form
-          ref={guard.formRef}
+          ref={(node) => guard.bindForm(node)}
           onSubmit={(event) => {
             const form = event.currentTarget;
             void submit(event).then(() => focusFirstInvalid(form));
@@ -190,7 +190,7 @@ export function SkillDialog({ initial, categories, saving, onSubmit, onClose }: 
           </DialogDescription>
         </DialogHeader>
         <form
-          ref={guard.formRef}
+          ref={(node) => guard.bindForm(node)}
           onSubmit={(event) => {
             const form = event.currentTarget;
             void submit(event).then(() => focusFirstInvalid(form));

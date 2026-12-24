@@ -39,7 +39,7 @@ function Form({
         <DialogTitle>Formulario</DialogTitle>
         <DialogDescription>Descripción</DialogDescription>
         <form
-          ref={guard.formRef}
+          ref={(node) => guard.bindForm(node)}
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit?.();

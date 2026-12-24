@@ -471,7 +471,7 @@ function LanguagesSection() {
           </DialogHeader>
           {draft && (
             <form
-              ref={discard.formRef}
+              ref={(node) => discard.bindForm(node)}
               onSubmit={submit}
               className="flex flex-col gap-4"
               noValidate
