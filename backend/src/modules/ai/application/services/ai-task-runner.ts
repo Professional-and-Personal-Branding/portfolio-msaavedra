@@ -95,6 +95,11 @@ export class AiTaskRunner {
     @Inject(AI_RUN_LOGGER) private readonly logger: AiRunLogger,
   ) {}
 
+  /** `false` con `AI_ENABLED` ausente o apagado: las features lo consultan antes de leer datos. */
+  get enabled(): boolean {
+    return this.settings.enabled;
+  }
+
   async run<I, O>(
     task: AiTaskDefinition<I, O>,
     source: I,
