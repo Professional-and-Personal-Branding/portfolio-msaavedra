@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Locale } from '@/shared/i18n/locale';
-import { api, apiErrorMessage, unwrap } from '@/shared/lib/api-client';
+import { api, apiErrorMessage, HttpError, unwrap } from '@/shared/lib/api-client';
 import { useDebounced } from '../curated-profiles/use-preview';
 import type {
   AdminLanguage,
@@ -86,7 +86,11 @@ export function useDeleteLanguage() {
   return useMutation({
     mutationFn: async (id: string) => {
       const result = await api.DELETE('/api/admin/languages/{id}', { params: { path: { id } } });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.languages),
   });

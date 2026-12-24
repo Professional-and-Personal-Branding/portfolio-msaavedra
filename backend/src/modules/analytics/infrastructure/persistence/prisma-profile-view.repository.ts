@@ -2,20 +2,30 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../../shared/infrastructure/persistence/prisma.service';
 import {
-  DateRange,
   KindCount,
   NewProfileView,
+  ProfileHumanViews,
+  ProfileRef,
   ProfileViewAggregate,
   ProfileViewRepository,
   ReferrerCount,
   ShareLinkCount,
   ShareLinkOpens,
   SourceCount,
+  ViewScope,
 } from '../../domain/repositories/profile-view.repository';
 
 interface DayRow {
   day: Date | string;
   views: bigint | number;
+}
+
+/** Filtro de rango y, si viene, de perfil: lo comparten todas las lecturas del agregado. */
+function scopeWhere(scope: ViewScope): Prisma.ProfileViewWhereInput {
+  return {
+    viewedAt: { gte: scope.from, lte: scope.to },
+    ...(scope.curatedProfileId === undefined ? {} : { curatedProfileId: scope.curatedProfileId }),
+  };
 }
 
 @Injectable()
@@ -50,11 +60,16 @@ export class PrismaProfileViewRepository implements ProfileViewRepository {
     ]);
   }
 
-  async aggregate(range: DateRange): Promise<ProfileViewAggregate> {
+  async aggregate(scope: ViewScope): Promise<ProfileViewAggregate> {
     const where: Prisma.ProfileViewWhereInput = {
-      viewedAt: { gte: range.from, lte: range.to },
+      ...scopeWhere(scope),
       kind: 'HUMAN',
     };
+    // Condición del perfil en el SQL crudo, siempre parametrizada (D2).
+    const profileCondition =
+      scope.curatedProfileId === undefined
+        ? Prisma.empty
+        : Prisma.sql`AND "curatedProfileId" = ${scope.curatedProfileId}`;
 
     const [total, byProfileRaw, byLocaleRaw, byDayRaw] = await Promise.all([
       this.prisma.profileView.count({ where }),
@@ -69,8 +84,9 @@ export class PrismaProfileViewRepository implements ProfileViewRepository {
       this.prisma.$queryRaw<DayRow[]>`
         SELECT date_trunc('day', "viewedAt") AS day, COUNT(*)::int AS views
         FROM "ProfileView"
-        WHERE "viewedAt" >= ${range.from} AND "viewedAt" <= ${range.to}
+        WHERE "viewedAt" >= ${scope.from} AND "viewedAt" <= ${scope.to}
           AND "kind" = 'HUMAN'
+          ${profileCondition}
         GROUP BY 1
         ORDER BY 1 ASC`,
     ]);
@@ -88,6 +104,7 @@ export class PrismaProfileViewRepository implements ProfileViewRepository {
       total,
       byProfile: byProfileRaw
         .map((r) => ({
+          profileId: r.curatedProfileId,
           slug: slugById.get(r.curatedProfileId) ?? r.curatedProfileId,
           views: r._count._all,
         }))
@@ -102,29 +119,29 @@ export class PrismaProfileViewRepository implements ProfileViewRepository {
     };
   }
 
-  async countByReferrer(range: DateRange): Promise<ReferrerCount[]> {
+  async countByReferrer(scope: ViewScope): Promise<ReferrerCount[]> {
     const rows = await this.prisma.profileView.groupBy({
       by: ['referrer'],
-      where: { viewedAt: { gte: range.from, lte: range.to }, kind: 'HUMAN' },
+      where: { ...scopeWhere(scope), kind: 'HUMAN' },
       _count: { _all: true },
     });
     return rows.map((r) => ({ referrer: r.referrer, views: r._count._all }));
   }
 
-  async countByKind(range: DateRange): Promise<KindCount[]> {
+  async countByKind(scope: ViewScope): Promise<KindCount[]> {
     const rows = await this.prisma.profileView.groupBy({
       by: ['kind'],
-      where: { viewedAt: { gte: range.from, lte: range.to } },
+      where: scopeWhere(scope),
       _count: { _all: true },
     });
     return rows.map((r) => ({ kind: r.kind, views: r._count._all }));
   }
 
-  async countByShareLink(range: DateRange): Promise<ShareLinkCount[]> {
+  async countByShareLink(scope: ViewScope): Promise<ShareLinkCount[]> {
     const rows = await this.prisma.profileView.groupBy({
       by: ['shareLinkId'],
       where: {
-        viewedAt: { gte: range.from, lte: range.to },
+        ...scopeWhere(scope),
         kind: 'HUMAN',
         shareLinkId: { not: null },
       },
@@ -163,11 +180,11 @@ export class PrismaProfileViewRepository implements ProfileViewRepository {
       .sort((a, b) => b.views - a.views || a.label.localeCompare(b.label));
   }
 
-  async countBySource(range: DateRange): Promise<SourceCount[]> {
+  async countBySource(scope: ViewScope): Promise<SourceCount[]> {
     const rows = await this.prisma.profileView.groupBy({
       by: ['source'],
       where: {
-        viewedAt: { gte: range.from, lte: range.to },
+        ...scopeWhere(scope),
         kind: 'HUMAN',
         source: { not: null },
       },
@@ -199,5 +216,26 @@ export class PrismaProfileViewRepository implements ProfileViewRepository {
             },
           ],
     );
+  }
+
+  async countHumanViewsByProfileSince(since: Date): Promise<ProfileHumanViews[]> {
+    const rows = await this.prisma.profileView.groupBy({
+      by: ['curatedProfileId'],
+      where: { kind: 'HUMAN', viewedAt: { gte: since } },
+      _count: { _all: true },
+    });
+    return rows.map((r) => ({ curatedProfileId: r.curatedProfileId, views: r._count._all }));
+  }
+
+  async countHuman(scope: ViewScope): Promise<number> {
+    return this.prisma.profileView.count({ where: { ...scopeWhere(scope), kind: 'HUMAN' } });
+  }
+
+  async findProfileRef(id: string): Promise<ProfileRef | null> {
+    const row = await this.prisma.curatedProfile.findUnique({
+      where: { id },
+      select: { id: true, slug: true, archivedAt: true },
+    });
+    return row ? { id: row.id, slug: row.slug, archived: row.archivedAt !== null } : null;
   }
 }

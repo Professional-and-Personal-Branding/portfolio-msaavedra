@@ -5,6 +5,8 @@ import {
   DeleteSkillCategoryUseCase,
   DeleteSkillUseCase,
   ListSkillCategoriesAdminUseCase,
+  ReorderSkillCategoriesUseCase,
+  ReorderSkillsUseCase,
   UpdateSkillCategoryUseCase,
   UpdateSkillUseCase,
 } from './application/use-cases/admin/skill-admin.use-cases';
@@ -24,6 +26,8 @@ import { PrismaSkillCategoryRepository } from './infrastructure/persistence/pris
     CreateSkillUseCase,
     UpdateSkillUseCase,
     DeleteSkillUseCase,
+    ReorderSkillCategoriesUseCase,
+    ReorderSkillsUseCase,
   ],
   exports: [SKILL_CATEGORY_REPOSITORY],
 })

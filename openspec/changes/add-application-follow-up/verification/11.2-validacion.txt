@@ -1,0 +1,14 @@
+Change 'add-application-follow-up' is valid
+---
+✓ spec/public-portfolio-frontend
+✓ spec/public-portfolio-sections-api
+✓ spec/public-profile-api
+✓ spec/public-seo
+✓ spec/runtime-theming
+✓ spec/share-links
+✓ spec/site-security-policy
+✓ spec/theme-customizer
+✓ spec/theme-resolution
+✓ spec/web-accessibility
+✓ spec/web-performance
+Totals: 57 passed, 0 failed (57 items)

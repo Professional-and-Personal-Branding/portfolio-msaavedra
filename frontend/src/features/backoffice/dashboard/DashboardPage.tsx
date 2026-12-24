@@ -1,7 +1,9 @@
 import { Eye, Globe, Users } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
 import { formatCount } from '@/shared/i18n/plural';
 import {
   Select,
@@ -18,15 +20,18 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/components/ui/table';
+import { isHttpError } from '@/shared/lib/api-client';
 import { profilePath } from '@/shared/lib/profile-link';
 import { PageHeader } from '../shared/PageHeader';
 import { AiUsageNotice } from '../integrations/AiUsageNotice';
 import { IntegrationsNotice } from '../integrations/IntegrationsNotice';
 import { ApplicationsStrip } from './ApplicationsStrip';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
-import { useAnalytics, useCuratedProfilesAdmin } from '../shared/use-admin-api';
+import { adminKeys, useAnalytics, useCuratedProfilesAdmin } from '../shared/use-admin-api';
 import { useViewParam } from '../shared/use-view-param';
 import type { ProfileViews } from '../shared/admin-types';
+import { formatPeriodDelta } from './period-delta';
+import { ALL_PROFILES, ProfileSelect, ProfileStrip } from './ProfileFilter';
 import { DEFAULT_RANGE_DAYS, formatDay, RANGE_OPTIONS, rangeOfDays } from './ranges';
 
 const RANGE_VALUES: readonly string[] = RANGE_OPTIONS.map((option) => option.value);
@@ -36,16 +41,47 @@ export function DashboardPage() {
   // Rango en la URL (D7): recargar o compartir el enlace conserva lo que se estaba mirando.
   const [days, setDays] = useViewParam<string>('dias', RANGE_VALUES, DEFAULT_RANGE_DAYS);
   const range = useMemo(() => rangeOfDays(Number(days)), [days]);
-  const analytics = useAnalytics(range.from, range.to);
   const profiles = useCuratedProfilesAdmin();
+  const client = useQueryClient();
+
+  // Perfil en la URL (D6): `?perfil=<id>`; elegir «Todos» borra el parámetro. Un id que la lista
+  // no tiene (un perfil borrado) se lee como «Todos» sin reescribir la URL.
+  const [searchParams] = useSearchParams();
+  const urlProfile = searchParams.get('perfil');
+  const profileList = profiles.data ?? [];
+  const profileIds = useMemo(
+    () => (profiles.data ?? []).map((profile) => profile.id),
+    [profiles.data],
+  );
+  const [selected, setSelected] = useViewParam<string>(
+    'perfil',
+    [ALL_PROFILES, ...profileIds],
+    ALL_PROFILES,
+    { omitFallback: true },
+  );
+  const profileId = selected === ALL_PROFILES ? undefined : selected;
+  const chosen = profileId === undefined ? undefined : profileList.find((p) => p.id === profileId);
+  // Con `?perfil=` en la URL, la consulta espera a la lista: así no se pide el agregado global
+  // para reemplazarlo un instante después por el filtrado.
+  const waitingForList = profiles.isPending && urlProfile !== null;
+  const analytics = useAnalytics({ ...range, profileId }, { enabled: !waitingForList });
 
   const profileBySlug = useMemo(() => {
-    const map = new Map<string, { id: string; archived: boolean }>();
+    const map = new Map<string, { archived: boolean }>();
     for (const profile of profiles.data ?? []) {
-      map.set(profile.slug, { id: profile.id, archived: profile.archivedAt !== null });
+      map.set(profile.slug, { archived: profile.archivedAt !== null });
     }
     return map;
   }, [profiles.data]);
+
+  // Elegir un perfil o quitar el filtro conserva `?dias=` (el hook conserva los demás parámetros).
+  const clearFilter = () => setSelected(ALL_PROFILES);
+  const profileGone = profileId !== undefined && isHttpError(analytics.error, 404);
+  const soloThis = (id: string): string => {
+    const next = new URLSearchParams(searchParams);
+    next.set('perfil', id);
+    return `?${next.toString()}`;
+  };
 
   return (
     <>
@@ -53,18 +89,26 @@ export function DashboardPage() {
         title="Dashboard"
         description="Visitas de personas en las vistas públicas de los perfiles curados. Las tuyas y las de bots se cuentan aparte, en «Por tipo»."
         actions={
-          <Select value={days} onValueChange={setDays}>
-            <SelectTrigger className="w-48" aria-label="Rango de fechas">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {RANGE_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <ProfileSelect
+              profiles={profileList}
+              value={selected}
+              onChange={setSelected}
+              disabled={profiles.isPending || profiles.isError}
+            />
+            <Select value={days} onValueChange={setDays}>
+              <SelectTrigger className="w-48" aria-label="Rango de fechas">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {RANGE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         }
       />
 
@@ -72,27 +116,65 @@ export function DashboardPage() {
       <IntegrationsNotice />
       <AiUsageNotice />
 
+      {chosen && <ProfileStrip profile={chosen} onClear={clearFilter} />}
+
       {analytics.isPending && <LoadingRows rows={3} />}
-      {analytics.isError && (
-        <ErrorPanel message={analytics.error.message} onRetry={() => void analytics.refetch()} />
-      )}
+      {analytics.isError &&
+        (profileGone ? (
+          // El perfil se borró entre la carga de la lista y la consulta (D6).
+          <div
+            role="alert"
+            className="surface flex flex-col items-center gap-3 px-6 py-10 text-center"
+          >
+            <p className="font-semibold">Ese perfil ya no existe.</p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                clearFilter();
+                void client.invalidateQueries({ queryKey: adminKeys.curatedProfiles });
+              }}
+            >
+              Ver todos los perfiles
+            </Button>
+          </div>
+        ) : (
+          <ErrorPanel message={analytics.error.message} onRetry={() => void analytics.refetch()} />
+        ))}
 
       {analytics.data && (
         <div className="flex flex-col gap-6">
-          <section aria-label="Totales" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <StatCard icon={Eye} label="Visitas en el rango" value={analytics.data.total} />
+          <section
+            aria-label="Totales"
+            className={`grid grid-cols-1 gap-4 ${chosen ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}
+          >
             <StatCard
-              icon={Users}
-              label="Perfiles vistos"
-              value={analytics.data.byProfile.length}
+              icon={Eye}
+              label="Visitas en el rango"
+              value={analytics.data.total}
+              note={formatPeriodDelta(
+                analytics.data.total,
+                analytics.data.previous.total,
+                Number(days),
+              )}
             />
+            {!chosen && (
+              <StatCard
+                icon={Users}
+                label="Perfiles vistos"
+                value={analytics.data.byProfile.length}
+              />
+            )}
             <StatCard icon={Globe} label="Idiomas" value={analytics.data.byLocale.length} />
           </section>
 
           {analytics.data.total === 0 ? (
             <>
               <EmptyState
-                title="Todavía no hay visitas"
+                title={
+                  chosen
+                    ? 'Este perfil no tuvo visitas de personas en el rango.'
+                    : 'Todavía no hay visitas'
+                }
                 description="Cuando alguien abra un perfil curado en el rango elegido, aparecerá acá."
               />
               {/* Con visitas propias o de bots el desglose igual explica por qué el total es 0. */}
@@ -107,55 +189,59 @@ export function DashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <section aria-labelledby="por-perfil" className="surface p-card">
-                  <h2 id="por-perfil" className="mb-4 font-semibold">
-                    Por perfil
-                  </h2>
-                  <ol className="flex flex-col gap-2">
-                    {[...analytics.data.byProfile]
-                      .sort((a, b) => b.views - a.views)
-                      .map((row) => {
-                        // Un archivado conserva sus visitas y sigue en la tabla, marcado
-                        // (add-curated-profile-lifecycle, D8). Su link público ya no resuelve.
-                        const known = profileBySlug.get(row.slug);
-                        const id = known?.id;
-                        return (
-                          <li key={row.slug} className="flex items-center gap-3">
-                            <span className="min-w-0 flex-1 truncate text-sm">
-                              {id ? (
+                {!chosen && (
+                  <section aria-labelledby="por-perfil" className="surface p-card">
+                    <h2 id="por-perfil" className="mb-4 font-semibold">
+                      Por perfil
+                    </h2>
+                    <ol className="flex flex-col gap-2">
+                      {[...analytics.data.byProfile]
+                        .sort((a, b) => b.views - a.views)
+                        .map((row) => {
+                          // Un archivado conserva sus visitas y sigue en la tabla, marcado
+                          // (add-curated-profile-lifecycle, D8). Su link público ya no resuelve.
+                          const known = profileBySlug.get(row.slug);
+                          return (
+                            <li key={row.profileId} className="flex items-center gap-3">
+                              <span className="min-w-0 flex-1 truncate text-sm">
                                 <Link
-                                  to={`/admin/perfiles/${id}`}
+                                  to={`/admin/perfiles/${row.profileId}`}
                                   className="hover:text-brand-ink hover:underline"
                                 >
                                   {row.slug}
                                 </Link>
-                              ) : (
-                                row.slug
-                              )}
-                              {known?.archived && (
-                                <Badge variant="outline" className="ml-2 text-text-muted">
-                                  archivado
-                                </Badge>
-                              )}
-                            </span>
-                            {!known?.archived && (
+                                {known?.archived && (
+                                  <Badge variant="outline" className="ml-2 text-text-muted">
+                                    archivado
+                                  </Badge>
+                                )}
+                              </span>
                               <Link
-                                to={profilePath(row.slug)}
-                                target="_blank"
-                                rel="noreferrer"
+                                to={soloThis(row.profileId)}
+                                aria-label={`Ver solo ${row.slug}`}
                                 className="text-xs text-text-dim hover:text-brand-ink"
                               >
-                                ver
+                                Solo este
                               </Link>
-                            )}
-                            <span className="w-10 text-right text-sm font-semibold tabular-nums">
-                              {row.views}
-                            </span>
-                          </li>
-                        );
-                      })}
-                  </ol>
-                </section>
+                              {!known?.archived && (
+                                <Link
+                                  to={profilePath(row.slug)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-xs text-text-dim hover:text-brand-ink"
+                                >
+                                  ver
+                                </Link>
+                              )}
+                              <span className="w-10 text-right text-sm font-semibold tabular-nums">
+                                {row.views}
+                              </span>
+                            </li>
+                          );
+                        })}
+                    </ol>
+                  </section>
+                )}
 
                 <section aria-labelledby="por-idioma" className="surface p-card">
                   <h2 id="por-idioma" className="mb-4 font-semibold">
@@ -246,10 +332,13 @@ function StatCard({
   icon: Icon,
   label,
   value,
+  note,
 }: {
   icon: typeof Eye;
   label: string;
   value: number;
+  /** Línea de texto bajo la etiqueta (la comparación con el período anterior). */
+  note?: string;
 }) {
   return (
     <div className="surface flex items-center gap-4 p-card">
@@ -259,6 +348,7 @@ function StatCard({
       <div>
         <p className="text-2xl font-extrabold text-gradient">{value}</p>
         <p className="text-xs text-text-dim">{label}</p>
+        {note && <p className="mt-0.5 text-xs text-text-muted">{note}</p>}
       </div>
     </div>
   );

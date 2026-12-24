@@ -1,0 +1,30 @@
+# 6.2 a11y:check contra la app real (Vite 5174 + API 3301, base portfolio_safe_delete_check; A11Y_CHECK_DISPOSABLE_DB=1 A11Y_CHECK_PROFILE=ejemplo-backend, credenciales de prueba generadas); exit 0
+# Primera corrida: aria-hidden-focus (serious) en admin-menu-mas por el menú modal; corregido con DropdownMenu modal={false} y repetida: 0 serious/critical.
+Base: http://localhost:5174 · 2026-12-24T05:02:07.494Z · 100 cargas (con panel)
+
+| Regla | Impacto | Nodos | Páginas | Ejemplo |
+|---|---|---|---|---|
+| region | moderate | 4 | 4: admin-menu-mas.mobile, admin-icon-tooltip.mobile, admin-menu-mas.desktop, admin-icon-tooltip.desktop | `div[data-radix-popper-content-wrapper=""]` |
+
+Violaciones serious/critical: 0 nodos en 0 regla(s).
+Recorrido de teclado: sin problemas.
+Entradas con error a la vista: sin problemas.
+
+exit=0
+admin-experiencias.mobile: sin violaciones
+admin-confirm-destructive.mobile: sin violaciones
+admin-skills.mobile: sin violaciones
+admin-formacion.mobile: sin violaciones
+admin-proyectos.mobile: sin violaciones
+admin-borrar-con-impacto.mobile: sin violaciones
+admin-perfiles.mobile: sin violaciones
+admin-menu-mas.mobile: region(moderate)x1
+admin-experiencias.desktop: sin violaciones
+admin-confirm-destructive.desktop: sin violaciones
+admin-skills.desktop: sin violaciones
+admin-formacion.desktop: sin violaciones
+admin-proyectos.desktop: sin violaciones
+admin-borrar-con-impacto.desktop: sin violaciones
+admin-perfiles.desktop: sin violaciones
+admin-menu-mas.desktop: region(moderate)x1
+| region | moderate | 4 | 4: admin-menu-mas.mobile, admin-icon-tooltip.mobile, admin-menu-mas.desktop, admin-icon-tooltip.desktop | `div[data-radix-popper-content-wrapper=""]` |

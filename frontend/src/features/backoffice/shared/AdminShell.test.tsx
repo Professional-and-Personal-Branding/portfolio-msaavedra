@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppRouter } from '@/app/router';
+import { makeAdminExperience, makeCvConsistency, makeCvIssue } from '@/test/fixtures/admin';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers, anonymousHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
@@ -13,7 +14,13 @@ afterAll(() => server.close());
 
 describe('AdminShell', () => {
   it('la navegación ofrece las ocho secciones, agrupadas por frecuencia de cambio', async () => {
-    server.use(...adminHandlers);
+    // Sin hallazgos no hay contador: la lista de textos no depende de cuándo llega la revisión.
+    server.use(
+      http.get(`${API}/admin/consistency`, () =>
+        HttpResponse.json(makeCvConsistency({ issues: [] })),
+      ),
+      ...adminHandlers,
+    );
     renderWithProviders(<AppRouter />, { route: '/admin' });
     await screen.findByRole('heading', { name: 'Dashboard' });
 
@@ -129,5 +136,158 @@ describe('AdminShell — avisos y barra fija', () => {
       </AdminShell>,
     );
     await waitFor(() => expect(offset()).toBe('24px'));
+  });
+});
+
+// add-curated-profile-health (D12): contador de pendientes junto a Revisión.
+describe('AdminShell — contador de Revisión', () => {
+  const issuesOf = (errors: number, warnings: number, infos: number) => [
+    ...Array.from({ length: errors }, (_, i) =>
+      makeCvIssue({ severity: 'error', entityId: `e${i}`, code: 'url.invalid' }),
+    ),
+    ...Array.from({ length: warnings }, (_, i) =>
+      makeCvIssue({ severity: 'warning', entityId: `w${i}` }),
+    ),
+    ...Array.from({ length: infos }, (_, i) =>
+      makeCvIssue({ severity: 'info', entityId: `i${i}`, code: 'certification.expired' }),
+    ),
+  ];
+  const serveReview = (errors: number, warnings: number, infos: number) =>
+    server.use(
+      http.get(`${API}/admin/consistency`, () =>
+        HttpResponse.json(makeCvConsistency({ issues: issuesOf(errors, warnings, infos) })),
+      ),
+      ...adminHandlers,
+    );
+  const reviewLink = () => {
+    const [nav] = screen.getAllByRole('navigation', { name: 'Secciones' });
+    return within(nav!).getByRole('link', { name: /^Revisión/ });
+  };
+
+  it('Errores y avisos: muestra 5 con el tono de error y el nombre «Revisión, 2 errores y 3 avisos»', async () => {
+    serveReview(2, 3, 4);
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+
+    const link = await waitFor(() => {
+      const found = reviewLink();
+      expect(found).toHaveAccessibleName('Revisión, 2 errores y 3 avisos');
+      return found;
+    });
+    const badge = within(link).getByTestId('review-badge');
+    expect(badge).toHaveTextContent('5');
+    expect(badge).toHaveClass('text-danger-ink');
+    // El número no se lee: lo completa el texto oculto.
+    expect(badge).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('solo avisos: tono de aviso y el nombre sin errores', async () => {
+    serveReview(0, 4, 0);
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión, 4 avisos'));
+    expect(within(reviewLink()).getByTestId('review-badge')).toHaveClass('text-brand-2-ink');
+  });
+
+  it('un solo error va en singular', async () => {
+    serveReview(1, 0, 0);
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión, 1 error'));
+  });
+
+  it('Solo sugerencias: Revisión no muestra contador', async () => {
+    let requests = 0;
+    server.use(
+      http.get(`${API}/admin/consistency`, () => {
+        requests += 1;
+        return HttpResponse.json(makeCvConsistency({ issues: issuesOf(0, 0, 3) }));
+      }),
+      ...adminHandlers,
+    );
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    await waitFor(() => expect(requests).toBe(1));
+    await waitFor(() => expect(screen.queryByTestId('review-badge')).toBeNull());
+    expect(reviewLink()).toHaveAccessibleName('Revisión');
+  });
+
+  it('La revisión falla: sin contador y sin ningún mensaje de error', async () => {
+    server.use(
+      http.get(`${API}/admin/consistency`, () =>
+        HttpResponse.json({ statusCode: 500, message: 'boom' }, { status: 500 }),
+      ),
+      ...adminHandlers,
+    );
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    // El reintento por defecto del cliente de pruebas puede tardar: se espera a que no quede
+    // ninguna consulta en vuelo antes de afirmar la ausencia.
+    await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión'));
+    expect(screen.queryByTestId('review-badge')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('Navegar no repite la petición: Experiencias, Skills y Perfiles hacen un solo GET', async () => {
+    let requests = 0;
+    server.use(
+      http.get(`${API}/admin/consistency`, () => {
+        requests += 1;
+        return HttpResponse.json(makeCvConsistency({ issues: issuesOf(0, 2, 0) }));
+      }),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<AppRouter />, { route: '/admin/experiencias' });
+    await screen.findByRole('heading', { name: 'Experiencias' });
+    await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión, 2 avisos'));
+
+    const [nav] = screen.getAllByRole('navigation', { name: 'Secciones' });
+    await user.click(within(nav!).getByRole('link', { name: 'Skills' }));
+    await screen.findByRole('heading', { name: 'Skills' });
+    await user.click(within(nav!).getByRole('link', { name: 'Perfiles curados' }));
+    await screen.findByRole('heading', { name: 'Perfiles curados' });
+
+    expect(requests).toBe(1);
+  });
+
+  it('Una escritura lo refresca: guardar una experiencia vuelve a pedir la revisión', async () => {
+    let requests = 0;
+    server.use(
+      http.get(`${API}/admin/consistency`, () => {
+        requests += 1;
+        // Después de guardar, el reporte ya no tiene avisos.
+        return HttpResponse.json(
+          makeCvConsistency({ issues: issuesOf(0, requests === 1 ? 3 : 0, 0) }),
+        );
+      }),
+      http.patch(`${API}/admin/experiences/:id`, () => HttpResponse.json(makeAdminExperience())),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<AppRouter />, { route: '/admin/experiencias' });
+    await screen.findByRole('heading', { name: 'Experiencias' });
+    await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión, 3 avisos'));
+
+    await user.click(await screen.findByRole('button', { name: 'Editar Globex' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(requests).toBe(2));
+    await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión'));
+    expect(screen.queryByTestId('review-badge')).toBeNull();
+  });
+
+  it('Menú móvil: el menú lateral muestra el mismo contador y el mismo nombre', async () => {
+    serveReview(0, 3, 0);
+    const user = userEvent.setup();
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión, 3 avisos'));
+
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }));
+    const dialog = await screen.findByRole('dialog');
+    const link = within(dialog).getByRole('link', { name: /^Revisión/ });
+    expect(link).toHaveAccessibleName('Revisión, 3 avisos');
+    expect(within(link).getByTestId('review-badge')).toHaveTextContent('3');
   });
 });

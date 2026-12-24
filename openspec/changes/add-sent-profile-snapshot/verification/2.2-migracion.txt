@@ -1,0 +1,7 @@
+ id |  status  | curatedProfileId | jobPostingId | sentSnapshot | sentSnapshotAt | sentSnapshotPurgedAt |        updatedAt        
+----+----------+------------------+--------------+--------------+----------------+----------------------+-------------------------
+ a1 | APPLIED  | cp_m             |              |              |                |                      | 2026-12-24 09:27:41.257
+ a2 | REJECTED |                  |              |              |                |                      | 2026-12-24 09:27:41.257
+ a3 | DRAFT    |                  | jp_m         |              |                |                      | 2026-12-24 09:27:41.257
+(3 rows)
+

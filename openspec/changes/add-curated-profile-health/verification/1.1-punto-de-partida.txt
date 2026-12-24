@@ -1,0 +1,11 @@
+== backend (baseline sobre la punta del change 10 + nada): lint, typecheck, test (199 suites, 2667 tests), cv:lint exit 0 (salida: cvlint-1.1.json)
+== frontend: lint, typecheck, npm test (1899 tests), build y perf:budget OK
+ Test Files  145 passed (145)
+      Tests  1899 passed (1899)
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-BzCcs_hA.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.

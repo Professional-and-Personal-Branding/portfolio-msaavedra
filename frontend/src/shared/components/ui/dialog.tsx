@@ -63,6 +63,17 @@ function DialogContent({
           returnFocus.onOpenAutoFocus(event);
           props.onOpenAutoFocus?.(event);
         }}
+        onEscapeKeyDown={(event) => {
+          // Un combobox expandido se queda con el Escape: cierra su lista y no el diálogo
+          // (D9 de `add-tag-autocomplete`). Con la lista cerrada, Escape cierra como siempre.
+          if (
+            event.target instanceof Element &&
+            event.target.matches('[role="combobox"][aria-expanded="true"]')
+          ) {
+            event.preventDefault();
+          }
+          props.onEscapeKeyDown?.(event);
+        }}
         onCloseAutoFocus={(event) => {
           props.onCloseAutoFocus?.(event);
           if (!event.defaultPrevented) returnFocus.onCloseAutoFocus(event);

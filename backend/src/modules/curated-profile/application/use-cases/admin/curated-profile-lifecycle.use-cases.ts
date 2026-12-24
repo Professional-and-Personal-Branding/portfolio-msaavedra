@@ -3,6 +3,7 @@ import { CLOCK, Clock } from '../../../../../shared/domain/clock';
 import { ConflictError } from '../../../../../shared/domain/errors';
 import { fail, ok, Result } from '../../../../../shared/domain/result';
 import { NewCuratedProfileProps } from '../../../domain/entities/curated-profile.entity';
+import { copyProfileStructure } from '../../../domain/services/copy-profile-structure';
 import { CuratedProfileNotFoundError } from '../../../domain/errors/curated-profile-not-found.error';
 import {
   CURATED_PROFILE_REPOSITORY,
@@ -11,16 +12,18 @@ import {
 import { AccessToken } from '../../../domain/value-objects/access-token.vo';
 import { AdminCuratedProfileOutput } from '../../dto/curated-profile.admin-output';
 import { toAdminCuratedProfileOutput } from '../../mappers/curated-profile.admin-mapper';
+import { findFreeSlug, MAX_DUPLICATE_SUFFIX } from '../../services/find-free-slug';
 
-/** Hasta `-50`: más allá es un error, no un bucle (decisión D3). */
-export const MAX_DUPLICATE_SUFFIX = 50;
+export { MAX_DUPLICATE_SUFFIX };
 
 /**
  * Duplicar (spec `admin-curated-profile-crud`, decisión D3). Copia la
  * configuración y deja afuera lo que es propio del original: token, visitas y
  * archivado. La copia nace `PRIVATE` y no enumerada, para que un duplicado a
  * medio configurar, con los textos del perfil anterior, nunca quede accesible
- * por un slug adivinable. El slug es el del original con el primer sufijo libre.
+ * por un slug adivinable. El slug es el del original con el primer sufijo libre. La estructura
+ * (overrides, tema y secciones) sale de `copyProfileStructure`, la misma función que usa el
+ * borrador desde una vacante, y la copia no hereda la vacante de origen.
  */
 @Injectable()
 export class DuplicateCuratedProfileUseCase {
@@ -34,7 +37,7 @@ export class DuplicateCuratedProfileUseCase {
     const original = await this.repo.findById(input.id);
     if (!original) return fail(new CuratedProfileNotFoundError(input.id));
 
-    const slug = await this.freeSlug(original.slug);
+    const slug = await findFreeSlug(this.repo, original.slug, { includeBase: false });
     if (!slug) {
       return fail(
         new ConflictError(
@@ -53,26 +56,13 @@ export class DuplicateCuratedProfileUseCase {
       roleType: source.roleType,
       techFocus: source.techFocus,
       filterTags: [...source.filterTags],
-      includeIds: [...source.includeIds],
-      excludeIds: [...source.excludeIds],
-      themeId: source.themeId,
-      themeOverrides: source.themeOverrides,
-      layout: source.layout,
-      sectionsOrder: [...source.sectionsOrder],
-      sectionsHidden: [...source.sectionsHidden],
+      ...copyProfileStructure(original),
       visibility: 'PRIVATE',
       listed: false,
       accessToken: AccessToken.none(),
+      sourceJobPostingId: null,
     };
     return ok(toAdminCuratedProfileOutput(await this.repo.create(copy)));
-  }
-
-  private async freeSlug(base: string): Promise<string | null> {
-    for (let suffix = 2; suffix <= MAX_DUPLICATE_SUFFIX; suffix += 1) {
-      const candidate = `${base}-${suffix}`;
-      if (!(await this.repo.existsBySlug(candidate))) return candidate;
-    }
-    return null;
   }
 }
 

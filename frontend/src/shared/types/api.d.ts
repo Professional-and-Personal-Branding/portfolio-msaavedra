@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: 73f30d51eca2f01421c5794d12dea0e30304bd7325dd9b7efcbaa896614a873a
+// openapi-sha256: abdbd67f879ea1f3611f4f52c60a5b0c1e9d124d2b01636fa0db08fe455b1f01
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -51,7 +51,7 @@ export interface paths {
         };
         /**
          * Visitas de personas agregadas por perfil, idioma, día y origen, y conteo por tipo
-         * @description El rango `from`/`to` es cerrado: `to=hoy` incluye las visitas del día en curso. El origen se normaliza al host del `referrer` guardado; las visitas desde el propio sitio cuentan como `interno`. `total` y los desgloses cuentan solo las visitas de personas (`HUMAN`); `byKind` cuenta todas las del rango, también las propias (`OWNER`) y las de bots (`BOT`). `byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal.
+         * @description El rango `from`/`to` es cerrado: `to=hoy` incluye las visitas del día en curso. El origen se normaliza al host del `referrer` guardado; las visitas desde el propio sitio cuentan como `interno`. `total` y los desgloses cuentan solo las visitas de personas (`HUMAN`); `byKind` cuenta todas las del rango, también las propias (`OWNER`) y las de bots (`BOT`). `byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal. Con `profileId`, todo el agregado se limita a ese perfil.
          */
         get: operations["AdminAnalyticsController_views"];
         put?: never;
@@ -108,6 +108,26 @@ export interface paths {
         patch: operations["AdminApplicationController_update"];
         trace?: never;
     };
+    "/api/admin/applications/{id}/sent-snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versión enviada de una postulación y qué cambió
+         * @description Lo que se guardó al pasar a Postulada (JSON Resume) y su comparación por sección con el perfil enviado de hoy, en el mismo idioma. No registra visitas. `Cache-Control: private, no-store`.
+         */
+        get: operations["AdminApplicationController_sentSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/applications/export": {
         parameters: {
             query?: never;
@@ -122,6 +142,26 @@ export interface paths {
         get: operations["AdminApplicationController_export"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/applications/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar una postulación en un paso
+         * @description Crea la postulación en `DRAFT` y, con `createShareLink`, emite un enlace de seguimiento `MANUAL` del perfil y lo asocia. Idempotente por `registrationKey`: una clave ya registrada devuelve esa postulación con 200 y `created: false`, sin crear ni emitir nada más.
+         */
+        post: operations["AdminApplicationController_register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -185,6 +225,23 @@ export interface paths {
         patch: operations["AdminCertificationController_update"];
         trace?: never;
     };
+    "/api/admin/certifications/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las certificaciones (lista completa, permutación exacta) */
+        put: operations["AdminCertificationController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/consistency": {
         parameters: {
             query?: never;
@@ -197,6 +254,46 @@ export interface paths {
          * @description Corre las reglas de consistencia sobre todo el contenido (ocho consultas fijas, sin escrituras) y devuelve los hallazgos con el mensaje y la etiqueta resueltos en el idioma pedido. `error`: la API del panel lo rechazaría o rompe el render; `warning`: probable descuido; `info`: suele ser legítimo. Los mismos hallazgos salen de `npm run cv:lint` sobre el archivo del seed.
          */
         get: operations["AdminCvConsistencyController_run"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/consistency/curated-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salud de todos los perfiles curados
+         * @description Nivel (`ok`, `warning`, `error` o `archived`) y conteos por severidad de cada perfil, archivados incluidos, en el orden de `GET /api/admin/curated-profiles`. Una cantidad fija de consultas, sin escrituras.
+         */
+        get: operations["AdminCuratedProfileHealthController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/consistency/curated-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salud de un perfil curado «Antes de publicar»
+         * @description Los hallazgos de la revisión que tocan lo que el perfil muestra, más los chequeos de secciones (`section.single-item`, `section.empty`), los faltantes de traducción por idioma, los enlaces activos y las visitas humanas de 30 días calendario UTC. Refleja lo guardado; no bloquea nada.
+         */
+        get: operations["AdminCuratedProfileHealthController_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -406,6 +503,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/curated-profiles/base-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perfiles base sugeridos para un borrador desde una vacante
+         * @description Hasta 3 perfiles no archivados cuyos `filterTags` coinciden con los términos detectados en la vacante, de cualquier visibilidad, por tags compartidos, proporción y slug. Solo lectura.
+         */
+        get: operations["AdminCuratedProfileController_baseCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/curated-profiles/from-job-posting": {
         parameters: {
             query?: never;
@@ -417,7 +534,7 @@ export interface paths {
         put?: never;
         /**
          * Crear un borrador de perfil curado desde una vacante importada
-         * @description Crea el perfil con los `filterTags` elegidos, que deben existir en el vocabulario de tus datos (tags de experiencias y proyectos visibles y de las skills). Nace PRIVATE, no enumerado, sin token y con el encabezado vacío (hereda el del perfil base). La vacante no se modifica.
+         * @description Crea el perfil con los `filterTags` elegidos, que deben existir en el vocabulario de tus datos (tags de experiencias y proyectos visibles y de las skills). Nace PRIVATE, no enumerado, sin token y con el encabezado vacío (hereda el del perfil base). Con `baseProfileId` copia la estructura de ese perfil (nunca sus textos ni su visibilidad). El slug sale del puesto o la tecnología, nunca de la empresa. Guarda el id de la vacante en `sourceJobPostingId`; la vacante no se modifica.
          */
         post: operations["AdminCuratedProfileController_createFromJobPosting"];
         delete?: never;
@@ -483,6 +600,23 @@ export interface paths {
         patch: operations["AdminEducationController_update"];
         trace?: never;
     };
+    "/api/admin/education/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar la formación (lista completa, permutación exacta) */
+        put: operations["AdminEducationController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/experiences": {
         parameters: {
             query?: never;
@@ -520,6 +654,23 @@ export interface paths {
         patch: operations["AdminExperienceController_update"];
         trace?: never;
     };
+    "/api/admin/experiences/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las experiencias (lista completa, permutación exacta) */
+        put: operations["AdminExperienceController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/featured-repositories": {
         parameters: {
             query?: never;
@@ -555,6 +706,23 @@ export interface paths {
         head?: never;
         /** Editar repositorio destacado (parcial) */
         patch: operations["AdminFeaturedRepositoryController_update"];
+        trace?: never;
+    };
+    "/api/admin/featured-repositories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar los repositorios destacados (lista completa, permutación exacta) */
+        put: operations["AdminFeaturedRepositoryController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/integrations": {
@@ -818,6 +986,23 @@ export interface paths {
         patch: operations["AdminProjectController_update"];
         trace?: never;
     };
+    "/api/admin/projects/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar los proyectos (lista completa, permutación exacta) */
+        put: operations["AdminProjectController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/skill-categories": {
         parameters: {
             query?: never;
@@ -853,6 +1038,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/skill-categories/{categoryId}/skills/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las skills de una categoría (lista completa, permutación exacta) */
+        put: operations["AdminSkillController_reorderCategorySkills"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/skill-categories/{id}": {
         parameters: {
             query?: never;
@@ -869,6 +1071,23 @@ export interface paths {
         head?: never;
         /** Editar categoría (parcial) */
         patch: operations["AdminSkillController_update"];
+        trace?: never;
+    };
+    "/api/admin/skill-categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las categorías (lista completa, permutación exacta) */
+        put: operations["AdminSkillController_reorderAllCategories"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/skills/{id}": {
@@ -924,6 +1143,23 @@ export interface paths {
         head?: never;
         /** Editar enlace social (parcial) */
         patch: operations["AdminSocialLinkController_update"];
+        trace?: never;
+    };
+    "/api/admin/social-links/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar los enlaces sociales (lista completa, permutación exacta) */
+        put: operations["AdminSocialLinkController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/themes": {
@@ -1299,6 +1535,8 @@ export interface components {
             sectionsOrder: string[];
             /** @example tech-lead-dotnet */
             slug: string;
+            /** @description Id de la vacante desde la que se creó; null si se creó a mano, se duplicó o la vacante se borró */
+            sourceJobPostingId: string | null;
             techFocus: string | null;
             themeId: string | null;
             themeOverrides: {
@@ -1520,6 +1758,11 @@ export interface components {
         };
         /** @enum {string} */
         AiUsageState: "DISABLED" | "OK" | "NEAR_LIMIT" | "EXHAUSTED" | "PROVIDER_BLOCKED";
+        ApplicationJobPostingResponse: {
+            id: string;
+            /** @example Backend Senior */
+            title: string;
+        };
         ApplicationResponse: {
             /**
              * @description AAAA-MM-DD
@@ -1532,7 +1775,14 @@ export interface components {
             createdAt: string;
             curatedProfileId: string | null;
             id: string;
+            /** @description Vacante de la que salió el registro; nula en el alta manual o si se borró */
+            jobPosting: components["schemas"]["ApplicationJobPostingResponse"] | null;
             jobUrl: string | null;
+            /**
+             * @description AAAA-MM-DD: próxima acción del owner; nula en los estados cerrados
+             * @example 2026-12-26
+             */
+            nextActionAt: string | null;
             /** @description Estados a los que puede pasar desde el actual (vacío si es final) */
             nextStatuses: components["schemas"]["ApplicationStatus"][];
             notes: string | null;
@@ -1542,12 +1792,22 @@ export interface components {
             profileSlug: string | null;
             /** @example Backend Senior */
             role: string;
+            /** @description Versión enviada al pasar a Postulada (solo fechas: el documento sale por `GET /admin/applications/{id}/sent-snapshot`) */
+            sentSnapshot: components["schemas"]["ApplicationSentSnapshotResponse"] | null;
             shareLink: components["schemas"]["ApplicationShareLinkResponse"] | null;
+            /** @description Proceso activo sin cambios de estado desde hace 7 (Por postular), 14 (Postulada), 10 (En entrevistas) o 5 (Oferta) días */
+            stale: boolean;
             status: components["schemas"]["ApplicationStatus"];
             /** @description ISO 8601 del último cambio efectivo de estado */
             statusChangedAt: string;
             /** @description ISO 8601 */
             updatedAt: string;
+        };
+        ApplicationSentSnapshotResponse: {
+            /** @description ISO 8601 de la purga (180 días después de cerrar); nula si sigue vigente */
+            purgedAt: string | null;
+            /** @description ISO 8601 de la captura (al pasar a Postulada) */
+            takenAt: string;
         };
         ApplicationShareLinkResponse: {
             /**
@@ -1602,6 +1862,27 @@ export interface components {
             modality: string;
             /** @example Inmediata */
             startDate: string;
+        };
+        BaseProfileCandidateResponse: {
+            /**
+             * @description Cantidad de filterTags distintos del perfil
+             * @example 3
+             */
+            filterTagCount: number;
+            id: string;
+            /** @example 2 */
+            matchedCount: number;
+            /** @description filterTags del perfil que la vacante detectó, por tag ascendente */
+            matchedTags: string[];
+            /** @example ejemplo-backend */
+            slug: string;
+            title: components["schemas"]["LocalizedTextDto"];
+            /** @enum {string} */
+            visibility: "PUBLIC" | "PRIVATE" | "PROTECTED";
+        };
+        BaseProfileCandidatesResponse: {
+            /** @description Hasta 3, por tags compartidos, proporción y slug. Excluye archivados y perfiles sin filterTags. */
+            candidates: components["schemas"]["BaseProfileCandidateResponse"][];
         };
         CertificationResponse: {
             /** @example EJ-2023-0042 */
@@ -1679,6 +1960,8 @@ export interface components {
             views: number;
         };
         CountBySlug: {
+            /** @description Id del perfil curado */
+            profileId: string;
             slug: string;
             views: number;
         };
@@ -1717,6 +2000,11 @@ export interface components {
              * @example https://globex.example/jobs/1
              */
             jobUrl?: string | null;
+            /**
+             * @description `AAAA-MM-DD`: próxima acción. Solo en estados activos y hasta 365 días adelante; el pasado se admite.
+             * @example 2026-12-26
+             */
+            nextActionAt?: string | null;
             /** @description Notas libres (hasta 5000). No guardes datos de contacto de personas. */
             notes?: string | null;
             /**
@@ -1729,6 +2017,11 @@ export interface components {
              * @example Backend Senior
              */
             role: string;
+            /**
+             * @description Idioma de la versión enviada si el alta es en `APPLIED` con perfil; por omisión, el de la vacante o `es`
+             * @enum {string}
+             */
+            sentLocale?: "es" | "en";
             /** @description Id de un enlace `MANUAL` de ese perfil; requiere `curatedProfileId` */
             shareLinkId?: string | null;
             /**
@@ -1810,6 +2103,8 @@ export interface components {
             visibility: "PUBLIC" | "PRIVATE" | "PROTECTED";
         };
         CreateCuratedProfileFromJobPostingDto: {
+            /** @description Perfil del que se copia la estructura: includeIds, excludeIds, tema, overrides del tema, layout y secciones. No copia textos, filterTags ni visibilidad: el borrador nace PRIVATE. Sin él, los valores por defecto. Si ya no existe, 400. */
+            baseProfileId?: string;
             /**
              * @description 1 a 20 tags, sin repetidos, todos del vocabulario de tus datos
              * @example [
@@ -1821,8 +2116,8 @@ export interface components {
             /** @description Id de la vacante importada */
             jobPostingId: string;
             /**
-             * @description Slug kebab-case. Sin él se arma con la empresa y el puesto, con el primer sufijo libre.
-             * @example acme-ejemplo-tech-lead
+             * @description Slug kebab-case. Sin él se arma con el puesto o la tecnología, nunca con la empresa, con el primer sufijo libre.
+             * @example tech-lead-java
              */
             slug?: string;
             /**
@@ -2018,6 +2313,79 @@ export interface components {
             /** @description ISO 8601 */
             updatedAt: string | null;
         };
+        /**
+         * @description Los códigos de Revisión más `section.single-item` y `section.empty`, que solo existen acá
+         * @enum {string}
+         */
+        CuratedProfileHealthCheckCode: "profile.years-mismatch" | "date.invalid-format" | "date.end-before-start" | "date.ongoing-with-end" | "experience.multiple-current" | "i18n.missing-translation" | "i18n.highlights-count-mismatch" | "url.invalid" | "url.not-https" | "certification.expired" | "curated.orphan-reference" | "curated.conflicting-reference" | "curated.unmatched-filter-tag" | "curated.no-experiences" | "curated.no-recent-views" | "section.single-item" | "section.empty";
+        CuratedProfileHealthCheckResponse: {
+            /**
+             * @description Los códigos de Revisión más `section.single-item` y `section.empty`, que solo existen acá
+             * @example curated.unmatched-filter-tag
+             */
+            code: components["schemas"]["CuratedProfileHealthCheckCode"];
+            /** @description Id exacto del ítem */
+            entityId: string;
+            /**
+             * @description Nombre legible del ítem
+             * @example ejemplo-dirigido
+             */
+            entityLabel: string;
+            entityType: components["schemas"]["CvEntityType"];
+            /** @example filterTags */
+            field: string | null;
+            /** @description Resuelto en el idioma pedido */
+            message: string;
+            /**
+             * @example {
+             *       "tag": "cobol"
+             *     }
+             */
+            params: {
+                [key: string]: string | number;
+            };
+            severity: components["schemas"]["CvSeverity"];
+        };
+        /**
+         * @description `error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa
+         * @enum {string}
+         */
+        CuratedProfileHealthLevel: "ok" | "warning" | "error" | "archived";
+        CuratedProfileHealthResponse: {
+            /** @description Enlaces de seguimiento no revocados */
+            activeShareLinks: number;
+            /**
+             * @description Mes de referencia (UTC)
+             * @example 2026-12
+             */
+            asOf: string;
+            /** @description En el orden de Revisión: severidad, tipo de entidad, etiqueta y código */
+            checks: components["schemas"]["CuratedProfileHealthCheckResponse"][];
+            /** @description Visitas humanas en 30 días calendario UTC con hoy incluido (la ventana del Dashboard) */
+            humanViews30d: number;
+            id: string;
+            /** @description `error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa */
+            level: components["schemas"]["CuratedProfileHealthLevel"];
+            /** @example ejemplo-dirigido */
+            slug: string;
+            summary: components["schemas"]["CvSeveritySummaryResponse"];
+            /** @description Los `i18n.missing-translation` de `checks`, por idioma */
+            translations: components["schemas"]["CuratedProfileHealthTranslationsResponse"];
+        };
+        CuratedProfileHealthSummaryResponse: {
+            id: string;
+            /** @description `error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa */
+            level: components["schemas"]["CuratedProfileHealthLevel"];
+            /** @example ejemplo-dirigido */
+            slug: string;
+            summary: components["schemas"]["CvSeveritySummaryResponse"];
+        };
+        CuratedProfileHealthTranslationsResponse: {
+            /** @description Textos que faltan en inglés */
+            en: number;
+            /** @description Textos que faltan en español */
+            es: number;
+        };
         CuratedProfileResponse: {
             certifications: components["schemas"]["CertificationResponse"][];
             /** @description Resuelto al locale. */
@@ -2101,6 +2469,20 @@ export interface components {
              */
             title: string;
         };
+        CurrentAdminResponse: {
+            /** @example admin@example.com */
+            email: string;
+            /**
+             * Format: date-time
+             * @description Vencimiento de la sesión: el `exp` del token presentado, en ISO 8601 UTC
+             * @example 2026-12-24T09:20:00.000Z
+             */
+            expiresAt: string;
+            /** @example clx0admin */
+            id: string;
+            /** @example Manuel Saavedra */
+            name: string;
+        };
         CvConsistencyResponse: {
             /**
              * @description Mes de referencia (UTC)
@@ -2128,7 +2510,7 @@ export interface components {
             derivedMonths: number;
         };
         /** @enum {string} */
-        CvIssueCode: "profile.years-mismatch" | "date.invalid-format" | "date.end-before-start" | "date.ongoing-with-end" | "experience.multiple-current" | "i18n.missing-translation" | "i18n.highlights-count-mismatch" | "url.invalid" | "url.not-https" | "certification.expired" | "curated.orphan-reference" | "curated.conflicting-reference" | "curated.unmatched-filter-tag" | "curated.no-experiences";
+        CvIssueCode: "profile.years-mismatch" | "date.invalid-format" | "date.end-before-start" | "date.ongoing-with-end" | "experience.multiple-current" | "i18n.missing-translation" | "i18n.highlights-count-mismatch" | "url.invalid" | "url.not-https" | "certification.expired" | "curated.orphan-reference" | "curated.conflicting-reference" | "curated.unmatched-filter-tag" | "curated.no-experiences" | "curated.no-recent-views";
         CvIssueResponse: {
             /** @example profile.years-mismatch */
             code: components["schemas"]["CvIssueCode"];
@@ -2380,7 +2762,10 @@ export interface components {
             coverage: components["schemas"]["TagCoverageResponse"];
             /** @description Hasta 8; siempre dentro del vocabulario de tags de tus datos, sin repetidos */
             suggestedFilterTags: string[];
-            /** @example acme-ejemplo-tech-lead-backend */
+            /**
+             * @description Base de slug neutra: el puesto sin la empresa, o el primer tag sugerido, o «perfil»
+             * @example tech-lead-backend
+             */
             suggestedSlugBase: string;
             /** @description Hasta 120 caracteres */
             suggestedTitle: string;
@@ -2586,6 +2971,14 @@ export interface components {
             /** @default 0 */
             yearsOfExperience: number;
         };
+        PreviousPeriodResponse: {
+            /** @example 2026-10-25T00:00:00.000Z */
+            from: string;
+            /** @example 2026-11-23T23:59:59.999Z */
+            to: string;
+            /** @description Visitas de personas (`HUMAN`) del período anterior */
+            total: number;
+        };
         ProfileResponse: {
             availability: components["schemas"]["AvailabilityResponse"];
             /** @example correo@example.com */
@@ -2627,6 +3020,8 @@ export interface components {
             /** @description Visitas de personas (`HUMAN`) con portal (el del enlace o `?src=`), descendente. Las visitas sin portal no forman una fila: la suma es menor o igual que `total` */
             bySource: components["schemas"]["CountBySource"][];
             from: string;
+            /** @description Período inmediatamente anterior, de la misma longitud que el pedido y con el mismo filtro de perfil; solo el total de visitas de personas (`HUMAN`) */
+            previous: components["schemas"]["PreviousPeriodResponse"];
             to: string;
             /** @description Solo visitas de personas (`HUMAN`) del rango */
             total: number;
@@ -2646,6 +3041,44 @@ export interface components {
             tags: string[];
             technologies: string[];
             url: string | null;
+        };
+        RegisterApplicationDto: {
+            /**
+             * @description Empresa (1 a 120 caracteres tras recortar)
+             * @example Globex
+             */
+            company: string;
+            /** @description Emitir un enlace de seguimiento `MANUAL` del perfil y asociarlo */
+            createShareLink: boolean;
+            /** @description Id del perfil curado; obligatorio con `createShareLink` */
+            curatedProfileId?: string | null;
+            /** @description Id de la vacante importada de la que sale la postulación */
+            jobPostingId?: string | null;
+            /** @description URL absoluta http o https de la vacante (hasta 2048) */
+            jobUrl?: string | null;
+            /** @description Notas libres (hasta 5000) */
+            notes?: string | null;
+            /** @description Portal (`[a-z0-9-]`, hasta 32 caracteres); también es el del enlace emitido */
+            portal?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID v4 que genera el diálogo al abrirse: una clave ya registrada devuelve esa postulación (200)
+             */
+            registrationKey: string;
+            /**
+             * @description Puesto (1 a 160 caracteres)
+             * @example Backend Senior
+             */
+            role: string;
+        };
+        RegisterApplicationResponse: {
+            application: components["schemas"]["ApplicationResponse"];
+            /** @description `true` si creó la postulación (201); `false` si repitió una registración (200) */
+            created: boolean;
+        };
+        ReorderDto: {
+            /** @description Ids de todos los ítems de la lista, en el orden nuevo (sin repetidos). */
+            ids: string[];
         };
         ReplaceProfileDto: {
             availability?: components["schemas"]["AvailabilityDto"];
@@ -2716,6 +3149,62 @@ export interface components {
         };
         /** @enum {string} */
         SectionId: "hero" | "stats" | "experience" | "skills" | "projects" | "repositories" | "education" | "certifications" | "presence" | "contact";
+        SentResumeChangedItemResponse: {
+            /**
+             * @example [
+             *       "highlights"
+             *     ]
+             */
+            fields: string[];
+            /** @example Acme — Tech Lead */
+            item: string;
+        };
+        SentResumeDiffResponse: {
+            /** @description ISO 8601 del momento de la comparación */
+            comparedAt: string;
+            sections: components["schemas"]["SentResumeSectionDiffResponse"][];
+            /** @description Nada cambió desde el envío (`sections` vacía) */
+            unchanged: boolean;
+        };
+        /** @enum {string} */
+        SentResumeSection: "basics" | "work" | "education" | "certificates" | "skills" | "languages" | "projects";
+        SentResumeSectionDiffResponse: {
+            /** @description Ítems que hoy están y no se enviaron */
+            added: string[];
+            changed: components["schemas"]["SentResumeChangedItemResponse"][];
+            /** @description Ítems enviados que hoy ya no están */
+            removed: string[];
+            section: components["schemas"]["SentResumeSection"];
+        };
+        SentSnapshotProfileResponse: {
+            id: string;
+            /** @example ejemplo-backend */
+            slug: string;
+        };
+        SentSnapshotResponse: {
+            /** @description Comparación con el perfil enviado de hoy, en el mismo idioma; nula si ya no existe */
+            diff: components["schemas"]["SentResumeDiffResponse"] | null;
+            /** @description Lo enviado: documento JSON Resume v1.0.0 (https://jsonresume.org/schema), el mismo de `resume.json` */
+            document: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description Idioma en que se guardó lo enviado
+             * @enum {string}
+             */
+            locale: "es" | "en";
+            /** @description El perfil vinculado hoy a la postulación (puede no ser el enviado), si existe */
+            profile: components["schemas"]["SentSnapshotProfileResponse"] | null;
+            /** @description El perfil enviado ya no existe: solo se puede ver lo enviado */
+            profileGone: boolean;
+            /**
+             * @description Slug del perfil al enviar
+             * @example ejemplo-backend
+             */
+            sentSlug: string;
+            /** @description ISO 8601 de la captura */
+            takenAt: string;
+        };
         SetIntegrationEnabledDto: {
             /** @description `false` pausa el proveedor a mano; `true` lo reanuda */
             enabled: boolean;
@@ -2827,10 +3316,17 @@ export interface components {
             company?: string;
             curatedProfileId?: string | null;
             jobUrl?: string | null;
+            /** @description `AAAA-MM-DD`: próxima acción; `null` la quita. Un estado cerrado con fecha da 400. */
+            nextActionAt?: string | null;
             notes?: string | null;
             portal?: string | null;
             /** @description Puesto (1 a 160 caracteres) */
             role?: string;
+            /**
+             * @description Idioma de la versión enviada; solo cuenta si el pedido hace entrar en `APPLIED` con perfil (si no, se ignora)
+             * @enum {string}
+             */
+            sentLocale?: "es" | "en";
             shareLinkId?: string | null;
             /** @description Estado nuevo: una transición inválida da 422 y no cambia nada */
             status?: components["schemas"]["ApplicationStatus"];
@@ -3181,6 +3677,8 @@ export interface operations {
             query?: {
                 /** @description ISO 8601; default: hace 30 días. Una fecha sin hora empieza a su medianoche UTC */
                 from?: string;
+                /** @description Id del perfil curado: limita todo el agregado (también `byKind` y `previous`) a ese perfil. Un perfil archivado responde con sus visitas; un id que no existe, 404 */
+                profileId?: string;
                 /** @description ISO 8601; default: ahora. El rango es cerrado: una fecha sin hora incluye ese día completo */
                 to?: string;
             };
@@ -3207,6 +3705,15 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description El perfil de `profileId` no existe */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3448,6 +3955,45 @@ export interface operations {
             };
         };
     };
+    AdminApplicationController_sentSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentSnapshotResponse"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description La postulación no existe, no tiene versión enviada o se purgó */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminApplicationController_export: {
         parameters: {
             query?: {
@@ -3480,6 +4026,66 @@ export interface operations {
             };
             /** @description Sin sesión de administrador */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminApplicationController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterApplicationDto"];
+            };
+        };
+        responses: {
+            /** @description La clave ya estaba registrada (`created: false`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterApplicationResponse"];
+                };
+            };
+            /** @description Registró una nueva */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterApplicationResponse"];
+                };
+            };
+            /** @description Campo inválido o desconocido, `createShareLink` sin perfil, perfil o vacante inexistente */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No se pudo generar un código de enlace libre */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3709,6 +4315,53 @@ export interface operations {
             };
         };
     };
+    AdminCertificationController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminCvConsistencyController_run: {
         parameters: {
             query?: {
@@ -3733,6 +4386,82 @@ export interface operations {
             };
             /** @description Sin sesión de administrador */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminCuratedProfileHealthController_list: {
+        parameters: {
+            query?: {
+                /** @description Alias de `locale`. */
+                lang?: "es" | "en";
+                /** @description Idioma de la respuesta (prioridad sobre `lang` y `Accept-Language`). */
+                locale?: "es" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuratedProfileHealthSummaryResponse"][];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminCuratedProfileHealthController_get: {
+        parameters: {
+            query?: {
+                /** @description Alias de `locale`. */
+                lang?: "es" | "en";
+                /** @description Idioma de la respuesta (prioridad sobre `lang` y `Accept-Language`). */
+                locale?: "es" | "en";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuratedProfileHealthResponse"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4383,6 +5112,55 @@ export interface operations {
             };
         };
     };
+    AdminCuratedProfileController_baseCandidates: {
+        parameters: {
+            query: {
+                /** @description Id de la vacante importada */
+                jobPostingId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseProfileCandidatesResponse"];
+                };
+            };
+            /** @description Falta `jobPostingId` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description La vacante no existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminCuratedProfileController_createFromJobPosting: {
         parameters: {
             query?: never;
@@ -4404,7 +5182,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminCuratedProfileResponse"];
                 };
             };
-            /** @description Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido */
+            /** @description Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido; el perfil base ya no existe */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4679,6 +5457,53 @@ export interface operations {
             };
         };
     };
+    AdminEducationController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminExperienceController_list: {
         parameters: {
             query?: never;
@@ -4862,6 +5687,53 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminExperienceController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5072,6 +5944,53 @@ export interface operations {
             };
             /** @description El repositorio ya está cargado */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminFeaturedRepositoryController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6040,6 +6959,53 @@ export interface operations {
             };
         };
     };
+    AdminProjectController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminSkillController_list: {
         parameters: {
             query?: never;
@@ -6151,6 +7117,64 @@ export interface operations {
             };
         };
     };
+    AdminSkillController_reorderCategorySkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Categoría inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de las skills de la categoría */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminSkillController_remove: {
         parameters: {
             query?: never;
@@ -6220,6 +7244,53 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminSkillController_reorderAllCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de las categorías actuales */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6499,6 +7570,53 @@ export interface operations {
             };
         };
     };
+    AdminSocialLinkController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminThemeController_list: {
         parameters: {
             query?: never;
@@ -6604,12 +7722,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description El administrador y `expiresAt`: el `exp` del token presentado. Consultar no prolonga la sesión (no hay renovación sin la contraseña). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminResponse"];
+                    "application/json": components["schemas"]["CurrentAdminResponse"];
                 };
             };
             401: {

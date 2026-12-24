@@ -1,3 +1,5 @@
+import { NotFoundError, ValidationError } from '../../../../shared/domain/errors';
+import { previousRange } from '../../domain/services/range-boundaries';
 import { ProfileViewRepository } from '../../domain/repositories/profile-view.repository';
 import { AggregateProfileViewsUseCase } from './aggregate-profile-views.use-case';
 
@@ -11,6 +13,9 @@ describe('AggregateProfileViewsUseCase', () => {
     countByShareLink: jest.fn().mockResolvedValue([]),
     countBySource: jest.fn().mockResolvedValue([]),
     countOpensByShareLink: jest.fn().mockResolvedValue([]),
+    countHumanViewsByProfileSince: jest.fn().mockResolvedValue([]),
+    countHuman: jest.fn().mockResolvedValue(0),
+    findProfileRef: jest.fn(),
     countByReferrer: jest.fn().mockResolvedValue([
       { referrer: 'https://www.linkedin.com/feed/', views: 2 },
       { referrer: null, views: 1 },
@@ -148,6 +153,125 @@ describe('AggregateProfileViewsUseCase', () => {
       if (!result.ok) throw new Error('debía agregar');
       expect(result.value.byShareLink).toEqual([]);
       expect(result.value.bySource).toEqual([]);
+    });
+  });
+
+  describe('filtro por perfil y período anterior (add-dashboard-profile-filter)', () => {
+    const NOW = new Date('2026-12-23T15:00:00.000Z');
+    const PROFILE = { id: 'perfil-1', slug: 'tech-lead-dotnet', archived: false };
+    const build = (profile: typeof PROFILE | null = PROFILE, previousTotal = 8) =>
+      ({
+        ...repo,
+        aggregate: jest.fn().mockResolvedValue({ ...EMPTY, total: 12 }),
+        countByReferrer: jest.fn().mockResolvedValue([]),
+        countByKind: jest.fn().mockResolvedValue([]),
+        countByShareLink: jest.fn().mockResolvedValue([]),
+        countBySource: jest.fn().mockResolvedValue([]),
+        countHuman: jest.fn().mockResolvedValue(previousTotal),
+        findProfileRef: jest.fn().mockResolvedValue(profile),
+      }) satisfies ProfileViewRepository;
+
+    it('con profileId, cada lectura recibe el perfil, también el período anterior', async () => {
+      const source = build();
+      const result = await new AggregateProfileViewsUseCase(source).execute({
+        profileId: 'perfil-1',
+        now: NOW,
+      });
+      expect(result.ok).toBe(true);
+      const withProfile: unknown = expect.objectContaining({ curatedProfileId: 'perfil-1' });
+      for (const read of [
+        source.aggregate,
+        source.countByReferrer,
+        source.countByKind,
+        source.countByShareLink,
+        source.countBySource,
+        source.countHuman,
+      ]) {
+        expect(read).toHaveBeenCalledWith(withProfile);
+      }
+    });
+
+    it('sin profileId, ninguna lectura recibe curatedProfileId y no se consulta el perfil', async () => {
+      const source = build();
+      await new AggregateProfileViewsUseCase(source).execute({ now: NOW });
+      for (const read of [
+        source.aggregate,
+        source.countByReferrer,
+        source.countByKind,
+        source.countByShareLink,
+        source.countBySource,
+        source.countHuman,
+      ]) {
+        const [scope] = read.mock.calls[0] as [Record<string, unknown>];
+        expect('curatedProfileId' in scope).toBe(false);
+      }
+      expect(source.findProfileRef).not.toHaveBeenCalled();
+    });
+
+    it('perfil inexistente: NotFoundError y ninguna lectura de visitas', async () => {
+      const source = build(null);
+      const result = await new AggregateProfileViewsUseCase(source).execute({
+        profileId: 'no-existe',
+        now: NOW,
+      });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error).toBeInstanceOf(NotFoundError);
+      for (const read of [
+        source.aggregate,
+        source.countByReferrer,
+        source.countByKind,
+        source.countByShareLink,
+        source.countBySource,
+        source.countHuman,
+      ]) {
+        expect(read).not.toHaveBeenCalled();
+      }
+    });
+
+    it('rango inválido con perfil: ValidationError sin consultar el perfil', async () => {
+      const source = build(null);
+      const result = await new AggregateProfileViewsUseCase(source).execute({
+        profileId: 'no-existe',
+        from: new Date('2026-02-01'),
+        to: new Date('2026-01-01'),
+      });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error).toBeInstanceOf(ValidationError);
+      expect(source.findProfileRef).not.toHaveBeenCalled();
+    });
+
+    it('perfil archivado: responde ok con sus visitas', async () => {
+      const source = build({ ...PROFILE, archived: true });
+      const result = await new AggregateProfileViewsUseCase(source).execute({
+        profileId: 'perfil-1',
+        now: NOW,
+      });
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.total).toBe(12);
+    });
+
+    it('previous: el rango de previousRange y el total de countHuman', async () => {
+      const source = build(PROFILE, 8);
+      const from = new Date('2026-11-24T00:00:00.000Z');
+      const to = new Date('2026-12-23T23:59:59.999Z');
+      const result = await new AggregateProfileViewsUseCase(source).execute({ from, to });
+      if (!result.ok) throw new Error('debía agregar');
+      expect(result.value.previous).toEqual({
+        from: '2026-10-25T00:00:00.000Z',
+        to: '2026-11-23T23:59:59.999Z',
+        total: 8,
+      });
+      expect(source.countHuman).toHaveBeenCalledWith(previousRange({ from, to }));
+    });
+
+    it('rango por defecto con el reloj fijo: el anterior termina 1 ms antes de from', async () => {
+      const result = await new AggregateProfileViewsUseCase(build()).execute({ now: NOW });
+      if (!result.ok) throw new Error('debía agregar');
+      expect(result.value.from).toBe('2026-11-23T15:00:00.000Z');
+      expect(result.value.previous.from).toBe('2026-10-24T14:59:59.999Z');
+      expect(result.value.previous.to).toBe('2026-11-23T14:59:59.999Z');
     });
   });
 });
