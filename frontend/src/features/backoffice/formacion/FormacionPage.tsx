@@ -1,5 +1,5 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Pencil, Plus } from 'lucide-react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import type {
   AdminCertification,
@@ -7,15 +7,16 @@ import type {
   CreateCertificationBody,
   CreateEducationBody,
 } from '../shared/admin-types';
-import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { HiddenBadge } from '../shared/HiddenBadge';
 import { MoveHandle, MoveStatus } from '../shared/MoveHandle';
 import { PageHeader } from '../shared/PageHeader';
+import { RowDelete } from '../shared/RowDelete';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { notifyError, notifySuccess } from '../shared/use-admin-api';
 import { useEditParam } from '../shared/use-edit-param';
 import { useMoveMode, type MoveMode } from '../shared/use-move-mode';
 import { useReorderPending } from '../shared/use-reorder-mutation';
+import { useRowFocusAfterRemoval } from '../shared/use-row-focus-after-removal';
 import { VisibilitySwitch } from '../shared/VisibilitySwitch';
 import { CertificationForm, EducationForm } from './FormacionForms';
 import {
@@ -117,11 +118,29 @@ function EducationSection({ move }: { move: MoveMode }) {
     );
   };
 
+  // Foco después de borrar u ocultar desde el diálogo (D9 de `add-safe-delete-with-impact`).
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const rowIds = useMemo(() => (education.data ?? []).map((item) => item.id), [education.data]);
+  const rowFocus = useRowFocusAfterRemoval(rowIds, () => emptyAction.current);
+
   const handleDelete = (item: AdminEducation) =>
     remove.mutate(item.id, {
-      onSuccess: () => notifySuccess('Formación borrada'),
-      onError: (error) => notifyError(error, 'No se pudo borrar'),
+      onSuccess: () => {
+        notifySuccess('Formación borrada');
+        move.announce(`${item.degree.es} se borró.`);
+      },
+      onError: (error) => {
+        rowFocus.cancelRemoval(item.id);
+        notifyError(error, 'No se pudo borrar');
+      },
     });
+
+  const hideInstead = (item: AdminEducation) =>
+    setVisibility.setVisible({ id: item.id, visible: false, name: item.degree.es }, () =>
+      notifySuccess(
+        `${item.degree.es} quedó oculto. No se borró nada; volvé a mostrarlo con su interruptor.`,
+      ),
+    );
 
   return (
     <Section
@@ -142,7 +161,7 @@ function EducationSection({ move }: { move: MoveMode }) {
           title="Todavía no hay formación cargada"
           description="Creá la primera para que aparezca en el sitio."
           action={
-            <Button onClick={() => setEditing({ title: 'Nueva formación' })}>
+            <Button ref={emptyAction} onClick={() => setEditing({ title: 'Nueva formación' })}>
               <Plus aria-hidden />
               Nueva formación
             </Button>
@@ -182,10 +201,19 @@ function EducationSection({ move }: { move: MoveMode }) {
                   }
                 />
               }
-              deleteTitle="Borrar formación"
-              deleteDescription={`Se borrará "${item.degree.es}" de ${item.institution}. Esta acción no se puede deshacer; si solo querés sacarla del sitio, ocultala.`}
               onEdit={() => openEdit(item)}
-              onDelete={() => handleDelete(item)}
+              menu={
+                <RowDelete
+                  rowId={item.id}
+                  name={item.degree.es}
+                  focus={rowFocus}
+                  title="Borrar formación"
+                  description={`Se borrará "${item.degree.es}" de ${item.institution}. Esta acción no se puede deshacer; si solo querés sacarla del sitio, ocultala.`}
+                  deleting={remove.isPending && remove.variables === item.id}
+                  hide={{ visible: item.visible, onHide: () => hideInstead(item) }}
+                  onConfirm={() => handleDelete(item)}
+                />
+              }
             />
           ))}
         </ul>
@@ -240,11 +268,31 @@ function CertificationsSection({ move }: { move: MoveMode }) {
     );
   };
 
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const rowIds = useMemo(
+    () => (certifications.data ?? []).map((item) => item.id),
+    [certifications.data],
+  );
+  const rowFocus = useRowFocusAfterRemoval(rowIds, () => emptyAction.current);
+
   const handleDelete = (item: AdminCertification) =>
     remove.mutate(item.id, {
-      onSuccess: () => notifySuccess('Certificación borrada'),
-      onError: (error) => notifyError(error, 'No se pudo borrar'),
+      onSuccess: () => {
+        notifySuccess('Certificación borrada');
+        move.announce(`${item.name.es} se borró.`);
+      },
+      onError: (error) => {
+        rowFocus.cancelRemoval(item.id);
+        notifyError(error, 'No se pudo borrar');
+      },
     });
+
+  const hideInstead = (item: AdminCertification) =>
+    setVisibility.setVisible({ id: item.id, visible: false, name: item.name.es }, () =>
+      notifySuccess(
+        `${item.name.es} quedó oculta. No se borró nada; volvé a mostrarla con su interruptor.`,
+      ),
+    );
 
   return (
     <Section
@@ -268,7 +316,7 @@ function CertificationsSection({ move }: { move: MoveMode }) {
           title="Todavía no hay certificaciones"
           description="Creá la primera para que aparezca en el sitio."
           action={
-            <Button onClick={() => setEditing({ title: 'Nueva certificación' })}>
+            <Button ref={emptyAction} onClick={() => setEditing({ title: 'Nueva certificación' })}>
               <Plus aria-hidden />
               Nueva certificación
             </Button>
@@ -306,10 +354,19 @@ function CertificationsSection({ move }: { move: MoveMode }) {
                   }
                 />
               }
-              deleteTitle="Borrar certificación"
-              deleteDescription={`Se borrará "${item.name.es}". Esta acción no se puede deshacer; si solo querés sacarla del sitio, ocultala.`}
               onEdit={() => openEdit(item)}
-              onDelete={() => handleDelete(item)}
+              menu={
+                <RowDelete
+                  rowId={item.id}
+                  name={item.name.es}
+                  focus={rowFocus}
+                  title="Borrar certificación"
+                  description={`Se borrará "${item.name.es}". Esta acción no se puede deshacer; si solo querés sacarla del sitio, ocultala.`}
+                  deleting={remove.isPending && remove.variables === item.id}
+                  hide={{ visible: item.visible, onHide: () => hideInstead(item) }}
+                  onConfirm={() => handleDelete(item)}
+                />
+              }
             />
           ))}
         </ul>
@@ -357,23 +414,12 @@ interface RowProps {
   order: number;
   /** Switch de visibilidad y **Mover** de la fila. */
   controls: ReactNode;
-  deleteTitle: string;
-  deleteDescription: string;
   onEdit: () => void;
-  onDelete: () => void;
+  /** Menú «Más» con **Borrar** y su confirmación. */
+  menu: ReactNode;
 }
 
-function Row({
-  visible,
-  title,
-  subtitle,
-  order,
-  controls,
-  deleteTitle,
-  deleteDescription,
-  onEdit,
-  onDelete,
-}: RowProps) {
+function Row({ visible, title, subtitle, order, controls, onEdit, menu }: RowProps) {
   return (
     <li
       data-visible={visible}
@@ -395,17 +441,7 @@ function Row({
         <Pencil aria-hidden />
       </IconButton>
 
-      <ConfirmDialog
-        tone="destructive"
-        trigger={
-          <IconButton variant="outline" size="icon-sm" label={`Borrar ${title}`}>
-            <Trash2 aria-hidden />
-          </IconButton>
-        }
-        title={deleteTitle}
-        description={deleteDescription}
-        onConfirm={onDelete}
-      />
+      {menu}
     </li>
   );
 }
