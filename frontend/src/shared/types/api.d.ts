@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: 73f30d51eca2f01421c5794d12dea0e30304bd7325dd9b7efcbaa896614a873a
+// openapi-sha256: 96b9d98bae31f22d007d5178c407997802860ad8b780cc52484e574cfb182ec7
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -2100,6 +2100,20 @@ export interface components {
              * @example Tech Lead · .NET
              */
             title: string;
+        };
+        CurrentAdminResponse: {
+            /** @example admin@example.com */
+            email: string;
+            /**
+             * Format: date-time
+             * @description Vencimiento de la sesión: el `exp` del token presentado, en ISO 8601 UTC
+             * @example 2026-12-24T09:20:00.000Z
+             */
+            expiresAt: string;
+            /** @example clx0admin */
+            id: string;
+            /** @example Manuel Saavedra */
+            name: string;
         };
         CvConsistencyResponse: {
             /**
@@ -6604,12 +6618,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description El administrador y `expiresAt`: el `exp` del token presentado. Consultar no prolonga la sesión (no hay renovación sin la contraseña). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminResponse"];
+                    "application/json": components["schemas"]["CurrentAdminResponse"];
                 };
             };
             401: {

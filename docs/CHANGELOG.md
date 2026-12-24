@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-admin-session-reauth`)
+
+Reautenticación en el lugar cuando vence la sesión del panel. Suma un campo al contrato (`expiresAt` en `GET /api/auth/me`, schema nuevo `CurrentAdminResponse`) y no toca la base ni los tokens de diseño; el arranque público no cambia.
+
+- **Backend.** `GET /api/auth/me` devuelve `id`, `email`, `name` y `expiresAt` (ISO 8601, del `exp` del token): nunca `sv`, `iat` ni el token. `parseSessionExpiry` (dominio) y `GetCurrentAdminUseCase` rechazan con `SessionRevokedError` un token sin `exp` válido. No hay `/api/auth/refresh` ni renovación deslizante (P2 del owner).
+- **Reautenticación.** Con la sesión vencida el panel abre el `alertdialog` **Tu sesión venció** sin desmontar la pantalla (lo escrito queda como estaba). Un middleware de `openapi-fetch` retiene los `PATCH` y `PUT` a `/api/admin/*` que responden 401 y los reenvía **una sola vez** al volver a entrar; los `POST` y los `DELETE` no se reenvían y la franja dice «N acciones no se completaron: volvé a hacerlas». Las dos rutas de `preview` se reintentan (son lecturas). Si entra otra cuenta, vuelve al Dashboard.
+- **Aviso.** Desde 5 minutos antes del vencimiento una franja avisa «Tu sesión vence a las HH:MM» con **Renovar sesión**; sin cuenta regresiva, reprogramada con `setTimeout` y al volver a la pestaña. Cambiar la contraseña la reprograma con el vencimiento nuevo.
+- **Borrador.** **Ir al login** guarda una copia del borrador del constructor solo en memoria (sin `localStorage` ni `sessionStorage`) y la ficha ofrece **Recuperar / Descartar**, con aviso si el perfil cambió después; una recarga o cerrar sesión la borran.
+- **Auditoría y manual.** `a11y:check` suma `admin-sesion-por-vencer` (franja y cuadro, sin enviar ningún login) y `manual:capture` las capturas `tc59-sesion-por-vencer` y `tc59-reautenticar` con la misma interceptación de `/me`; manual con TC-59 y B1, B9, B14, § 8 y el glosario al día.
+
 ## Update — Diciembre 2026 (`add-builder-action-bar-and-preview-modes`)
 
 Barra de acciones, Ctrl/Cmd+S y modos de la vista previa del constructor, solo en el frontend (sin cambios de contrato ni de tokens; el arranque público crece 53 bytes gzip, dentro del límite de 500).

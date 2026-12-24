@@ -6,6 +6,7 @@ import { AppRouter } from '@/app/router';
 import { ADMIN_EXPERIENCES, makeAdminExperience } from '@/test/fixtures/admin';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
+import { expirableSession } from '@/test/reauth-helpers';
 import { renderWithProviders } from '@/test/render';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -505,5 +506,37 @@ describe('ExperiencesPage — Ctrl/Cmd+S', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(patched).toBe(false);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+// add-admin-session-reauth (D6): un DELETE con la sesión vencida no se reintenta.
+describe('ExperiencesPage — sesión vencida', () => {
+  it('un DELETE no se reintenta: un solo DELETE, la experiencia sigue y se informa', async () => {
+    const session = expirableSession();
+    const deleted: string[] = [];
+    server.use(
+      http.delete(`${API}/admin/experiences/:id`, ({ params }) => {
+        deleted.push(String(params.id));
+        return session.guard(() => new HttpResponse(null, { status: 204 }))();
+      }),
+      ...session.handlers,
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    await openPage();
+
+    session.state.expired = true;
+    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
+    const confirm = await screen.findByRole('alertdialog');
+    await user.click(within(confirm).getByRole('button', { name: 'Borrar' }));
+
+    const box = await screen.findByRole('alertdialog', { name: 'Tu sesión venció' });
+    await user.type(within(box).getByLabelText('Contraseña'), 'clave-de-prueba');
+    await user.click(within(box).getByRole('button', { name: 'Volver a entrar' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('1 acción no se completó: volvé a hacerla')).toBeInTheDocument();
+    expect(deleted).toEqual(['exp-1']);
+    expect(screen.getByRole('button', { name: 'Borrar Acme Corp' })).toBeInTheDocument();
   });
 });

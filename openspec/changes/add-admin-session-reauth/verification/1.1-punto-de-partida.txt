@@ -1,0 +1,76 @@
+# 1.1 Punto de partida (23 de diciembre de 2026)
+
+Rama feat/add-admin-session-reauth, punta del change 4 (PR #79): 7330222 docs(openspec): propone add-admin-session-reauth. Los conteos y los grep se hicieron en un worktree temporal en ese commit, con los node_modules del checkout de trabajo (el worktree se borró después).
+
+## El Context de design.md, confirmado
+$ grep -n "toAdminOutput" backend/src/modules/auth/infrastructure/controllers/auth.controller.ts
+(AdminOutput = id, email, name: tres claves)
+1:export interface AdminOutput {
+2-  id: string;
+3-  email: string;
+4-  name: string;
+5-}
+6-
+
+$ grep -n "execute(" backend/src/modules/auth/application/use-cases/get-current-admin.use-case.ts
+18-
+19:  async execute(input: {
+20-    id: string;
+
+$ grep -n "exp" backend/src/modules/auth/infrastructure/security/jwt.strategy.ts
+backend/src/modules/auth/infrastructure/security/jwt-admin-session-verifier.spec.ts:51:    const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: 'a1', exp: 4_102_444_800 })}.`;
+backend/src/modules/auth/infrastructure/security/jwt.strategy.ts:17:  exp?: number;
+
+$ grep -n "setQueryData" frontend/src/features/backoffice/auth/use-session.ts
+40:      queryClient.setQueryData(SESSION_QUERY_KEY, data.user);
+
+$ grep -n "Navigate" frontend/src/features/backoffice/auth/RequireSession.tsx
+2:import { Navigate, useLocation } from 'react-router';
+26:    return <Navigate to="/admin/login" state={{ from: to }} replace />;
+
+$ grep -n "toast.error\|Error(" frontend/src/features/backoffice/shared/use-admin-api.ts (notifyError)
+54:export function notifyError(error: unknown, fallback = 'No se pudo guardar'): void {
+55-  toast.error(apiErrorMessage(error) ?? (error instanceof Error ? error.message : fallback));
+56-}
+57-
+58-export function invalidate(client: QueryClient, key: readonly unknown[]): void {
+59-  void client.invalidateQueries({ queryKey: key });
+60-}
+61-
+62-// ── Experiencias ────────────────────────────────────────────────────────────
+
+## PATCH y PUT en el panel (llamadas de api.PATCH/api.PUT en features/backoffice, sin tests)
+PATCH: 13
+PUT: 2
+
+## Change 4: SaveShortcutProvider y su regla de alertdialog
+frontend/src/features/backoffice/shared/save-shortcut.test.tsx:133:        <div role="alertdialog" aria-label="Aviso">
+frontend/src/features/backoffice/shared/save-shortcut.tsx:35:      if (event.target instanceof Element && event.target.closest('[role="alertdialog"]')) return;
+save-shortcut.test.tsx
+save-shortcut.tsx
+use-save-shortcut.ts
+
+## Verificación en el punto de partida
+$ (backend/) npm run lint
+
+lint backend: exit 0
+$ (backend/) npm run typecheck
+
+$ (backend/) npm test
+Test Suites: 187 passed, 187 total / Tests: 2501 passed, 2501 total
+$ (frontend/) npm run lint
+
+$ (frontend/) npm run typecheck
+
+$ (frontend/) npm test
+Test Files 111 passed (111) / Tests 1572 passed (1572)
+$ (frontend/) npm run build
+dist/assets/index-34q0hCQq.js               485.68 kB │ gzip: 151.74 kB
+[32m✓ built in 325ms[39m
+$ (frontend/) npm run perf:budget  (referencia)
+| /assets/index-34q0hCQq.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+

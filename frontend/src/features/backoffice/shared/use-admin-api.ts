@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, apiErrorMessage, unwrap } from '@/shared/lib/api-client';
+import { api, apiErrorMessage, HttpError, isHttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   AdminCuratedProfile,
   AdminExperience,
@@ -52,6 +52,8 @@ export function notifySuccess(message: string): void {
 }
 
 export function notifyError(error: unknown, fallback = 'No se pudo guardar'): void {
+  // Un 401 lo explica el diálogo de reautenticación; «Unauthorized» no le dice nada al owner.
+  if (isHttpError(error, 401)) return;
   toast.error(apiErrorMessage(error) ?? (error instanceof Error ? error.message : fallback));
 }
 
@@ -98,7 +100,11 @@ export function useDeleteExperience() {
       const result = await api.DELETE('/api/admin/experiences/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.experiences),
   });
@@ -136,7 +142,11 @@ export function useDeleteSkillCategory() {
       const result = await api.DELETE('/api/admin/skill-categories/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.skillCategories),
   });
@@ -172,7 +182,11 @@ export function useDeleteSkill() {
   return useMutation({
     mutationFn: async (id: string) => {
       const result = await api.DELETE('/api/admin/skills/{id}', { params: { path: { id } } });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.skillCategories),
   });
@@ -218,7 +232,11 @@ export function useDeleteCuratedProfile() {
       const result = await api.DELETE('/api/admin/curated-profiles/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.curatedProfiles),
   });
