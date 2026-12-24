@@ -1,5 +1,17 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-ai-translation-assist`)
+
+Traducción al inglés asistida con IA, campo por campo. Suma dos rutas (`GET /api/admin/translations/estimate` y `POST /api/admin/translations/proposals`) y sus schemas al contrato (aditivos); **sin migraciones**, **sin variables nuevas** y sin dependencias. La IA sigue **apagada por defecto** (`AI_ENABLED`): apagada, el aviso de faltantes queda exactamente igual.
+
+- **Qué hace.** Desde el aviso de faltantes del constructor (preview en EN) el botón **Proponer traducción** abre un diálogo que primero muestra el costo estimado (el peor caso, sin gastar nada) y recién después pide la propuesta. Propone solo ES a EN, nunca escribe: lo único que guarda es **Aplicar**, con las escrituras de siempre (los `PATCH` de las entidades y el `PUT` del perfil base, leído fresco).
+- **Dos muestras y un juez.** Cada campo se pide dos veces (tarea `translation.propose-en`, Haiku 5.5, prompt v1) con **reserva doble** en el tope del mes. Un juez determinístico, sin IA, elige la mejor: conserva las cifras y los términos protegidos y tiene un largo razonable. Si las dos pasan igual, es un **empate** y el dueño elige. Si una muestra falla (por ejemplo, el tope), la otra se muestra sola con el motivo.
+- **Costo y caché.** `AiTaskRunner.estimate` cuenta los tokens (gratis) sin reservar ni crear una corrida; con las dos muestras en caché el diálogo dice «Sin costo». **Regenerar** ignora la caché.
+- **Frontera de datos.** El servidor lee lo guardado (no el borrador), manda solo un `ref` opaco, un rótulo fijo, el texto y los términos protegidos, y se niega con un 422 que nombra el campo (nunca el valor) si un texto lleva un email, un teléfono o una credencial.
+- **Evals.** Cinco casos en `evals/translation-propose-en.cases.ts` y sus cassettes, escritos a mano (no hay clave en el repo) con su `_nota`; el dueño los regraba con `npm run ai:eval -- --task translation.propose-en --record`. La IA no se enciende en producción antes de esa corrida (TC-69 queda en 🔍 hasta entonces).
+- **Arquitectura.** Dos reglas nuevas en el test de arquitectura (R5: `translation-assist` no escribe repositorios ajenos ni usa Prisma; R6: de `ai` importa solo el runner, su tarea y sus errores), con su autocontrol.
+- **Auditoría y manual.** `a11y:check` suma `admin-builder-traduccion` (solo con la IA en `fake`; si no, la salida dice «admin-builder-traduccion omitida»); manual con TC-69, B13 y B18 al día y las capturas `tc69-costo` y `tc69-propuesta` nuevas.
+
 ## Update — Diciembre 2026 (`add-sent-profile-snapshot`)
 
 Versión enviada de cada postulación. Suma un campo opcional (`sentLocale`), una ruta de lectura y `sentSnapshot` en la respuesta (aditivos) y **una migración aditiva** (`add_application_sent_snapshot`, la 19); sin dependencias.
