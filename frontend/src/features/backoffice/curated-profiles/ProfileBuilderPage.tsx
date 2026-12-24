@@ -66,6 +66,7 @@ import { ResumeDownload } from './ResumeDownload';
 import { ExperiencesBlock, ProjectsBlock, RepositoriesBlock, SkillsBlock } from './SelectionBlocks';
 import { SECTION_LABELS } from './section-labels';
 import { RegisterApplicationButton } from './RegisterApplicationButton';
+import { ProfileActivity } from './ProfileActivity';
 import { ShareLinksPanel } from './ShareLinksPanel';
 import type { SavedProfileRef } from './share-link-url';
 import { ShareOnLinkedInButton } from './ShareOnLinkedInButton';
@@ -759,6 +760,8 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
             </div>
 
             <ShareLinksPanel profile={savedRef} dirty={dirty} />
+
+            <ProfileActivity profile={savedRef} />
 
             <RegisterApplicationButton profile={savedRef} />
 

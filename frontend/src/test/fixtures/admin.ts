@@ -185,8 +185,8 @@ export const ANALYTICS: ProfileViews = {
   to: '2026-09-08',
   total: 12,
   byProfile: [
-    { slug: 'acme-backend', views: 3 },
-    { slug: 'all', views: 9 },
+    { profileId: 'cp-1', slug: 'acme-backend', views: 3 },
+    { profileId: 'cp-all', slug: 'all', views: 9 },
   ],
   byLocale: [
     { locale: 'es', views: 8 },
@@ -230,6 +230,7 @@ export const ANALYTICS: ProfileViews = {
     { source: 'linkedin', views: 5 },
     { source: 'indeed', views: 3 },
   ],
+  previous: { from: '2026-07-11', to: '2026-08-09', total: 8 },
 };
 
 export const EMPTY_ANALYTICS: ProfileViews = {
@@ -247,6 +248,7 @@ export const EMPTY_ANALYTICS: ProfileViews = {
   ],
   byShareLink: [],
   bySource: [],
+  previous: { from: '2026-07-11', to: '2026-08-09', total: 0 },
 };
 
 // add-profile-content-admin: formación (educación y certificaciones).

@@ -57,7 +57,10 @@ export const adminKeys = {
   curatedProfileHealth: (id: string) => [...CONSISTENCY_KEY, 'curated-profiles', id] as const,
   integrations: ['admin', 'integrations'] as const,
   aiUsage: ['admin', 'ai', 'usage'] as const,
-  analytics: (from: string, to: string) => ['admin', 'analytics', from, to] as const,
+  // El perfil entra en la clave (`'todos'` sin filtro): el Dashboard filtrado y el bloque Actividad
+  // del constructor comparten caché (D6 y D8 de `add-dashboard-profile-filter`).
+  analytics: (from: string, to: string, profileId?: string) =>
+    ['admin', 'analytics', from, to, profileId ?? 'todos'] as const,
   preview: (draftKey: string, locale: string) => ['admin', 'preview', draftKey, locale] as const,
 };
 
@@ -304,11 +307,26 @@ export function useThemes() {
   });
 }
 
-export function useAnalytics(from: string, to: string) {
+export interface AnalyticsParams {
+  from: string;
+  to: string;
+  /** Solo las visitas de este perfil; ausente = todos. */
+  profileId?: string;
+}
+
+export function useAnalytics(
+  { from, to, profileId }: AnalyticsParams,
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
-    queryKey: adminKeys.analytics(from, to),
+    queryKey: adminKeys.analytics(from, to, profileId),
     queryFn: async (): Promise<ProfileViews> =>
-      unwrap(await api.GET('/api/admin/analytics/views', { params: { query: { from, to } } })),
+      unwrap(
+        await api.GET('/api/admin/analytics/views', {
+          params: { query: { from, to, profileId } },
+        }),
+      ),
+    enabled: options.enabled ?? true,
   });
 }
 
