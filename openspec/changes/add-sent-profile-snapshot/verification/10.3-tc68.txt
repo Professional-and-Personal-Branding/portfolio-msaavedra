@@ -1,0 +1,11 @@
+TC-68 contra la API de la rama (localhost:3301), el build del frontend (localhost:5174) y la base descartable portfolio_snapshot_check (sembrada con el ejemplo).
+No se recorrio a mano en Chrome (ni a 375 px): los pasos del panel los cubren los tests del dialogo, a11y:check (admin-version-enviada, escritorio y movil, 0 escrituras) y la captura tc68-version-enviada, que abre Editar -> Ver que cambio de Atlas Demo.
+
+1. POST /api/admin/applications { status: APPLIED, curatedProfileId: ejemplo-backend, sentLocale: "en" } -> 201, sentSnapshot { takenAt: 2026-12-24T09:53:15.584Z, purgedAt: null }.
+   GET .../sent-snapshot -> locale en, sentSlug ejemplo-backend, profileGone false, diff.unchanged true, document.basics.label "Java Backend Engineer . Spring Boot . Microservices".
+2. PATCH del perfil: headline nuevo y excludeIds de la primera experiencia -> 200.
+   GET .../sent-snapshot -> diff.sections: basics changed [label]; work removed ["Cobalto Ejemplo - Backend Tech Lead"]. document.basics.label sigue con el titular anterior en ingles.
+3. PATCH status REJECTED -> sentSnapshot igual. PATCH status APPLIED con sentLocale "es" -> sentSnapshot.takenAt 2026-12-24T09:53:15.584Z (la misma fecha; el idioma pedido se ignora porque la version sigue vigente).
+4. POST sin perfil en APPLIED -> sentSnapshot null; GET .../sent-snapshot -> 404.
+5. GET sin sesion -> 401. POST con sentLocale "fr" -> 400.
+6. npm run sent-snapshots:purge (base descartable) -> "Versiones enviadas que se purgarian (simulacion; usa --apply): 0 (postulaciones cerradas antes del 2026-06-27T09:53:25.666Z)", codigo 0.

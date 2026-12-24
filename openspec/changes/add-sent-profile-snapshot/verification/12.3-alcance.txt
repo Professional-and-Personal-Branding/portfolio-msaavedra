@@ -1,0 +1,7 @@
+git diff contra la punta del change 13 (54046c2):
+- frontend/src/test/setup.ts, frontend/src/app, frontend/src/features/navigation y frontend/package.json: sin cambios.
+- backend/package.json: solo la linea del script sent-snapshots:purge.
+- backend/scripts: solo sent-snapshots-purge.ts (nuevo).
+- schema.prisma: solo las tres columnas y sus comentarios.
+- La base `portfolio` del owner no se uso en ningun momento (todo corrio en portfolio_snapshot_e2e, _migrate y _check).
+- Las tres bases descartables se borran al terminar; el checkout principal queda con `git status --short` vacio.
