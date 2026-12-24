@@ -1,5 +1,14 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-application-from-job-posting`)
+
+Postulación registrada en un paso desde la vacante o desde Publicación. Suma una ruta al contrato (`POST /api/admin/applications/register`) y una migración aditiva (`add_application_job_posting`); no toca los tokens de diseño ni la ruta pública.
+
+- **Base.** `Application.jobPostingId` (clave foránea `SET NULL`: borrar la vacante conserva la postulación) y `Application.registrationKey` (`@unique`, nulas): las filas existentes quedan intactas. Son 16 migraciones.
+- **Backend.** `RegisterApplicationUseCase` crea la postulación `DRAFT` y, si se pide, su enlace de seguimiento por el puerto `SHARE_LINK_ISSUER` de `curated-profile` (el módulo no importa `job-posting` ni escribe en `ShareLink`: lo comprueba `architecture.spec.ts`). Es idempotente por `registrationKey` (201 la primera vez, 200 después), reanuda una fila sin enlace y compensa borrando la postulación si el enlace falla; un mutex por clave dentro del proceso evita dos enlaces en una carrera. El alta y el `PATCH` manuales rechazan `jobPostingId` (400) y las respuestas traen `jobPosting {id, title}`.
+- **Frontend.** **Registrar postulación** en el resumen de la vacante y en **Publicación**; el diálogo se precarga desde `?nueva=1&vacante=&perfil=`, ofrece **Crear enlace de seguimiento** y termina en el paso **Listo** con **Copiar enlace**. La edición enlaza a la vacante de origen.
+- **Auditoría y manual.** `a11y:check` suma `admin-registrar-postulacion` (cero escrituras); manual con TC-62, B12, B15 y B17 al día y la captura `tc62-registrar-postulacion` nueva.
+
 ## Update — Diciembre 2026 (`add-safe-delete-with-impact`)
 
 Borrado que dice qué se pierde, solo en el frontend (sin cambios de contrato, de base ni de tokens; el arranque público no cambia).
