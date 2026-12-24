@@ -1,19 +1,20 @@
-import { CircleDot, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CircleDot, Pencil, Plus } from 'lucide-react';
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import type { AdminExperience, CreateExperienceBody } from '../shared/admin-types';
-import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { FilterSelect } from '../shared/FilterSelect';
 import { HiddenBadge } from '../shared/HiddenBadge';
 import { MoveHandle, MoveStatus } from '../shared/MoveHandle';
 import { ListToolbar } from '../shared/ListToolbar';
 import { NoResults } from '../shared/NoResults';
 import { PageHeader } from '../shared/PageHeader';
+import { RowDelete } from '../shared/RowDelete';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { useClearParams } from '../shared/use-clear-params';
 import { useEditParam } from '../shared/use-edit-param';
 import { useMoveMode } from '../shared/use-move-mode';
 import { useReorderPending } from '../shared/use-reorder-mutation';
+import { useRowFocusAfterRemoval } from '../shared/use-row-focus-after-removal';
 import { VisibilitySwitch } from '../shared/VisibilitySwitch';
 import { useSearchParamText } from '../shared/use-search-param-text';
 import { useViewParam } from '../shared/use-view-param';
@@ -108,6 +109,16 @@ export function ExperiencesPage() {
     )?.focus();
   }, [visible]);
 
+  // Foco después de borrar u ocultar desde el diálogo (D9 de `add-safe-delete-with-impact`).
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const rowIds = useMemo(() => visible.map((experience) => experience.id), [visible]);
+  const rowFocus = useRowFocusAfterRemoval(
+    rowIds,
+    () =>
+      emptyAction.current ??
+      containerRef.current?.querySelector<HTMLInputElement>('input[type="search"]'),
+  );
+
   const changeVisibility = (experience: AdminExperience, next: boolean) => {
     const leavesFilter = (estado === 'visibles' && !next) || (estado === 'ocultas' && next);
     if (leavesFilter) {
@@ -149,10 +160,24 @@ export function ExperiencesPage() {
 
   const handleDelete = (experience: AdminExperience) => {
     remove.mutate(experience.id, {
-      onSuccess: () => notifySuccess('Experiencia borrada'),
-      onError: (error) => notifyError(error, 'No se pudo borrar'),
+      onSuccess: () => {
+        notifySuccess('Experiencia borrada');
+        move.announce(`${experience.company} se borró.`);
+      },
+      onError: (error) => {
+        rowFocus.cancelRemoval(experience.id);
+        notifyError(error, 'No se pudo borrar');
+      },
     });
   };
+
+  // «Ocultar en su lugar»: el mismo `PATCH { visible: false }` del Switch; el aviso espera su éxito.
+  const hideInstead = (experience: AdminExperience) =>
+    setVisibility.setVisible({ id: experience.id, visible: false, name: experience.company }, () =>
+      notifySuccess(
+        `${experience.company} quedó oculta. No se borró nada; volvé a mostrarla con su interruptor.`,
+      ),
+    );
 
   const newExperience = () => setEditing({ title: 'Nueva experiencia' });
 
@@ -182,7 +207,7 @@ export function ExperiencesPage() {
           title="Todavía no hay experiencias"
           description="Creá la primera para empezar."
           action={
-            <Button onClick={newExperience}>
+            <Button ref={emptyAction} onClick={newExperience}>
               <Plus aria-hidden />
               Nueva experiencia
             </Button>
@@ -285,19 +310,19 @@ export function ExperiencesPage() {
                       <Pencil aria-hidden />
                     </IconButton>
 
-                    <ConfirmDialog
-                      tone="destructive"
-                      trigger={
-                        <IconButton
-                          variant="outline"
-                          size="icon-sm"
-                          label={`Borrar ${experience.company}`}
-                        >
-                          <Trash2 aria-hidden />
-                        </IconButton>
-                      }
+                    <RowDelete
+                      rowId={experience.id}
+                      name={experience.company}
+                      focus={rowFocus}
                       title="Borrar experiencia"
                       description={`Se borrará "${experience.role.es}" en ${experience.company}. Esta acción no se puede deshacer.`}
+                      impact={{ kind: 'experience', ids: [experience.id] }}
+                      deleting={remove.isPending && remove.variables === experience.id}
+                      hide={{
+                        visible: experience.visible,
+                        onHide: () => hideInstead(experience),
+                        leavesList: estado === 'visibles',
+                      }}
                       onConfirm={() => handleDelete(experience)}
                     />
                   </li>

@@ -8,6 +8,7 @@ import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { expirableSession } from '@/test/reauth-helpers';
 import { renderWithProviders } from '@/test/render';
+import { chooseFromRowMenu, confirmDelete, readyDeleteDialog } from '@/test/row-menu';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -227,14 +228,14 @@ describe('ExperiencesPage', () => {
 
     await openPage();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
     expect(deleted).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
-    const dialog = await screen.findByRole('alertdialog');
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
+    const dialog = await readyDeleteDialog();
     expect(dialog).toHaveTextContent('Backend Senior');
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    await confirmDelete(user, dialog);
 
     await waitFor(() => expect(deleted).toEqual(['exp-1']));
   });
@@ -342,7 +343,7 @@ describe('ExperiencesPage — confirmación destructiva', () => {
     const user = userEvent.setup();
     await openPage();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
     const dialog = await screen.findByRole('alertdialog', { name: 'Borrar experiencia' });
     expect(dialog.querySelector('h2 svg')).toHaveAttribute('aria-hidden', 'true');
     expect(within(dialog).getByRole('button', { name: 'Borrar' })).toHaveAttribute(
@@ -526,9 +527,8 @@ describe('ExperiencesPage — sesión vencida', () => {
     await openPage();
 
     session.state.expired = true;
-    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
-    const confirm = await screen.findByRole('alertdialog');
-    await user.click(within(confirm).getByRole('button', { name: 'Borrar' }));
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
+    await confirmDelete(user);
 
     const box = await screen.findByRole('alertdialog', { name: 'Tu sesión venció' });
     await user.type(within(box).getByLabelText('Contraseña'), 'clave-de-prueba');
@@ -537,6 +537,6 @@ describe('ExperiencesPage — sesión vencida', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(await screen.findByText('1 acción no se completó: volvé a hacerla')).toBeInTheDocument();
     expect(deleted).toEqual(['exp-1']);
-    expect(screen.getByRole('button', { name: 'Borrar Acme Corp' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Más acciones de Acme Corp' })).toBeInTheDocument();
   });
 });
