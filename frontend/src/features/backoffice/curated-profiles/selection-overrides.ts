@@ -4,6 +4,7 @@ import type {
   AdminRepository,
   AdminSkillCategory,
 } from '../shared/admin-types';
+import { foldText } from '../shared/text-match';
 import type { ProfileDraft } from './profile-draft';
 
 /**
@@ -74,11 +75,6 @@ export function removeOverrideIds<T extends Overrides>(draft: T, ids: readonly s
   };
 }
 
-/** Minúsculas y sin marcas diacríticas: «Ñandú» coincide con «nandu». */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
-
 /**
  * Filtra las skills por nombre (no por categoría) y descarta las categorías sin coincidencias.
  * Una búsqueda vacía o de solo espacios devuelve todo (D10).
@@ -87,12 +83,12 @@ export function filterSkillCategories(
   categories: readonly AdminSkillCategory[],
   query: string,
 ): AdminSkillCategory[] {
-  const needle = fold(query.trim());
+  const needle = foldText(query.trim());
   if (!needle) return [...categories];
   return categories
     .map((category) => ({
       ...category,
-      skills: category.skills.filter((skill) => fold(skill.name).includes(needle)),
+      skills: category.skills.filter((skill) => foldText(skill.name).includes(needle)),
     }))
     .filter((category) => category.skills.length > 0);
 }
