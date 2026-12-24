@@ -1,9 +1,8 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Pencil, Plus } from 'lucide-react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { formatCount } from '@/shared/i18n/plural';
 import type { AdminSkill, AdminSkillCategory } from '../shared/admin-types';
-import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { filterSkillCategories } from '../curated-profiles/selection-overrides';
 import { ListToolbar } from '../shared/ListToolbar';
 import { MoveHandle, MoveStatus } from '../shared/MoveHandle';
@@ -17,11 +16,13 @@ import {
   type SkillDraft,
 } from './skills-form';
 import { PageHeader } from '../shared/PageHeader';
+import { RowDelete } from '../shared/RowDelete';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { useClearParams } from '../shared/use-clear-params';
 import { useEditParam } from '../shared/use-edit-param';
 import { useMoveMode, type MoveMode } from '../shared/use-move-mode';
 import { useReorderPending } from '../shared/use-reorder-mutation';
+import { useRowFocusAfterRemoval, type RowFocus } from '../shared/use-row-focus-after-removal';
 import { useSearchParamText } from '../shared/use-search-param-text';
 import {
   notifyError,
@@ -73,6 +74,10 @@ export function SkillsPage() {
     if (filtering && moveSession) cancelMove();
   }, [filtering, moveSession, cancelMove]);
   const categoryIds = useMemo(() => (all ?? []).map((category) => category.id), [all]);
+  // Foco después de borrar una categoría (D9 de `add-safe-delete-with-impact`).
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const shownIds = useMemo(() => filtered.map((category) => category.id), [filtered]);
+  const rowFocus = useRowFocusAfterRemoval(shownIds, () => emptyAction.current);
   const totalSkills = all?.reduce((sum, category) => sum + category.skills.length, 0) ?? 0;
   const shownSkills = filtered.reduce((sum, category) => sum + category.skills.length, 0);
 
@@ -161,7 +166,7 @@ export function SkillsPage() {
           title="Todavía no hay categorías"
           description="Creá la primera para empezar."
           action={
-            <Button onClick={newCategory}>
+            <Button ref={emptyAction} onClick={newCategory}>
               <Plus aria-hidden />
               Nueva categoría
             </Button>
@@ -205,10 +210,21 @@ export function SkillsPage() {
                     canMoveCategory={!filtering && categoryIds.length >= 2}
                     categoryIds={categoryIds}
                     onEdit={() => editCategory(category)}
+                    focus={rowFocus}
+                    deletingCategory={
+                      deleteCategory.isPending && deleteCategory.variables === category.id
+                    }
+                    deletingSkillId={deleteSkill.isPending ? deleteSkill.variables : undefined}
                     onDelete={() =>
                       deleteCategory.mutate(category.id, {
-                        onSuccess: () => notifySuccess('Categoría borrada'),
-                        onError: (error) => notifyError(error, 'No se pudo borrar'),
+                        onSuccess: () => {
+                          notifySuccess('Categoría borrada');
+                          move.announce(`${category.name.es} se borró.`);
+                        },
+                        onError: (error) => {
+                          rowFocus.cancelRemoval(category.id);
+                          notifyError(error, 'No se pudo borrar');
+                        },
                       })
                     }
                     onAddSkill={() =>
@@ -221,10 +237,16 @@ export function SkillsPage() {
                       })
                     }
                     onEditSkill={(skill) => editSkill(category, skill)}
-                    onDeleteSkill={(skill) =>
+                    onDeleteSkill={(skill, skillFocus) =>
                       deleteSkill.mutate(skill.id, {
-                        onSuccess: () => notifySuccess('Skill borrada'),
-                        onError: (error) => notifyError(error, 'No se pudo borrar'),
+                        onSuccess: () => {
+                          notifySuccess('Skill borrada');
+                          move.announce(`${skill.name} se borró.`);
+                        },
+                        onError: (error) => {
+                          skillFocus.cancelRemoval(skill.id);
+                          notifyError(error, 'No se pudo borrar');
+                        },
                       })
                     }
                   />
@@ -269,10 +291,14 @@ interface CategoryCardProps {
   canMoveCategory: boolean;
   categoryIds: readonly string[];
   onEdit: () => void;
+  /** Foco entre categorías después de borrar una. */
+  focus: RowFocus;
+  deletingCategory: boolean;
+  deletingSkillId: string | undefined;
   onDelete: () => void;
   onAddSkill: () => void;
   onEditSkill: (skill: AdminSkill) => void;
-  onDeleteSkill: (skill: AdminSkill) => void;
+  onDeleteSkill: (skill: AdminSkill, focus: RowFocus) => void;
 }
 
 function CategoryCard({
@@ -283,12 +309,20 @@ function CategoryCard({
   canMove,
   canMoveCategory,
   categoryIds,
+  focus,
+  deletingCategory,
+  deletingSkillId,
   onEdit,
   onDelete,
   onAddSkill,
   onEditSkill,
   onDeleteSkill,
 }: CategoryCardProps) {
+  // Foco entre las skills de la categoría; si queda vacía, vuelve a «Skill» (alta).
+  const addSkill = useRef<HTMLButtonElement>(null);
+  const skillIds = useMemo(() => skills.map((skill) => skill.id), [skills]);
+  const skillFocus = useRowFocusAfterRemoval(skillIds, () => addSkill.current);
+  const skillCount = category.skills.length;
   return (
     <section aria-label={category.name.es} className="surface p-card">
       <header className="mb-3 flex flex-wrap items-center gap-2">
@@ -314,22 +348,22 @@ function CategoryCard({
         >
           <Pencil aria-hidden />
         </IconButton>
-        <ConfirmDialog
-          tone="destructive"
-          trigger={
-            <IconButton
-              variant="outline"
-              size="icon-sm"
-              label={`Borrar categoría ${category.name.es}`}
-            >
-              <Trash2 aria-hidden />
-            </IconButton>
-          }
+        <RowDelete
+          rowId={category.id}
+          name={category.name.es}
+          focus={focus}
           title="Borrar categoría"
-          description={`Se borrará "${category.name.es}" y también ${category.skills.length === 1 ? 'su' : 'sus'} ${formatCount(category.skills.length, { one: 'skill', other: 'skills' })}. Esta acción no se puede deshacer.`}
+          description={`Se borrará "${category.name.es}" y también ${skillCount === 1 ? 'su' : 'sus'} ${formatCount(skillCount, { one: 'skill', other: 'skills' })}. Esta acción no se puede deshacer.`}
+          impact={{ kind: 'skill-category', ids: category.skills.map((skill) => skill.id) }}
+          confirmLabel={
+            skillCount === 0
+              ? 'Borrar categoría'
+              : `Borrar categoría y ${skillCount === 1 ? 'su skill' : `sus ${skillCount} skills`}`
+          }
+          deleting={deletingCategory}
           onConfirm={onDelete}
         />
-        <Button variant="outline" size="sm" onClick={onAddSkill}>
+        <Button ref={addSkill} variant="outline" size="sm" onClick={onAddSkill}>
           <Plus aria-hidden />
           Skill
         </Button>
@@ -367,16 +401,16 @@ function CategoryCard({
               >
                 <Pencil aria-hidden />
               </IconButton>
-              <ConfirmDialog
-                tone="destructive"
-                trigger={
-                  <IconButton variant="ghost" size="icon-xs" label={`Borrar ${skill.name}`}>
-                    <Trash2 aria-hidden />
-                  </IconButton>
-                }
+              <RowDelete
+                compact
+                rowId={skill.id}
+                name={skill.name}
+                focus={skillFocus}
                 title="Borrar skill"
                 description={`Se borrará "${skill.name}" de ${category.name.es}.`}
-                onConfirm={() => onDeleteSkill(skill)}
+                impact={{ kind: 'skill', ids: [skill.id] }}
+                deleting={deletingSkillId === skill.id}
+                onConfirm={() => onDeleteSkill(skill, skillFocus)}
               />
             </li>
           ))}
