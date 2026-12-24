@@ -18,13 +18,15 @@
  *   - exige MANUAL_CAPTURE_DISPOSABLE_DB=1: las cargas públicas registran visitas;
  *   - `GET /api/profile` debe devolver el `fullName` de `docs/examples/cv-data.example.json`.
  *
- * Sin escrituras, salvo cuatro: el inicio de sesión (`fetch('/api/auth/login')` desde la página, con
+ * Sin escrituras, salvo las siguientes: el inicio de sesión (`fetch('/api/auth/login')` desde la página, con
  * credenciales de prueba por variables de entorno); para la captura `tc41-enlaces` (change
  * `add-share-links`), la creación de UN enlace de seguimiento de ejemplo por la API del panel
  * (`POST /api/admin/curated-profiles/:id/share-links`, solo si el perfil todavía no tiene uno con
  * esa etiqueta); y, para `bo-postulaciones` y la franja del dashboard (change
  * `add-application-tracking`, D14), tres postulaciones ficticias (`POST /api/admin/applications`,
- * cada una solo si todavía no existe una postulación con esa empresa); y, para `bo-integraciones`
+ * cada una solo si todavía no existe una postulación con esa empresa) y, para `tc63-para-hacer-hoy` (change
+ * `add-application-follow-up`, D14), UN `PATCH { nextActionAt }` de *Atlas Demo* cuando su próxima acción no es
+ * el día de la captura; y, para `bo-integraciones`
  * (change `add-integrations-foundation`), UNA sincronización del proveedor `fake`
  * (`POST /api/admin/integrations/fake/sync`, solo si todavía no corrió ninguna), que exige que la API
  * esté arrancada con `INTEGRATIONS_ENABLED=fake` e `INTEGRATIONS_SCHEDULER_ENABLED=true`;
@@ -32,7 +34,9 @@
  * (`POST /api/admin/job-postings` con `text`: sin red, y idempotente porque el mismo texto
  * reimporta la misma fila); y, para `bo-integraciones-ia` (change `add-ai-foundation`), UNA corrida de la tarea de humo
  * (`POST /api/admin/ai/smoke`, solo si todavía no hay ninguna), que exige el proveedor `fake` (sin red ni clave: el script se
- * niega con el proveedor real). El script no hace ningún otro POST, PATCH ni DELETE, y
+ * niega con el proveedor real); y, para `tc65-antes-de-publicar` (change `add-curated-profile-health`, D17), UN
+ * `PATCH { filterTags }` de `ejemplo-dirigido` que le agrega el tag `cobol`, solo si todavía no lo tiene. El script no
+ * hace ningún otro POST, PATCH ni DELETE, y
  * nunca escribe una contraseña real en un campo: la captura del error de credenciales usa un
  * email inexistente y un valor de relleno que no pertenece a nadie, y la de Cuenta (`bo-cuenta`)
  * solo valores de relleno que la validación del cliente rechaza sin enviar nada. Los errores de validación
@@ -211,7 +215,12 @@ const MANIFEST = [
     ruta: '/admin/perfiles',
     sesion: true,
     esperar: 'ejemplo-backend',
-    pasos: [['click', 'aria/Duplicar ejemplo-backend'], ['esperarTexto', 'Duplicar perfil curado'], ['esperar', 500]],
+    pasos: [
+      ['click', 'aria/Más acciones de ejemplo-backend'],
+      ['click', 'aria/Duplicar[role="menuitem"]'],
+      ['esperarTexto', 'Duplicar perfil curado'],
+      ['esperar', 500],
+    ],
   },
   {
     id: 'tc32-faltantes',
@@ -238,6 +247,30 @@ const MANIFEST = [
     sesion: true,
     esperar: 'Slug',
     pasos: [['esperarTexto', 'Fin de la página 1'], ['esperar', 500]],
+  },
+  {
+    // Change add-admin-session-reauth (D10 y D11): la franja de sesión por vencer y el diálogo de reautenticación.
+    // `interceptarMe` responde `GET /api/auth/me` con `expiresAt` en ahora + 4 min (el resto va a la API) y exige
+    // que no salga ningún `POST /api/auth/login`: el diálogo se abre, pero nunca se envía.
+    id: 'tc59-sesion-por-vencer',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}',
+    sesion: true,
+    interceptarMe: true,
+    esperar: 'Slug',
+    pasos: [['esperarTexto', 'Tu sesión vence a las'], ['esperar', 500]],
+  },
+  {
+    id: 'tc59-reautenticar',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}',
+    sesion: true,
+    interceptarMe: true,
+    esperar: 'Slug',
+    pasos: [
+      ['esperarTexto', 'Tu sesión vence a las'],
+      ['click', 'aria/Renovar sesión[role="button"]'],
+      ['esperarTexto', 'Renovar la sesión'],
+      ['esperar', 700],
+    ],
   },
   { id: 'tc19a-experiencias', ruta: '/admin/experiencias', sesion: true, esperar: 'Cobalto Ejemplo' },
   {
@@ -305,11 +338,48 @@ const MANIFEST = [
     ruta: '/admin/experiencias',
     sesion: true,
     esperar: 'Cobalto Ejemplo',
+    // Con el menú «Más» y el bloque de impacto ya calculado (change `add-safe-delete-with-impact`).
     pasos: [
-      ['click', 'aria/Borrar Cobalto Ejemplo'],
+      ['click', 'aria/Más acciones de Cobalto Ejemplo'],
+      ['click', 'aria/Borrar[role="menuitem"]'],
       ['esperarTexto', 'Borrar experiencia'],
+      ['esperarTexto', 'También deja de verse donde entraba por sus tags'],
       ['esperar', 500],
     ],
+  },
+  // Menú «Más» de una fila de Perfiles abierto (change `add-safe-delete-with-impact`, TC-61). Sin escrituras.
+  {
+    id: 'tc61-menu-mas',
+    ruta: '/admin/perfiles',
+    sesion: true,
+    esperar: 'ejemplo-backend',
+    pasos: [
+      ['click', 'aria/Más acciones de ejemplo-backend'],
+      ['esperarTexto', 'Duplicar'],
+      ['esperar', 500],
+    ],
+  },
+  // Borrado de un proyecto incluido a mano, con el impacto y «Ocultar en su lugar»; nunca confirma (TC-61).
+  {
+    id: 'tc61-borrar-con-impacto',
+    ruta: '/admin/proyectos',
+    sesion: true,
+    esperar: 'Herramienta Interna de Métricas',
+    pasos: [
+      ['click', 'aria/Más acciones de Herramienta Interna de Métricas'],
+      ['click', 'aria/Borrar[role="menuitem"]'],
+      ['esperarTexto', 'incluye este proyecto a mano'],
+      ['esperar', 500],
+    ],
+  },
+  // Registrar postulación (change `add-application-from-job-posting`, TC-62): el diálogo precargado desde
+  // `?nueva=1&perfil=` con la casilla «Crear enlace de seguimiento» marcada; nunca pulsa «Registrar».
+  {
+    id: 'tc62-registrar-postulacion',
+    ruta: '/admin/postulaciones?nueva=1&perfil={id:ejemplo-backend}',
+    sesion: true,
+    esperar: 'Nueva postulación',
+    pasos: [['esperarTexto', 'Crear enlace de seguimiento'], ['esperar', 500]],
   },
   // Perfiles agrupados por tipo de rol (change `add-admin-list-toolbar`, TC-57). Sin escrituras.
   { id: 'tc57-perfiles-agrupados', ruta: '/admin/perfiles?agrupar=rol', sesion: true, esperar: 'Backend' },
@@ -322,6 +392,19 @@ const MANIFEST = [
     pasos: [['click', 'aria/Editar Inglés'], ['esperarTexto', 'Nivel'], ['esperar', 500]],
   },
   { id: 'tc26-formacion', ruta: '/admin/formacion', sesion: true, esperar: 'Universidad Ejemplo' },
+  {
+    // Change add-inline-visibility-and-reorder (D12): el modo mover abierto en una certificación; nunca se guarda.
+    id: 'tc60-mover-item',
+    ruta: '/admin/formacion',
+    sesion: true,
+    esperar: 'Universidad Ejemplo',
+    pasos: [
+      ['click', 'aria/Mover Arquitecto de Soluciones en la Nube'],
+      ['tecla', 'ArrowDown'],
+      ['esperarTexto', 'posición 2 de'],
+      ['esperar', 500],
+    ],
+  },
   {
     id: 'bo-formacion-certificacion',
     ruta: '/admin/formacion',
@@ -352,6 +435,58 @@ const MANIFEST = [
     sesion: true,
     esperar: 'Atlas Demo',
     pasos: [['esperarTexto', 'Sin abrir'], ['esperar', 500]],
+  },
+  // Seguimiento de postulaciones (change `add-application-follow-up`, TC-63): el filtro «Para hoy» con
+  // el bloque «Para hacer hoy»; *Atlas Demo* queda con la próxima acción del día de la captura.
+  {
+    id: 'tc63-para-hacer-hoy',
+    ruta: '/admin/postulaciones?seguimiento=hoy',
+    sesion: true,
+    esperar: 'Para hacer hoy',
+    pasos: [['esperarTexto', 'Atlas Demo'], ['esperar', 500]],
+  },
+  // Autocompletado de tags (change `add-tag-autocomplete`, TC-64): el diálogo de una experiencia con «Jav»
+  // escrito en Tags y la lista abierta, y con «kafka-streams» y la opción de tag nuevo. Nunca guarda.
+  {
+    id: 'tc64-tags-sugerencias',
+    ruta: '/admin/experiencias',
+    sesion: true,
+    esperar: 'Cobalto Ejemplo',
+    pasos: [
+      ['click', 'aria/Nueva experiencia[role="button"]'],
+      ['esperarTexto', 'Logros (en)'],
+      ['esperar', 1500],
+      ['type', '[role="dialog"] input[role="combobox"]', 'Jav'],
+      ['esperar', 800],
+    ],
+  },
+  {
+    id: 'tc64-tag-nuevo',
+    ruta: '/admin/experiencias',
+    sesion: true,
+    esperar: 'Cobalto Ejemplo',
+    pasos: [
+      ['click', 'aria/Nueva experiencia[role="button"]'],
+      ['esperarTexto', 'Logros (en)'],
+      ['esperar', 1500],
+      ['type', '[role="dialog"] input[role="combobox"]', 'kafka-streams'],
+      ['esperarTexto', 'tag nuevo: no lo usa ningún perfil'],
+      ['esperar', 500],
+    ],
+  },
+  // Salud del perfil (change `add-curated-profile-health`, TC-65): la pestaña Publicación de `ejemplo-dirigido` con
+  // el bloque «Antes de publicar» y el hallazgo del tag `cobol`, que el script agrega con un solo PATCH si falta.
+  {
+    id: 'tc65-antes-de-publicar',
+    ruta: '/admin/perfiles/{id:ejemplo-dirigido}?tab=publicacion',
+    sesion: true,
+    preparar: 'tag-sin-coincidencias',
+    esperar: 'Antes de publicar',
+    pasos: [
+      ['esperarTexto', 'no coincide con ninguna experiencia'],
+      ['verSeccion', '#antes-de-publicar'],
+      ['esperar', 500],
+    ],
   },
   // Crear desde una vacante (change `add-job-posting-intake`, B17 y TC-51): el análisis de la
   // vacante pegada ficticia que el script importa de forma idempotente (sin red).
@@ -607,6 +742,35 @@ async function openPage(entry) {
   return { page, context: entry.sesion ? null : context };
 }
 
+/**
+ * D10 de `add-admin-session-reauth`: responde `GET /api/auth/me` con el cuerpo real de la sesión pero con
+ * `expiresAt` en ahora + 4 min, para que aparezca la franja sin esperar; el resto de las peticiones sigue a la
+ * API. Cuenta los `POST /api/auth/login` en `page.loginPosts` (la captura exige 0).
+ */
+async function interceptMe(page) {
+  page.loginPosts = 0;
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (request.method() === 'POST' && url.pathname === '/api/auth/login') page.loginPosts++;
+    if (request.method() !== 'GET' || url.pathname !== '/api/auth/me') {
+      void request.continue().catch(() => undefined);
+      return;
+    }
+    void (async () => {
+      try {
+        const cookie = (await page.cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+        const real = await fetch(`${base}/api/auth/me`, { headers: { cookie } });
+        if (!real.ok) return void (await request.respond({ status: real.status, body: await real.text() }));
+        const body = { ...(await real.json()), expiresAt: new Date(Date.now() + 4 * 60_000).toISOString() };
+        await request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      } catch {
+        await request.continue().catch(() => undefined);
+      }
+    })();
+  });
+}
+
 /** Abre el panel con `fetch('/api/auth/login')` desde la página: la contraseña nunca va a un campo. */
 async function loginInto(page) {
   await page.goto(`${base}/admin/login`, { waitUntil: 'networkidle0' });
@@ -665,7 +829,14 @@ async function ensureExampleLink(page, profileId) {
  */
 const EXAMPLE_APPLICATIONS = [
   { company: 'Cobalto Ejemplo', role: 'Backend Senior', status: 'INTERVIEWING', portal: 'linkedin', withLink: true },
-  { company: 'Atlas Demo', role: 'Líder técnico', status: 'APPLIED', portal: 'get-on-board' },
+  // `nextActionAt: 'hoy'` se resuelve al día local de la captura (change `add-application-follow-up`, D14).
+  {
+    company: 'Atlas Demo',
+    role: 'Líder técnico',
+    status: 'APPLIED',
+    portal: 'get-on-board',
+    nextActionAt: 'hoy',
+  },
   { company: 'Nimbus Ejemplo', role: 'Ingeniero de plataforma', status: 'REJECTED' },
 ];
 
@@ -683,15 +854,31 @@ async function ensureExampleApplications(page, profileId) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
+      const pad = (value) => String(value).padStart(2, '0');
+      const now = new Date();
+      const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
       const existing = await json('/api/admin/applications');
       const links = await json(`/api/admin/curated-profiles/${id}/share-links`);
       const link =
         links.find((item) => item.label === example.label) ??
         (await post(`/api/admin/curated-profiles/${id}/share-links`, example));
-      for (const { withLink, ...application } of applications) {
-        if (existing.some((item) => item.company === application.company)) continue;
+      for (const { withLink, nextActionAt, ...application } of applications) {
+        const day = nextActionAt === 'hoy' ? today : nextActionAt;
+        const found = existing.find((item) => item.company === application.company);
+        if (found) {
+          // Un solo PATCH para que la imagen sea reproducible: la fecha de la captura es hoy.
+          if (day && found.nextActionAt !== day) {
+            await json(`/api/admin/applications/${found.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nextActionAt: day }),
+            });
+          }
+          continue;
+        }
         await post('/api/admin/applications', {
           ...application,
+          ...(day ? { nextActionAt: day } : {}),
           ...(withLink ? { curatedProfileId: id, shareLinkId: link.id } : {}),
         });
       }
@@ -699,6 +886,34 @@ async function ensureExampleApplications(page, profileId) {
     profileId,
     EXAMPLE_LINK,
     EXAMPLE_APPLICATIONS,
+  );
+}
+
+/** Tag que `tc65-antes-de-publicar` le agrega a `ejemplo-dirigido` para que el bloque tenga un hallazgo. */
+const HEALTH_EXAMPLE_TAG = 'cobol';
+
+/**
+ * Para `tc65-antes-de-publicar` (change `add-curated-profile-health`, D17): UN `PATCH { filterTags }` que le suma
+ * `cobol` a `ejemplo-dirigido` solo si todavía no lo tiene (idempotente). Devuelve si escribió.
+ */
+async function ensureExampleUnmatchedTag(page, profileId) {
+  return page.evaluate(
+    async (id, tag) => {
+      const list = await (await fetch('/api/admin/curated-profiles', { credentials: 'same-origin' })).json();
+      const profile = list.find((item) => item.id === id);
+      if (!profile) throw new Error('No existe el perfil ejemplo-dirigido');
+      if (profile.filterTags.includes(tag)) return false;
+      const response = await fetch(`/api/admin/curated-profiles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ filterTags: [...profile.filterTags, tag] }),
+      });
+      if (!response.ok) throw new Error(`PATCH curated-profiles/${id}: ${response.status}`);
+      return true;
+    },
+    profileId,
+    HEALTH_EXAMPLE_TAG,
   );
 }
 
@@ -859,11 +1074,17 @@ for (const entry of selected) {
       if (!ids?.[slug]) throw new Error(`No existe el perfil ${slug} en la base de ejemplo`);
       return ids[slug];
     });
+    if (entry.interceptarMe) await interceptMe(page);
     await page.goto(`${base}${route}`, { waitUntil: 'networkidle0' });
     if (entry.preparar === 'enlace-de-ejemplo') {
       // El `fetch` relativo necesita el origen de la página: se crea acá y se recarga para verlo.
       await ensureExampleLink(page, ids['ejemplo-backend']);
       await page.reload({ waitUntil: 'networkidle0' });
+    }
+    if (entry.preparar === 'tag-sin-coincidencias') {
+      if (await ensureExampleUnmatchedTag(page, ids['ejemplo-dirigido'])) {
+        await page.reload({ waitUntil: 'networkidle0' });
+      }
     }
     if (entry.preparar === 'integracion-de-ejemplo') {
       await ensureExampleIntegration(page);
@@ -877,6 +1098,9 @@ for (const entry of selected) {
     if (entry.impresion) await page.emulateMediaType('print');
     await settle(page);
     for (const step of entry.pasos ?? []) await runStep(page, step);
+    if (entry.interceptarMe && page.loginPosts !== 0) {
+      throw new Error(`salieron ${page.loginPosts} POST a /api/auth/login: la captura no debe enviar ningún login`);
+    }
     const file = join(OUT_DIR, `${entry.id}.jpg`);
     const fullPage = entry.recorte?.fullPage === true;
     // `altoMax` recorta una página muy larga: el tope de 150 KB por imagen manda.

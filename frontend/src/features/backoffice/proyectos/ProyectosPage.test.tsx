@@ -6,6 +6,7 @@ import { makeAdminProject, makeAdminRepository, makeAdminSocialLink } from '@/te
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { chooseFromRowMenu, confirmDelete, readyDeleteDialog } from '@/test/row-menu';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -184,13 +185,13 @@ describe('ProyectosPage', () => {
     const user = userEvent.setup();
 
     await openPage();
-    await user.click(screen.getByRole('button', { name: 'Borrar enlace YouTube' }));
+    await chooseFromRowMenu(user, 'YouTube', 'Borrar');
 
-    const dialog = await screen.findByRole('alertdialog');
+    const dialog = await readyDeleteDialog();
     expect(dialog).toHaveTextContent('YouTube');
     expect(deleted).toEqual([]);
 
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    await confirmDelete(user, dialog);
     await waitFor(() => expect(deleted).toEqual(['sl-2']));
     expect(await screen.findByText('Enlace borrado')).toBeInTheDocument();
   });
@@ -431,14 +432,12 @@ describe('ProyectosPage — repositorios destacados', () => {
       ...adminHandlers,
     );
     const user = userEvent.setup();
-    const region = await openRepositories();
+    await openRepositories();
 
-    await user.click(
-      within(region).getByRole('button', { name: 'Borrar repositorio reservas-api' }),
-    );
-    const confirm = await screen.findByRole('alertdialog');
+    await chooseFromRowMenu(user, 'reservas-api', 'Borrar');
+    const confirm = await readyDeleteDialog();
     expect(deleted).toBeUndefined();
-    await user.click(within(confirm).getByRole('button', { name: /Borrar|Confirmar|Sí/ }));
+    await confirmDelete(user, confirm);
 
     await waitFor(() => expect(deleted).toBe('repo-1'));
     expect(await screen.findByText('Repositorio borrado')).toBeInTheDocument();

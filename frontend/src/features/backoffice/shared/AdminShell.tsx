@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
+import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import {
   DropdownMenu,
@@ -38,11 +39,14 @@ import { translate } from '@/shared/i18n/messages';
 import { applyDocumentMeta, restoreDocumentMeta } from '@/shared/lib/document-meta';
 import { cn } from '@/shared/lib/utils';
 import { ThemeProvider } from '@/themes/theme-provider';
+import { SessionExpiryNotice } from '../auth/SessionExpiryNotice';
 import { useLogout, useSession } from '../auth/use-session';
 import { ActionBarInsetProvider } from './action-bar-inset';
 import { useActionBarInset } from './use-action-bar-inset';
 import { SaveShortcutProvider } from './save-shortcut';
 import { IconButton } from './IconButton';
+import { reviewBadge, type ReviewBadge } from './review-badge';
+import { useReviewBadge } from './use-admin-api';
 
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -111,6 +115,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const { logout, isPending } = useLogout();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
+  // Errores más avisos del reporte de Revisión; si la consulta falla no hay contador ni aviso.
+  const review = useReviewBadge().data;
+  const badge = review ? reviewBadge(review.summary) : null;
 
   return (
     <>
@@ -129,7 +136,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 <SheetDescription>Administración del portafolio</SheetDescription>
               </SheetHeader>
               <nav aria-label="Secciones" className="flex flex-col gap-1 px-4 pb-6">
-                <NavLinks onNavigate={() => setMenuOpen(false)} />
+                <NavLinks badge={badge} onNavigate={() => setMenuOpen(false)} />
               </nav>
             </SheetContent>
           </Sheet>
@@ -143,7 +150,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             aria-label="Secciones"
             className="ml-4 hidden min-w-0 items-center gap-0.5 overflow-x-auto xl:flex"
           >
-            <NavLinks />
+            <NavLinks badge={badge} />
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -192,6 +199,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
+      <SessionExpiryNotice />
+
       <main
         id={MAIN_CONTENT_ID}
         tabIndex={-1}
@@ -204,7 +213,33 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+/** Tono del contador de Revisión: texto en el color `*-ink` del tema (contraste AA ya validado). */
+const BADGE_TONE: Readonly<Record<ReviewBadge['tone'], string>> = {
+  danger: 'text-danger-ink',
+  'brand-2': 'text-brand-2-ink',
+};
+
+/**
+ * Contador de pendientes junto a **Revisión**: el número va oculto a los lectores de pantalla y un
+ * texto oculto completa el nombre del enlace («Revisión, 2 errores y 3 avisos»).
+ */
+function ReviewCounter({ badge }: { badge: ReviewBadge }) {
+  return (
+    <>
+      <Badge
+        variant="outline"
+        aria-hidden="true"
+        data-testid="review-badge"
+        className={cn('px-1.5 py-0', BADGE_TONE[badge.tone])}
+      >
+        {badge.count}
+      </Badge>
+      <span className="sr-only">{badge.description}</span>
+    </>
+  );
+}
+
+function NavLinks({ badge, onNavigate }: { badge: ReviewBadge | null; onNavigate?: () => void }) {
   return (
     <>
       {NAV.map((item) => (
@@ -225,6 +260,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
         >
           <item.icon className="size-4" aria-hidden />
           {item.label}
+          {item.to === '/admin/revision' && badge && <ReviewCounter badge={badge} />}
         </NavLink>
       ))}
     </>

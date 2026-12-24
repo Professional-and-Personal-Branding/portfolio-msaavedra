@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  ApplicationJobPostingOutput,
   ApplicationOutput,
   ApplicationShareLinkOutput,
   ApplicationSummaryOutput,
@@ -19,6 +20,11 @@ export class ApplicationShareLinkResponse implements ApplicationShareLinkOutput 
   lastOpenedAt!: string | null;
 }
 
+export class ApplicationJobPostingResponse implements ApplicationJobPostingOutput {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'Backend Senior' }) title!: string;
+}
+
 export class ApplicationResponse implements ApplicationOutput {
   @ApiProperty() id!: string;
   @ApiProperty({ example: 'Globex' }) company!: string;
@@ -32,11 +38,29 @@ export class ApplicationResponse implements ApplicationOutput {
   appliedAt!: string | null;
   @ApiProperty({ description: 'ISO 8601 del último cambio efectivo de estado' })
   statusChangedAt!: string;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: '2026-12-26',
+    description: 'AAAA-MM-DD: próxima acción del owner; nula en los estados cerrados',
+  })
+  nextActionAt!: string | null;
+  @ApiProperty({
+    description:
+      'Proceso activo sin cambios de estado desde hace 7 (Por postular), 14 (Postulada), 10 (En entrevistas) o 5 (Oferta) días',
+  })
+  stale!: boolean;
   @ApiProperty({ nullable: true, type: String }) curatedProfileId!: string | null;
   @ApiProperty({ nullable: true, type: String, example: 'ejemplo-backend' })
   profileSlug!: string | null;
   @ApiProperty({ nullable: true, type: () => ApplicationShareLinkResponse })
   shareLink!: ApplicationShareLinkResponse | null;
+  @ApiProperty({
+    nullable: true,
+    type: () => ApplicationJobPostingResponse,
+    description: 'Vacante de la que salió el registro; nula en el alta manual o si se borró',
+  })
+  jobPosting!: ApplicationJobPostingResponse | null;
   @ApiProperty({
     enum: APPLICATION_STATUSES,
     enumName: 'ApplicationStatus',
@@ -46,6 +70,14 @@ export class ApplicationResponse implements ApplicationOutput {
   nextStatuses!: ApplicationStatus[];
   @ApiProperty({ description: 'ISO 8601' }) createdAt!: string;
   @ApiProperty({ description: 'ISO 8601' }) updatedAt!: string;
+}
+
+export class RegisterApplicationResponse {
+  @ApiProperty({
+    description: '`true` si creó la postulación (201); `false` si repitió una registración (200)',
+  })
+  created!: boolean;
+  @ApiProperty({ type: () => ApplicationResponse }) application!: ApplicationResponse;
 }
 
 export class ApplicationSummaryResponse implements ApplicationSummaryOutput {

@@ -52,6 +52,8 @@ export type Application = Schemas['ApplicationResponse'];
 export type ApplicationStatus = Schemas['ApplicationStatus'];
 export type ApplicationSummary = Schemas['ApplicationSummaryResponse'];
 export type CreateApplicationBody = Schemas['CreateApplicationDto'];
+export type RegisterApplicationBody = Schemas['RegisterApplicationDto'];
+export type RegisterApplicationResult = Schemas['RegisterApplicationResponse'];
 export type UpdateApplicationBody = Schemas['UpdateApplicationDto'];
 
 // add-job-posting-intake: vacantes importadas y borrador de perfil desde una vacante.
@@ -65,6 +67,13 @@ export type CvConsistency = Schemas['CvConsistencyResponse'];
 export type CvIssue = Schemas['CvIssueResponse'];
 export type CvSeverity = Schemas['CvSeverity'];
 export type CvEntityType = Schemas['CvEntityType'];
+
+// add-curated-profile-health: salud «Antes de publicar» de cada perfil curado.
+export type CuratedProfileHealth = Schemas['CuratedProfileHealthResponse'];
+export type CuratedProfileHealthSummary = Schemas['CuratedProfileHealthSummaryResponse'];
+export type CuratedProfileHealthCheck = Schemas['CuratedProfileHealthCheckResponse'];
+export type CuratedProfileHealthLevel = Schemas['CuratedProfileHealthLevel'];
+export type CuratedProfileHealthCheckCode = Schemas['CuratedProfileHealthCheckCode'];
 
 // add-integrations-foundation: estado de las integraciones con terceros.
 export type IntegrationsOverview = Schemas['IntegrationsOverviewResponse'];

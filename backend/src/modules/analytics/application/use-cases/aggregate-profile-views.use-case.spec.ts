@@ -11,6 +11,7 @@ describe('AggregateProfileViewsUseCase', () => {
     countByShareLink: jest.fn().mockResolvedValue([]),
     countBySource: jest.fn().mockResolvedValue([]),
     countOpensByShareLink: jest.fn().mockResolvedValue([]),
+    countHumanViewsByProfileSince: jest.fn().mockResolvedValue([]),
     countByReferrer: jest.fn().mockResolvedValue([
       { referrer: 'https://www.linkedin.com/feed/', views: 2 },
       { referrer: null, views: 1 },

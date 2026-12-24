@@ -1,0 +1,20 @@
+== desktop
+1 bloque: Para hacer hoy /  / 1 para hoy
+  scroll horizontal: false
+2 url: /postulaciones?seguimiento=hoy | Atlas visible: true
+3 estado inicial: {"status":"APPLIED","nextActionAt":"2026-12-24","stale":false}
+  items: En entrevistas | Oferta | Rechazada | Retirada | En 3 días | En 1 semana | Quitar próxima acción
+4 aviso: Próxima acción: 31/12/2026 | API: {"status":"APPLIED","nextActionAt":"2026-12-31","stale":false}
+5 tras Rechazada, API: {"status":"REJECTED","nextActionAt":null,"stale":false}
+  escrituras: PATCH /admin/applications/cmy16m0nk005kucjcocqtwvmn  || PATCH /admin/applications/cmy16m0nk005kucjcocqtwvmn 
+== mobile
+1 bloque: Para hacer hoy /  / 1 para hoy
+  scroll horizontal: false
+2 url: /postulaciones?seguimiento=hoy | Atlas visible: true
+3 estado inicial: {"status":"APPLIED","nextActionAt":"2026-12-24","stale":false}
+  items: En entrevistas | Oferta | Rechazada | Retirada | En 3 días | En 1 semana | Quitar próxima acción
+4 aviso: Próxima acción: 31/12/2026 | API: {"status":"APPLIED","nextActionAt":"2026-12-31","stale":false}
+5 tras Rechazada, API: {"status":"REJECTED","nextActionAt":null,"stale":false}
+  escrituras: PATCH /admin/applications/cmy16m0nk005kucjcocqtwvmn  || PATCH /admin/applications/cmy16m0nk005kucjcocqtwvmn 
+== Revisión: sin hallazgo
+0 errores · 2 avisos · 1 sugerencia

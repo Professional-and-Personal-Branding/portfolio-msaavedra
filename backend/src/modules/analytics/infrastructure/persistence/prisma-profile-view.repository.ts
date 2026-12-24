@@ -5,6 +5,7 @@ import {
   DateRange,
   KindCount,
   NewProfileView,
+  ProfileHumanViews,
   ProfileViewAggregate,
   ProfileViewRepository,
   ReferrerCount,
@@ -199,5 +200,14 @@ export class PrismaProfileViewRepository implements ProfileViewRepository {
             },
           ],
     );
+  }
+
+  async countHumanViewsByProfileSince(since: Date): Promise<ProfileHumanViews[]> {
+    const rows = await this.prisma.profileView.groupBy({
+      by: ['curatedProfileId'],
+      where: { kind: 'HUMAN', viewedAt: { gte: since } },
+      _count: { _all: true },
+    });
+    return rows.map((r) => ({ curatedProfileId: r.curatedProfileId, views: r._count._all }));
   }
 }

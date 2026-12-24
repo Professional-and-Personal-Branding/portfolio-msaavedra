@@ -225,6 +225,7 @@ const SOCIAL_LINKS = [
 ];
 
 const stubs = () => ({
+  applyOrder: jest.fn(),
   findAll: jest.fn(),
   findById: jest.fn(),
   create: jest.fn(),
@@ -294,6 +295,8 @@ function build(deps: Deps = {}) {
     createSkill: jest.fn(),
     updateSkill: jest.fn(),
     deleteSkill: jest.fn(),
+    applyCategoryOrder: jest.fn(),
+    applySkillOrder: jest.fn(),
     findAll: jest.fn().mockResolvedValue(deps.categories ?? CATEGORIES),
   };
   const themeRepo: ThemeRepository = {
@@ -316,6 +319,7 @@ function build(deps: Deps = {}) {
     countByShareLink: jest.fn(),
     countBySource: jest.fn(),
     countOpensByShareLink: jest.fn(),
+    countHumanViewsByProfileSince: jest.fn(),
   };
   const findByCode = deps.findByCode ?? jest.fn().mockResolvedValue(null);
   const shareLinks: ShareLinkRepository = {
@@ -325,6 +329,7 @@ function build(deps: Deps = {}) {
     create: jest.fn(),
     save: jest.fn(),
     findActiveLinkedIn: jest.fn(),
+    countActiveByProfile: jest.fn(),
   };
   const isAdminSession = deps.isAdminSession ?? jest.fn().mockResolvedValue(false);
   const sessions = { isAdminSession };

@@ -7,10 +7,12 @@ import type {
 } from '@/features/backoffice/shared/admin-types';
 import type { components } from '@/shared/types/api';
 
-export const ADMIN: components['schemas']['AdminResponse'] = {
+/** Sesión vigente de las pruebas: vence lejos, para que el aviso de sesión por vencer no aparezca. */
+export const ADMIN: components['schemas']['CurrentAdminResponse'] = {
   id: 'admin-1',
   email: 'admin@example.com',
   name: 'Ada Administradora',
+  expiresAt: '2099-01-01T00:00:00.000Z',
 };
 
 export function makeAdminExperience(overrides: Partial<AdminExperience> = {}): AdminExperience {
@@ -502,6 +504,61 @@ export function makeCvConsistency(
       info: issues.filter((i) => i.severity === 'info').length,
     },
     issues,
+    ...overrides,
+  };
+}
+
+// add-curated-profile-health: salud «Antes de publicar» de un perfil curado.
+type HealthFixture = components['schemas']['CuratedProfileHealthResponse'];
+type HealthSummaryFixture = components['schemas']['CuratedProfileHealthSummaryResponse'];
+type HealthCheckFixture = components['schemas']['CuratedProfileHealthCheckResponse'];
+
+export function makeHealthCheck(overrides: Partial<HealthCheckFixture> = {}): HealthCheckFixture {
+  return {
+    code: 'curated.unmatched-filter-tag',
+    severity: 'warning',
+    entityType: 'curatedProfile',
+    entityId: 'cp-1',
+    entityLabel: 'acme-backend',
+    field: 'filterTags',
+    message: 'El tag «cobol» no coincide con ninguna experiencia ni skill.',
+    params: { tag: 'cobol' },
+    ...overrides,
+  };
+}
+
+/** Un perfil listo: sin hallazgos. */
+export function makeHealth(overrides: Partial<HealthFixture> = {}): HealthFixture {
+  const checks = overrides.checks ?? [];
+  const count = (severity: HealthCheckFixture['severity']) =>
+    checks.filter((check) => check.severity === severity).length;
+  const missing = (locale: string) =>
+    checks.filter(
+      (check) => check.code === 'i18n.missing-translation' && check.params.locale === locale,
+    ).length;
+  const level = count('error') > 0 ? 'error' : count('warning') > 0 ? 'warning' : 'ok';
+  return {
+    id: 'cp-1',
+    slug: 'acme-backend',
+    level,
+    asOf: '2026-12',
+    summary: { error: count('error'), warning: count('warning'), info: count('info') },
+    checks,
+    humanViews30d: 4,
+    activeShareLinks: 1,
+    translations: { es: missing('es'), en: missing('en') },
+    ...overrides,
+  };
+}
+
+export function makeHealthSummary(
+  overrides: Partial<HealthSummaryFixture> = {},
+): HealthSummaryFixture {
+  return {
+    id: 'cp-1',
+    slug: 'acme-backend',
+    level: 'ok',
+    summary: { error: 0, warning: 0, info: 0 },
     ...overrides,
   };
 }
