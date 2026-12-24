@@ -50,6 +50,12 @@ async function openPage(
   return { statuses };
 }
 
+/** Elige un estado en el `Select` compartido de la barra. */
+async function chooseState(user: ReturnType<typeof userEvent.setup>, label: string) {
+  await user.click(await screen.findByRole('combobox', { name: 'Estado' }));
+  await user.click(await screen.findByRole('option', { name: label }));
+}
+
 async function openNewDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: /Nueva postulación/ }));
   return screen.findByRole('dialog', { name: 'Nueva postulación' });
@@ -69,13 +75,13 @@ describe('ApplicationsPage — lista y filtro (D11)', () => {
     const { statuses } = await openPage();
     await screen.findByText('Globex');
     expect(statuses[0]).toBe(ACTIVE);
-    expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveValue('activas');
+    expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveTextContent('Activas');
   });
 
   it('elegir un estado lo pone en la URL y pide solo ese estado; recargar lo conserva', async () => {
     const user = userEvent.setup();
     const { statuses } = await openPage();
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'interviewing');
+    await chooseState(user, 'En entrevistas');
 
     await waitFor(() => expect(statuses).toContain('INTERVIEWING'));
     expect(screen.getByTestId('location')).toHaveTextContent(
@@ -90,7 +96,7 @@ describe('ApplicationsPage — lista y filtro (D11)', () => {
     );
     await screen.findByText('Globex');
     expect(statuses[0]).toBe('INTERVIEWING');
-    expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveValue('interviewing');
+    expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveTextContent('En entrevistas');
   });
 
   it('Todas no manda el parámetro status; un valor desconocido vuelve a Activas', async () => {
@@ -171,7 +177,7 @@ describe('ApplicationsPage — lista y filtro (D11)', () => {
     const before = snapshot();
     const user = userEvent.setup();
     await openPage();
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'todas');
+    await chooseState(user, 'Todas');
     await openNewDialog(user);
     expect(snapshot()).toBe(before);
   });
@@ -477,5 +483,115 @@ describe('ApplicationsPage — insignias de estado', () => {
       const badge = within(table).getByText(label, { selector: '[data-slot="badge"]' });
       expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     }
+  });
+});
+
+// add-admin-list-toolbar (D7): búsqueda sobre el filtro del servidor.
+describe('ApplicationsPage — búsqueda y estado', () => {
+  const DOS = [
+    makeApplication({ id: 'a1', company: 'Atlas Demo', role: 'Líder técnico' }),
+    makeApplication({ id: 'a2', company: 'Nimbus Ejemplo', role: 'Backend' }),
+  ];
+  const toolbarStatus = () => within(screen.getByRole('search')).getByRole('status');
+
+  it('Buscar por empresa o puesto: solo Atlas Demo, sin petición nueva y con el conteo', async () => {
+    const user = userEvent.setup();
+    const { statuses } = await openPage(DOS, '/admin/postulaciones?estado=todas');
+    await screen.findByText('Atlas Demo');
+    expect(toolbarStatus()).toHaveTextContent('2 postulaciones');
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar postulaciones' }), 'atlas');
+
+    expect(screen.queryByText('Nimbus Ejemplo')).toBeNull();
+    expect(screen.getByText('Atlas Demo')).toBeInTheDocument();
+    expect(toolbarStatus()).toHaveTextContent('Mostrando 1 de 2 postulaciones');
+    expect(statuses).toHaveLength(1);
+    expect(screen.getByTestId('location')).toHaveTextContent('?estado=todas&q=atlas');
+  });
+
+  it('busca también por puesto, sin tildes', async () => {
+    const user = userEvent.setup();
+    await openPage(DOS, '/admin/postulaciones?estado=todas');
+    await screen.findByText('Atlas Demo');
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar postulaciones' }), 'LIDER');
+    expect(screen.getByText('Atlas Demo')).toBeInTheDocument();
+    expect(screen.queryByText('Nimbus Ejemplo')).toBeNull();
+  });
+
+  it('Búsqueda y estado juntos: ?q=atlas más En entrevistas pide ese estado y conserva q', async () => {
+    const user = userEvent.setup();
+    const { statuses } = await openPage(DOS, '/admin/postulaciones?q=atlas');
+    await screen.findByText('Atlas Demo');
+    await chooseState(user, 'En entrevistas');
+
+    await waitFor(() => expect(statuses).toContain('INTERVIEWING'));
+    const params = new URLSearchParams(
+      screen.getByTestId('location').textContent?.split('?')[1] ?? '',
+    );
+    expect(params.get('q')).toBe('atlas');
+    expect(params.get('estado')).toBe('interviewing');
+    expect(screen.getByRole('searchbox', { name: 'Buscar postulaciones' })).toHaveValue('atlas');
+  });
+
+  it('Otros parámetros intactos: escribir conserva ?estado=interviewing', async () => {
+    const user = userEvent.setup();
+    await openPage(DOS, '/admin/postulaciones?estado=interviewing');
+    await screen.findByText('Atlas Demo');
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar postulaciones' }), 'atlas');
+    const params = new URLSearchParams(
+      screen.getByTestId('location').textContent?.split('?')[1] ?? '',
+    );
+    expect(params.get('estado')).toBe('interviewing');
+    expect(params.get('q')).toBe('atlas');
+  });
+
+  it('Elegir Activas deja la URL sin ?estado=', async () => {
+    const user = userEvent.setup();
+    await openPage(DOS, '/admin/postulaciones?estado=todas');
+    await screen.findByText('Atlas Demo');
+    await chooseState(user, 'Activas');
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin\/postulaciones$/);
+  });
+
+  it('Filtro en el Select compartido: un combobox «Estado» dentro de la barra y ningún <select> nativo', async () => {
+    await openPage(DOS);
+    await screen.findByText('Atlas Demo');
+    const barra = screen.getByRole('search', { name: 'Buscar postulaciones' });
+    expect(within(barra).getByRole('combobox', { name: 'Estado' })).toBeInTheDocument();
+    expect(document.querySelector('select')).toBeNull();
+  });
+
+  it('Ningún resultado con Limpiar filtros: quita q y estado', async () => {
+    const user = userEvent.setup();
+    await openPage(DOS, '/admin/postulaciones?estado=todas&q=zzzz');
+    expect(await screen.findByText('Ningún resultado')).toBeInTheDocument();
+    expect(toolbarStatus()).toHaveTextContent('Mostrando 0 de 2 postulaciones');
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin\/postulaciones$/);
+    expect(await screen.findByText('Atlas Demo')).toBeInTheDocument();
+  });
+
+  it('la barra sigue a la vista aunque el estado no tenga postulaciones', async () => {
+    await openPage([]);
+    expect(await screen.findByText('No hay postulaciones con este estado')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Estado' })).toBeInTheDocument();
+  });
+
+  it('El CSV sigue saliendo por estado: sin status ni q', async () => {
+    let url: string | undefined;
+    const user = userEvent.setup();
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fake'), revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    await openPage(DOS, '/admin/postulaciones?estado=todas&q=atlas', [
+      http.get(`${API}/admin/applications/export`, ({ request }) => {
+        url = request.url;
+        return new HttpResponse('csv', {
+          headers: { 'Content-Disposition': 'attachment; filename="postulaciones.csv"' },
+        });
+      }),
+    ]);
+    await screen.findByText('Atlas Demo');
+    await user.click(screen.getByRole('button', { name: /Exportar CSV/ }));
+    await waitFor(() => expect(url).toBeDefined());
+    expect(url).toMatch(/\/api\/admin\/applications\/export$/);
   });
 });

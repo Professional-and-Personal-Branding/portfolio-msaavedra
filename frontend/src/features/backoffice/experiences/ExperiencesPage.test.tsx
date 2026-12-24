@@ -428,10 +428,9 @@ describe('ExperiencesPage — búsqueda y filtro', () => {
     expect(await screen.findByRole('dialog', { name: 'Editar Cobalto Ejemplo' })).toBeVisible();
     await waitFor(() =>
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/admin/experiencias?estado=ocultas',
+        /^\/admin\/experiencias\?estado=ocultas$/,
       ),
     );
-    expect(screen.getByTestId('location')).not.toHaveTextContent('editar');
   });
 
   it('Valor desconocido: ?estado=borradas lista todas y no reescribe la URL', async () => {

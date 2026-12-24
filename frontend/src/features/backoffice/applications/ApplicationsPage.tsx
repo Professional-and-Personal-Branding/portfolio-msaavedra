@@ -1,10 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
-import { Label } from '@/shared/components/ui/label';
 import {
   Table,
   TableBody,
@@ -18,16 +16,24 @@ import { formatCount } from '@/shared/i18n/plural';
 import { isHttpError } from '@/shared/lib/api-client';
 import type { Application, CreateApplicationBody } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { FilterSelect } from '../shared/FilterSelect';
+import { ListToolbar } from '../shared/ListToolbar';
+import { NoResults } from '../shared/NoResults';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { notifyError, notifySuccess } from '../shared/use-admin-api';
+import { useClearParams } from '../shared/use-clear-params';
+import { useSearchParamText } from '../shared/use-search-param-text';
+import { useViewParam } from '../shared/use-view-param';
 import { APPLICATION_MESSAGES } from './application-form';
 import {
+  DEFAULT_FILTER,
   FILTER_OPTIONS,
+  FILTER_VALUES,
   filterStatuses,
   formatDay,
   formatInstant,
-  parseFilter,
+  matchesApplication,
   STATUS_LABELS,
   STATUS_BADGE,
   type StatusFilter,
@@ -47,8 +53,16 @@ const EXPORT_ERROR = 'No se pudo exportar. Intentá de nuevo.';
 
 /** CRM personal de postulaciones (change `add-application-tracking`). Solo panel: nada se publica. */
 export function ApplicationsPage() {
-  const [params, setParams] = useSearchParams();
-  const filter = parseFilter(params.get('estado'));
+  // Estado de la lista en la URL (D7 de `add-admin-list-toolbar`): `?estado=` se pide a la API y
+  // `?q=` filtra en el cliente lo que ella devolvió. Ninguno pisa al otro ni a `?editar=`.
+  const [filter, changeFilter] = useViewParam<StatusFilter>(
+    'estado',
+    FILTER_VALUES,
+    DEFAULT_FILTER,
+    { omitFallback: true },
+  );
+  const [query, setQuery] = useSearchParamText('q');
+  const clearFilters = useClearParams(['q', 'estado']);
   const statuses = filterStatuses(filter);
   const applications = useApplications(statuses);
   const save = useSaveApplication();
@@ -58,7 +72,12 @@ export function ApplicationsPage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
-  const changeFilter = (next: StatusFilter) => setParams({ estado: next }, { replace: true });
+  const deferredQuery = useDeferredValue(query);
+  const all = applications.data;
+  const visible = useMemo(
+    () => (all ? all.filter((application) => matchesApplication(application, deferredQuery)) : []),
+    [all, deferredQuery],
+  );
 
   const openDialog = (next: Editing) => {
     setApiError(null);
@@ -119,21 +138,28 @@ export function ApplicationsPage() {
         }
       />
 
-      <div className="mb-4 flex items-center gap-2">
-        <Label htmlFor="application-filter">Estado</Label>
-        <select
-          id="application-filter"
-          value={filter}
-          onChange={(event) => changeFilter(event.target.value as StatusFilter)}
-          className="h-9 rounded-theme-sm border border-border bg-bg px-3 text-sm"
-        >
-          {FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {all && (
+        <div className="mb-4">
+          <ListToolbar
+            searchLabel="Buscar postulaciones"
+            placeholder="Empresa o puesto…"
+            query={query}
+            onQueryChange={setQuery}
+            count={{
+              shown: visible.length,
+              total: all.length,
+              noun: { one: 'postulación', other: 'postulaciones' },
+            }}
+          >
+            <FilterSelect
+              label="Estado"
+              value={filter}
+              options={FILTER_OPTIONS}
+              onChange={changeFilter}
+            />
+          </ListToolbar>
+        </div>
+      )}
 
       {applications.isPending && <LoadingRows />}
       {applications.isError && (
@@ -167,7 +193,11 @@ export function ApplicationsPage() {
           />
         ))}
 
-      {applications.data && applications.data.length > 0 && (
+      {all && all.length > 0 && visible.length === 0 && (
+        <NoResults query={query} onClear={clearFilters} />
+      )}
+
+      {visible.length > 0 && (
         <div className="surface p-2">
           <Table>
             <TableHeader>
@@ -184,7 +214,7 @@ export function ApplicationsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {applications.data.map((application) => (
+              {visible.map((application) => (
                 <TableRow key={application.id}>
                   <TableCell className="max-w-64">
                     <p className="truncate font-semibold">
