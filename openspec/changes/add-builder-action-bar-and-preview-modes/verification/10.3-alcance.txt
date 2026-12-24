@@ -1,0 +1,7 @@
+10.3 · alcance (2026-12-24)
+git diff --stat feat/add-admin-list-toolbar -- backend frontend/src/test/setup.ts frontend/src/app/providers.tsx frontend/src/themes/theme.css frontend/src/themes/presets frontend/Caddyfile frontend/package.json frontend/package-lock.json frontend/src/shared/types/api.d.ts: vacío (la rama del change 3 es la base; el diff contra main incluye los changes 1 a 3, que se apilan debajo).
+backend/openapi.json y api.d.ts: sin diferencias tras npm run openapi:export.
+Base portfolio del owner (contenedor portfolio-postgres, 5434): sin conexiones ni escrituras de esta sesión.
+Base portfolio_builder_modes_check: borrada (DROP DATABASE); la lista de bases quedó solo con 'portfolio'.
+API de 3301 detenida (proceso que arrancó esta sesión), contenedor builder-modes-web e imagen builder-modes-web:check eliminados; puertos 3301 y 5174 libres. No se usaron 3300 ni 5173.
+Credenciales de prueba: archivo temporal del scratchpad eliminado; no están en ningún commit ni en la salida.

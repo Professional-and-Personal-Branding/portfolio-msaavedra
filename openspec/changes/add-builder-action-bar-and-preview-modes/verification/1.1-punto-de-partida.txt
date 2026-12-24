@@ -1,0 +1,5 @@
+1.1 · punto de partida (antes de tocar código), rama del change 3 (feat/add-admin-list-toolbar)
+npm run build (frontend): ok
+Arranque público (index-B0QNht1W.js): gzip -9 = 149755 bytes; npm run perf:budget: 149,9 KB, total 151,2 KB, tope 155 KB, un solo JS de módulo, 0 modulepreload.
+npm test (frontend): 106 archivos, 1509 tests, todos pasan.
+Cadenas nuevas del change (p. ej. «Vista previa en móvil», «Fin de la página 1»): 0 apariciones en el arranque público (esperado: viven solo en el chunk del panel).

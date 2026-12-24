@@ -1,0 +1,39 @@
+8.4 · aviso del modo Impresión frente a npm run print:check (2026-12-24)
+App: imagen de producción (Caddy, CSP activa) en localhost:5174, API en 3301, base descartable portfolio_builder_modes_check (sembrada con seed:example).
+
+== npm run print:check -- http://localhost:5174 (PRINT_CHECK_DISPOSABLE_DB=1) ==
+print:check contra http://localhost:5174
+perfil              tema          idioma  A4  Letter  contraste  estado
+------------------  ------------  ------  --  ------  ---------  ------
+ejemplo-backend     perfil        es      1   1       9.7:1      OK    
+ejemplo-backend     perfil        en      1   1       9.7:1      OK    
+ejemplo-backend     dark+sidebar  es      1   1       9.7:1      OK    
+ejemplo-backend     dark+sidebar  en      1   1       9.7:1      OK    
+ejemplo-overrides   perfil        es      1   1       9.7:1      OK    
+ejemplo-overrides   perfil        en      1   1       9.7:1      OK    
+ejemplo-overrides   dark+sidebar  es      1   1       9.7:1      OK    
+ejemplo-overrides   dark+sidebar  en      1   1       9.7:1      OK    
+ejemplo-secciones   perfil        es      1   1       9.7:1      OK    
+ejemplo-secciones   perfil        en      1   1       9.7:1      OK    
+ejemplo-secciones   dark+sidebar  es      1   1       9.7:1      OK    
+ejemplo-secciones   dark+sidebar  en      1   1       9.7:1      OK    
+ejemplo-renombrado  perfil        es      1   1       9.7:1      OK    
+ejemplo-renombrado  perfil        en      1   1       9.7:1      OK    
+ejemplo-renombrado  dark+sidebar  es      1   1       9.7:1      OK    
+ejemplo-renombrado  dark+sidebar  en      1   1       9.7:1      OK    
+all                 perfil        es      1   1       9.7:1      OK    
+all                 perfil        en      1   1       9.7:1      OK    
+all                 dark+sidebar  es      1   1       9.7:1      OK    
+all                 dark+sidebar  en      1   1       9.7:1      OK    
+
+20 casos (5 perfiles), 0 con problemas. Contraste mínimo: 9.74:1
+
+== Aviso del modo Impresión (?vista=impresion), por perfil y papel ==
+ejemplo-backend  A4: Entra en una hoja según un cálculo aproximado.  Carta: Entra en una hoja según un cálculo aproximado.
+ejemplo-overrides  A4: Entra en una hoja según un cálculo aproximado.  Carta: Entra en una hoja según un cálculo aproximado.
+ejemplo-secciones  A4: Entra en una hoja según un cálculo aproximado.  Carta: Entra en una hoja según un cálculo aproximado.
+ejemplo-renombrado  A4: Entra en una hoja según un cálculo aproximado.  Carta: Entra en una hoja según un cálculo aproximado.
+all  A4: Entra en una hoja según un cálculo aproximado.  Carta: Entra en una hoja según un cálculo aproximado.
+
+Resultado: los 5 perfiles dan 1 página en A4 y en Carta en print:check y el aviso dice que entran en una hoja en los cinco: coinciden.
+No se ejercitó el aviso de más de una hoja con un perfil real (ninguno de los de ejemplo desborda); lo cubren los tests de PrintPreview con perfiles sintéticos.
