@@ -1,0 +1,135 @@
+
+> portfolio-frontend@0.1.0 a11y:check
+> node scripts/check-a11y.mjs http://localhost:5174
+
+Perfiles con acento bajo 4,5:1: ejemplo-backend #1A365D (1.38:1), ejemplo-secciones #8a5a00 (2.6:1)
+home.mobile: sin violaciones · teclado: ok (29 controles)
+profile.mobile: sin violaciones · teclado: ok (29 controles)
+profile-en-dark-sidebar.mobile: sin violaciones · teclado: ok (29 controles)
+not-found.mobile: sin violaciones
+admin-login.mobile: sin violaciones
+admin-login-error.mobile: sin violaciones
+preset-modern-dark-classic.mobile: sin violaciones
+preset-modern-dark-sidebar.mobile: sin violaciones
+preset-modern-light-classic.mobile: sin violaciones
+preset-modern-light-sidebar.mobile: sin violaciones
+preset-minimal-classic.mobile: sin violaciones
+preset-minimal-sidebar.mobile: sin violaciones
+preset-elegant-classic.mobile: sin violaciones
+preset-elegant-sidebar.mobile: sin violaciones
+preset-corporate-classic.mobile: sin violaciones
+preset-corporate-sidebar.mobile: sin violaciones
+accent-ejemplo-backend.mobile: sin violaciones
+accent-ejemplo-secciones.mobile: sin violaciones
+home.desktop: sin violaciones · teclado: ok (29 controles)
+profile.desktop: sin violaciones · teclado: ok (29 controles)
+profile-en-dark-sidebar.desktop: sin violaciones · teclado: ok (29 controles)
+not-found.desktop: sin violaciones
+admin-login.desktop: sin violaciones
+admin-login-error.desktop: sin violaciones
+preset-modern-dark-classic.desktop: sin violaciones
+preset-modern-dark-sidebar.desktop: sin violaciones
+preset-modern-light-classic.desktop: sin violaciones
+preset-modern-light-sidebar.desktop: sin violaciones
+preset-minimal-classic.desktop: sin violaciones
+preset-minimal-sidebar.desktop: sin violaciones
+preset-elegant-classic.desktop: sin violaciones
+preset-elegant-sidebar.desktop: sin violaciones
+preset-corporate-classic.desktop: sin violaciones
+preset-corporate-sidebar.desktop: sin violaciones
+accent-ejemplo-backend.desktop: sin violaciones
+accent-ejemplo-secciones.desktop: sin violaciones
+admin.mobile: sin violaciones · teclado: ok (29 controles)
+admin-dashboard-tablas.mobile: sin violaciones
+admin-portada.mobile: sin violaciones
+admin-experiencias.mobile: sin violaciones
+admin-experiencias-error.mobile: sin violaciones
+admin-tags-combobox.mobile: sin violaciones
+admin-confirm-destructive.mobile: sin violaciones
+admin-skills.mobile: sin violaciones
+admin-skills-error.mobile: sin violaciones
+admin-skills-sin-resultados.mobile: sin violaciones
+admin-404.mobile: sin violaciones
+admin-formacion.mobile: sin violaciones
+admin-mover-item.mobile: sin violaciones
+admin-proyectos.mobile: sin violaciones
+admin-borrar-con-impacto.mobile: sin violaciones
+admin-cuenta.mobile: sin violaciones
+admin-sesion-por-vencer.mobile: sin violaciones
+admin-perfiles.mobile: sin violaciones
+admin-menu-mas.mobile: region(moderate)x1
+admin-perfiles-agrupados.mobile: sin violaciones
+admin-icon-tooltip.mobile: region(moderate)x1
+admin-postulaciones.mobile: sin violaciones
+admin-postulaciones-error.mobile: sin violaciones
+admin-postulaciones-seguimiento.mobile: region(moderate)x1
+admin-registrar-postulacion.mobile: sin violaciones
+admin-desde-vacante.mobile: sin violaciones
+admin-desde-vacante-analisis.mobile: sin violaciones
+admin-desde-vacante-error.mobile: sin violaciones
+admin-revision.mobile: sin violaciones
+admin-integraciones.mobile: sin violaciones
+admin-integraciones-error.mobile: sin violaciones
+admin-builder.mobile: sin violaciones · teclado: ok (29 controles)
+admin-builder-diseno.mobile: sin violaciones · teclado: ok (30 controles)
+admin-builder-movil.mobile: sin violaciones
+admin-builder-impresion.mobile: sin violaciones
+admin.desktop: sin violaciones · teclado: ok (29 controles)
+admin-dashboard-tablas.desktop: sin violaciones
+admin-portada.desktop: sin violaciones
+admin-experiencias.desktop: sin violaciones
+admin-experiencias-error.desktop: sin violaciones
+admin-tags-combobox.desktop: sin violaciones
+admin-confirm-destructive.desktop: sin violaciones
+admin-skills.desktop: sin violaciones
+admin-skills-error.desktop: sin violaciones
+admin-skills-sin-resultados.desktop: sin violaciones
+admin-404.desktop: sin violaciones
+admin-formacion.desktop: sin violaciones
+admin-mover-item.desktop: sin violaciones
+admin-proyectos.desktop: sin violaciones
+admin-borrar-con-impacto.desktop: sin violaciones
+admin-cuenta.desktop: sin violaciones
+admin-sesion-por-vencer.desktop: sin violaciones
+admin-perfiles.desktop: sin violaciones
+admin-menu-mas.desktop: region(moderate)x1
+admin-perfiles-agrupados.desktop: sin violaciones
+admin-icon-tooltip.desktop: region(moderate)x1
+admin-postulaciones.desktop: sin violaciones
+admin-postulaciones-error.desktop: sin violaciones
+admin-postulaciones-seguimiento.desktop: region(moderate)x1
+admin-registrar-postulacion.desktop: sin violaciones
+admin-desde-vacante.desktop: sin violaciones
+admin-desde-vacante-analisis.desktop: sin violaciones
+admin-desde-vacante-error.desktop: sin violaciones
+admin-revision.desktop: sin violaciones
+admin-integraciones.desktop: sin violaciones
+admin-integraciones-error.desktop: sin violaciones
+admin-builder.desktop: sin violaciones · teclado: ok (30 controles)
+admin-builder-diseno.desktop: sin violaciones · teclado: ok (30 controles)
+admin-builder-movil.desktop: sin violaciones
+admin-builder-impresion.desktop: sin violaciones
+
+# a11y:check · axe-core 4.13.0
+
+Base: http://localhost:5174 · 2026-12-24T07:06:46.027Z · 106 cargas (con panel)
+
+| Regla | Impacto | Nodos | Páginas | Ejemplo |
+|---|---|---|---|---|
+| region | moderate | 6 | 6: admin-menu-mas.mobile, admin-icon-tooltip.mobile, admin-postulaciones-seguimiento.mobile, admin-menu-mas.desktop, … | `div[data-radix-popper-content-wrapper=""]` |
+
+Violaciones serious/critical: 0 nodos en 0 regla(s).
+Recorrido de teclado: sin problemas.
+Entradas con error a la vista: sin problemas.
+
+
+## Prueba de que la entrada falla (copia local, no commiteada)
+Con el preventDefault de DialogContent (D9) quitado y un script temporal que audita solo admin-tags-combobox:
+  admin-tags-combobox.mobile: el primer Escape cerró el diálogo
+admin-tags-combobox.mobile: sin violaciones
+  admin-tags-combobox.desktop: el primer Escape cerró el diálogo
+admin-tags-combobox.desktop: sin violaciones
+Entradas con error a la vista: 2 problema(s).
+- admin-tags-combobox.mobile: el primer Escape cerró el diálogo
+- admin-tags-combobox.desktop: el primer Escape cerró el diálogo
+EXIT 1 (la entrada cuenta como problema). Restaurado el dialog.tsx del commit; el script temporal se borró.

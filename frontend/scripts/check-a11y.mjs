@@ -15,6 +15,9 @@
  * `admin-login-error` (el POST del login se responde 401 desde el navegador, sin tocar la API) y,
  * con panel, `admin-experiencias-error` («Guardar» vacío: validación del cliente, sin POST) y
  * `admin-postulaciones-error` (lo mismo con «Nueva postulación», change `add-application-tracking`).
+ * `admin-tags-combobox` (change `add-tag-autocomplete`, D10) abre «Nueva experiencia», da foco a Tags y abre la
+ * lista con flecha abajo; audita con la lista abierta y comprueba con el teclado `aria-activedescendant` y que
+ * un primer Escape cierre solo la lista y un segundo cierre el diálogo, con cero escrituras a `/api/admin/`.
  * `admin-integraciones-error` (change `add-integrations-foundation`) pulsa «Guardar» con la credencial
  * vacía; solo hay formulario si la API tiene un proveedor cuya credencial no viene de una variable de
  * entorno: sin él (p. ej. producción, sin proveedores) la entrada audita la pantalla tal cual está.
@@ -578,6 +581,75 @@ const ERROR_ENTRIES = {
     },
   },
   'admin-integraciones-error': credentialErrorEntry(),
+  // Combobox de tags (change `add-tag-autocomplete`, D10): abre «Nueva experiencia», da foco a Tags y
+  // abre la lista con flecha abajo (se reintenta hasta 5 s: el vocabulario llega de cinco consultas).
+  // `prepare` deja la lista abierta para axe y comprueba `aria-activedescendant` tras una segunda flecha;
+  // `finish` corre después de axe: Escape cierra solo la lista y un segundo Escape cierra el diálogo
+  // sin aviso. Nunca se escribe en los campos de otro formulario ni se guarda: cero escrituras.
+  'admin-tags-combobox': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      if (!(await clickButton(page, 'Nueva experiencia')))
+        return ['no hay botón «Nueva experiencia»'];
+      if (!(await waitFor(page, () => document.querySelector('[role="dialog"]'))))
+        return ['no se abrió el diálogo'];
+      const focused = await page.evaluate(() => {
+        const label = [...document.querySelectorAll('[role="dialog"] label')].find(
+          (l) => l.textContent?.trim() === 'Tags',
+        );
+        const field = label ? document.getElementById(label.htmlFor) : null;
+        field?.focus();
+        return field?.getAttribute('role') === 'combobox';
+      });
+      if (!focused) return ['no se pudo dar foco al combobox «Tags»'];
+      const expanded = () =>
+        page.evaluate(
+          () =>
+            Boolean(document.querySelector('[role="listbox"]')) &&
+            document.activeElement?.getAttribute('aria-expanded') === 'true',
+        );
+      let open = false;
+      for (let i = 0; i < 20 && !open; i++) {
+        await page.keyboard.press('ArrowDown');
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        open = await expanded();
+      }
+      if (!open) return ['el listbox de Tags no apareció en 5 s'];
+      await page.keyboard.press('ArrowDown');
+      const problems = [];
+      const active = await page.evaluate(() => {
+        const id = document.activeElement?.getAttribute('aria-activedescendant');
+        return Boolean(id && document.getElementById(id)?.getAttribute('role') === 'option');
+      });
+      if (!active) problems.push('aria-activedescendant no apunta a una opción existente');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return problems;
+    },
+    async finish(page) {
+      const problems = [];
+      await page.keyboard.press('Escape');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const afterFirst = await page.evaluate(() => ({
+        collapsed:
+          document.querySelector('[role="combobox"][aria-expanded="true"]') === null &&
+          document.querySelector('[role="listbox"]') === null,
+        dialog: Boolean(document.querySelector('[role="dialog"]')),
+      }));
+      if (!afterFirst.collapsed) problems.push('el primer Escape no cerró la lista');
+      if (!afterFirst.dialog) problems.push('el primer Escape cerró el diálogo');
+      await page.keyboard.press('Escape');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const afterSecond = await page.evaluate(() => ({
+        dialog: Boolean(document.querySelector('[role="dialog"]')),
+        alert: Boolean(document.querySelector('[role="alertdialog"]')),
+      }));
+      if (afterSecond.dialog) problems.push('el segundo Escape no cerró el diálogo');
+      if (afterSecond.alert) problems.push('apareció el aviso de cambios sin guardar');
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
   // Confirmación destructiva abierta (change `add-admin-ui-kit`, D9; con el menú «Más» desde
   // `add-safe-delete-with-impact`, D10): abre «Más acciones de …» de la primera experiencia, elige
   // **Borrar**, espera el diálogo «Borrar experiencia» y exige cero DELETE (nunca se confirma).
@@ -933,6 +1005,8 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
   const prepareProblems = (await errorEntry?.prepare(page)) ?? [];
   // Las entradas de dos pasadas (franja y diálogo) dejan la primera en `page.preAxe`.
   const violations = [...(page.preAxe ?? []), ...(await runAxe(page))];
+  // `finish` corre después de axe (por ejemplo, el recorrido de Escape del combobox de tags).
+  prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;
   if (keyboard) row.keyboard = await keyboardWalk(page, { expectSkipLink: skipLink });
@@ -1161,6 +1235,8 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-portada', '/admin/portada'],
     ['admin-experiencias', '/admin/experiencias'],
     ['admin-experiencias-error', '/admin/experiencias'],
+    // Combobox de tags con la lista abierta y su recorrido de Escape (change `add-tag-autocomplete`, D10).
+    ['admin-tags-combobox', '/admin/experiencias'],
     ['admin-confirm-destructive', '/admin/experiencias'],
     ['admin-skills', '/admin/skills'],
     ['admin-skills-error', '/admin/skills'],
