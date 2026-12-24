@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-curated-profile-health`)
+
+Salud del perfil curado «Antes de publicar»: dos rutas de lectura nuevas en el módulo `cv-consistency`, el semáforo en Perfiles, el bloque en Publicación y el contador en Revisión. Suma dos rutas y esquemas al contrato (`CuratedProfileHealth*`); **sin migraciones**, sin dependencias y sin tocar la ruta pública, el head, el sitemap ni el JSON Resume (el arranque público no cambia: 151,2 KB gzip).
+
+- **API.** `GET /api/admin/consistency/curated-profiles` (nivel y conteos de todos) y `GET /api/admin/consistency/curated-profiles/{id}` (chequeos, faltantes ES/EN, visitas humanas de 30 días y enlaces activos), con `?locale=`, JWT, `no-store` y sin escribir ni registrar visitas. La salud es la Revisión (`buildCvReport`) filtrada por lo que el perfil muestra, más `section.single-item` (aviso) y `section.empty` (sugerencia), que solo existen acá. Niveles: `error`, `warning`, `ok` (las sugerencias no lo cambian) y `archived` sin chequeos.
+- **Arquitectura.** Los casos de uso `GetCuratedProfileHealth` y `ListCuratedProfileHealth` viven en `cv-consistency` y leen por el puerto `CURATED_PROFILE_INSPECTOR` (adaptador en `curated-profile`, con una sola lectura de las fuentes del `CuratedProfileComposer`, ahora dividido en `loadSources` y `composeFrom`). `LoadCvContent` centraliza la lectura que comparten la Revisión y la salud. Tres reglas nuevas en `architecture.spec.ts` (D15). `HOME_SLUG` pasó al dominio para que `cv-consistency` no importe `application/` de otro módulo.
+- **Ventana de visitas.** `humanViews30d` cuenta 30 días calendario UTC con hoy incluido (la ventana del Dashboard), distinta de la del perfil frío de `curated.no-recent-views` (los últimos 30 días corridos), que no cambia.
+- **Panel.** `HealthBadge` en cada fila no archivada (una sola petición), `HealthPanel` en la pestaña Publicación (Errores, Avisos y Sugerencias, faltantes por idioma, nota de lo guardado, **Reintentar**) y contador de errores más avisos junto a **Revisión**, en la barra y en el menú móvil. `invalidate()` pasó a un solo helper que refresca la revisión y la salud tras cualquier escritura de contenido; `issueHref` lleva cada hallazgo de perfil curado a su pestaña (`?tab=`).
+- **Auditoría y manual.** `a11y:check` suma `admin-builder-salud` (con un tag sin coincidencias que el script agrega a `ejemplo-dirigido`, sin otras escrituras) y espera el semáforo en `admin-perfiles`; manual con TC-65, B8, B12 y B16 al día, la captura `tc65-antes-de-publicar` nueva y `tc12a-perfiles-lista` y `bo-revision` regeneradas.
+
 ## Update — Diciembre 2026 (`add-tag-autocomplete`)
 
 Autocompletado de tags en el panel, solo en el frontend (sin cambios de contrato, de base, de dependencias ni de tokens; el arranque público no cambia: 151,2 KB gzip).
