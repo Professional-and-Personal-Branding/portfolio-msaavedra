@@ -1,7 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, Clock } from '../../../../shared/domain/clock';
 import { ValidationError } from '../../../../shared/domain/errors';
+import { Locale } from '../../../../shared/domain/i18n';
 import { fail, ok, Result } from '../../../../shared/domain/result';
+import {
+  CURATED_PROFILE_RESUME_EXPORTER,
+  CuratedProfileResumeExporter,
+} from '../../../curated-profile/application/ports/curated-profile-resume-exporter';
 import {
   PROFILE_VIEW_REPOSITORY,
   ProfileViewRepository,
@@ -22,10 +27,13 @@ import {
 import {
   APPLICATION_REPOSITORY,
   ApplicationRepository,
+  SentSnapshotWrite,
 } from '../../domain/repositories/application.repository';
+import { resolveSentLocale, shouldTakeSentSnapshot } from '../../domain/services/sent-snapshot';
 import { validateApplicationFields } from '../../domain/services/validate-application-fields';
 import { ApplicationOutput, ApplicationSummaryOutput } from '../dto/application.output';
 import { buildApplicationOutputs } from '../services/build-application-outputs';
+import { captureSentSnapshot } from '../services/capture-sent-snapshot';
 import { applicationCsvFilename, toApplicationCsv } from '../services/to-application-csv';
 import { validateApplicationLinks } from '../services/validate-application-links';
 
@@ -47,6 +55,13 @@ export interface UpdateApplicationInput {
   nextActionAt?: string | null;
   curatedProfileId?: string | null;
   shareLinkId?: string | null;
+  /** Idioma de la versión enviada (D4); solo cuenta si el pedido hace entrar en `APPLIED`. */
+  sentLocale?: Locale;
+}
+
+/** Alta: los campos de la postulación y, opcional, el idioma de la versión enviada (D4). */
+export interface CreateApplicationInput extends NewApplicationInput {
+  sentLocale?: Locale;
 }
 
 /** Lista (más recientemente editadas primero) con las aperturas de los enlaces en dos consultas. */
@@ -88,12 +103,13 @@ export class CreateApplicationUseCase {
   constructor(
     @Inject(APPLICATION_REPOSITORY) private readonly applications: ApplicationRepository,
     @Inject(APPLICATION_REFERENCE_READER) private readonly references: ApplicationReferenceReader,
+    @Inject(CURATED_PROFILE_RESUME_EXPORTER) private readonly resumes: CuratedProfileResumeExporter,
     @Inject(PROFILE_VIEW_REPOSITORY) private readonly views: ProfileViewRepository,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async execute(
-    input: NewApplicationInput,
+    input: CreateApplicationInput,
   ): Promise<Result<ApplicationOutput, ValidationError | ShareLinkAlreadyTrackedError>> {
     const props = buildNewApplication(input, this.clock.now());
     if (!props.ok) return props;
@@ -107,7 +123,20 @@ export class CreateApplicationUseCase {
     if (shareLinkId !== null && (await this.applications.isShareLinkTracked(shareLinkId))) {
       return fail(new ShareLinkAlreadyTrackedError());
     }
-    const created = await this.applications.create(props.value);
+    // Versión enviada (D1): solo un alta en `APPLIED` con perfil; se arma antes de la única escritura.
+    const profileId = props.value.curatedProfileId;
+    const now = this.clock.now();
+    const snapshot =
+      profileId !== null &&
+      shouldTakeSentSnapshot(null, { status: props.value.status, curatedProfileId: profileId })
+        ? await captureSentSnapshot(this.resumes, {
+            applicationId: 'nueva',
+            profileId,
+            locale: resolveSentLocale(input.sentLocale, null),
+            now,
+          })
+        : undefined;
+    const created = await this.applications.create(props.value, undefined, snapshot);
     if (!created.ok) return created;
     const [output] = await buildApplicationOutputs(this.views, [created.value], this.clock.now());
     return ok(output);
@@ -123,6 +152,7 @@ export class UpdateApplicationUseCase {
   constructor(
     @Inject(APPLICATION_REPOSITORY) private readonly applications: ApplicationRepository,
     @Inject(APPLICATION_REFERENCE_READER) private readonly references: ApplicationReferenceReader,
+    @Inject(CURATED_PROFILE_RESUME_EXPORTER) private readonly resumes: CuratedProfileResumeExporter,
     @Inject(PROFILE_VIEW_REPOSITORY) private readonly views: ProfileViewRepository,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -189,7 +219,24 @@ export class UpdateApplicationUseCase {
       application = application.withLinks({ curatedProfileId, shareLinkId });
     }
 
-    const saved = await this.applications.update(application);
+    // Versión enviada (D1 a D4): al entrar en `APPLIED`, con el perfil que queda tras todo el pedido.
+    let snapshot: SentSnapshotWrite | undefined;
+    const profileId = application.curatedProfileId;
+    if (profileId !== null && shouldTakeSentSnapshot(existing.application, application)) {
+      const posting =
+        input.sentLocale === undefined && existing.jobPosting !== null
+          ? await this.references.findJobPosting(existing.jobPosting.id)
+          : null;
+      snapshot = await captureSentSnapshot(this.resumes, {
+        applicationId: application.id,
+        profileId,
+        locale: resolveSentLocale(input.sentLocale, posting?.language ?? null),
+        now,
+      });
+      if (snapshot !== undefined) application = application.withSentSnapshotTaken(now);
+    }
+
+    const saved = await this.applications.update(application, snapshot);
     if (!saved.ok) return saved;
     const [output] = await buildApplicationOutputs(this.views, [saved.value], now);
     return ok(output);

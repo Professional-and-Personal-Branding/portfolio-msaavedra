@@ -34,6 +34,9 @@ export class PrismaApplicationReferenceReader implements ApplicationReferenceRea
   }
 
   async findJobPosting(id: string): Promise<ReferencedJobPosting | null> {
-    return this.prisma.jobPosting.findUnique({ where: { id }, select: { id: true, title: true } });
+    return this.prisma.jobPosting.findUnique({
+      where: { id },
+      select: { id: true, title: true, language: true },
+    });
   }
 }

@@ -24,6 +24,8 @@ function app(status: ApplicationStatus, appliedAt: string | null = '2026-11-01')
     nextActionAt: null,
     curatedProfileId: null,
     shareLinkId: null,
+    sentSnapshotAt: null,
+    sentSnapshotPurgedAt: null,
     createdAt: T0,
     updatedAt: T0,
   });
@@ -225,5 +227,13 @@ describe('Application — próxima acción (D1, D2)', () => {
     expect(buildNewApplication({ ...BASE, status: 'ACCEPTED', nextActionAt: null }, NOW).ok).toBe(
       true,
     );
+  });
+
+  it('withSentSnapshotTaken: fija la fecha de captura y borra la purga (D3)', () => {
+    expect(app('APPLIED').sentSnapshotAt).toBeNull();
+    const taken = app('APPLIED').withSentSnapshotTaken(NOW);
+    expect(taken.sentSnapshotAt).toEqual(NOW);
+    expect(taken.sentSnapshotPurgedAt).toBeNull();
+    expect(taken.status).toBe('APPLIED');
   });
 });

@@ -24,6 +24,10 @@ export interface ApplicationProps extends ApplicationFields {
   readonly nextActionAt: string | null;
   readonly curatedProfileId: string | null;
   readonly shareLinkId: string | null;
+  /** Cuándo se capturó la versión enviada (change `add-sent-profile-snapshot`); el documento no vive acá. */
+  readonly sentSnapshotAt: Date | null;
+  /** Cuándo se purgó el documento de la versión enviada (retención de 180 días). */
+  readonly sentSnapshotPurgedAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -138,6 +142,12 @@ export class Application {
   get shareLinkId(): string | null {
     return this.props.shareLinkId;
   }
+  get sentSnapshotAt(): Date | null {
+    return this.props.sentSnapshotAt;
+  }
+  get sentSnapshotPurgedAt(): Date | null {
+    return this.props.sentSnapshotPurgedAt;
+  }
   get createdAt(): Date {
     return this.props.createdAt;
   }
@@ -215,5 +225,10 @@ export class Application {
   /** Reemplaza el vínculo (la coherencia con el perfil la verifica el caso de uso). */
   withLinks(links: { curatedProfileId: string | null; shareLinkId: string | null }): Application {
     return new Application({ ...this.props, ...links });
+  }
+
+  /** Marca la captura de la versión enviada: fecha de `now` y sin purga (D3). */
+  withSentSnapshotTaken(now: Date): Application {
+    return new Application({ ...this.props, sentSnapshotAt: now, sentSnapshotPurgedAt: null });
   }
 }

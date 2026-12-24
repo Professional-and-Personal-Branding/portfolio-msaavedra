@@ -45,6 +45,10 @@ import {
   UpdateApplicationUseCase,
 } from '../../application/use-cases/application.use-cases';
 import {
+  GetSentSnapshotUseCase,
+  SentSnapshotOutput,
+} from '../../application/use-cases/get-sent-snapshot.use-case';
+import {
   RegisterApplicationOutput,
   RegisterApplicationUseCase,
 } from '../../application/use-cases/register-application.use-case';
@@ -52,6 +56,7 @@ import {
   ApplicationResponse,
   ApplicationSummaryResponse,
   RegisterApplicationResponse,
+  SentSnapshotResponse,
 } from './docs/application.response';
 import {
   CreateApplicationDto,
@@ -81,6 +86,7 @@ export class AdminApplicationController {
     private readonly updateApplication: UpdateApplicationUseCase,
     private readonly deleteApplication: DeleteApplicationUseCase,
     private readonly registerApplication: RegisterApplicationUseCase,
+    private readonly getSentSnapshot: GetSentSnapshotUseCase,
   ) {}
 
   @Get()
@@ -178,6 +184,28 @@ export class AdminApplicationController {
     const result = await this.registerApplication.execute(dto);
     if (!result.ok) throw toHttpException(result.error);
     res.status(result.value.created ? 201 : 200);
+    return result.value;
+  }
+
+  // Más específica que `:id`: se declara antes.
+  @Get(':id/sent-snapshot')
+  @ApiOperation({
+    summary: 'Versión enviada de una postulación y qué cambió',
+    description:
+      'Lo que se guardó al pasar a Postulada (JSON Resume) y su comparación por sección con el perfil enviado de hoy, en el mismo idioma. No registra visitas. `Cache-Control: private, no-store`.',
+  })
+  @ApiOkResponse({ type: SentSnapshotResponse })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'La postulación no existe, no tiene versión enviada o se purgó',
+  })
+  async sentSnapshot(
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SentSnapshotOutput> {
+    const result = await this.getSentSnapshot.execute({ id });
+    if (!result.ok) throw toHttpException(result.error);
+    res.setHeader('Cache-Control', 'private, no-store');
     return result.value;
   }
 

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Application as ApplicationRow, Prisma } from '@prisma/client';
 import { fail, ok, Result } from '../../../../shared/domain/result';
 import { PrismaService } from '../../../../shared/infrastructure/persistence/prisma.service';
-import { ApplicationStatus } from '../../domain/application-status';
+import { ApplicationStatus, CLOSED_APPLICATION_STATUSES } from '../../domain/application-status';
 import { Application, NewApplicationProps } from '../../domain/entities/application.entity';
 import { ApplicationNotFoundError } from '../../domain/errors/application-not-found.error';
 import { RegistrationKeyTakenError } from '../../domain/errors/registration-key-taken.error';
@@ -12,6 +12,8 @@ import {
   ApplicationRegistration,
   ApplicationRepository,
   ApplicationWithRefs,
+  SentSnapshotWrite,
+  StoredSentSnapshot,
 } from '../../domain/repositories/application.repository';
 
 /** Una consulta trae el `slug` del perfil, lo que la lista muestra del enlace (D8) y la vacante (D3). */
@@ -21,7 +23,16 @@ const WITH_REFS = {
   shareLink: { select: { id: true, label: true, code: true, revokedAt: true } },
 } satisfies Prisma.ApplicationInclude;
 
-type ApplicationRowWithRefs = Prisma.ApplicationGetPayload<{ include: typeof WITH_REFS }>;
+/**
+ * Nunca se lee `sentSnapshot` fuera de `findSentSnapshot` (D7): la lista, el detalle y el CSV no
+ * cargan el documento (decenas de KB por fila).
+ */
+const OMIT_SENT_SNAPSHOT = { sentSnapshot: true } satisfies Prisma.ApplicationOmit;
+
+type ApplicationRowWithRefs = Prisma.ApplicationGetPayload<{
+  include: typeof WITH_REFS;
+  omit: typeof OMIT_SENT_SNAPSHOT;
+}>;
 
 /** `AAAA-MM-DD` ↔ columna `DATE`: se escribe y se lee como medianoche UTC. */
 function dayToDate(day: string | null): Date | null {
@@ -32,7 +43,7 @@ function dateToDay(date: Date | null): string | null {
   return date === null ? null : date.toISOString().slice(0, 10);
 }
 
-function toApplication(row: ApplicationRow): Application {
+function toApplication(row: Omit<ApplicationRow, 'sentSnapshot'>): Application {
   return new Application({
     id: row.id,
     company: row.company,
@@ -46,6 +57,8 @@ function toApplication(row: ApplicationRow): Application {
     nextActionAt: dateToDay(row.nextActionAt),
     curatedProfileId: row.curatedProfileId,
     shareLinkId: row.shareLinkId,
+    sentSnapshotAt: row.sentSnapshotAt,
+    sentSnapshotPurgedAt: row.sentSnapshotPurgedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -65,6 +78,23 @@ export function toApplicationWithRefs(row: ApplicationRowWithRefs): ApplicationW
           revoked: row.shareLink.revokedAt !== null,
         }
       : null,
+  };
+}
+
+/**
+ * El sobre y sus fechas, solo cuando el caso de uso captura (D1). `purgedAt` vuelve a nulo: una
+ * captura nueva reemplaza a una purgada (D3).
+ */
+function sentSnapshotData(write: SentSnapshotWrite | undefined): {
+  sentSnapshot?: Prisma.InputJsonValue;
+  sentSnapshotAt?: Date;
+  sentSnapshotPurgedAt?: null;
+} {
+  if (write === undefined) return {};
+  return {
+    sentSnapshot: write.payload as unknown as Prisma.InputJsonValue,
+    sentSnapshotAt: write.takenAt,
+    sentSnapshotPurgedAt: null,
   };
 }
 
@@ -92,13 +122,18 @@ export class PrismaApplicationRepository implements ApplicationRepository {
     const rows = await this.prisma.application.findMany({
       where: statuses.length > 0 ? { status: { in: [...statuses] } } : undefined,
       include: WITH_REFS,
+      omit: OMIT_SENT_SNAPSHOT,
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
     });
     return rows.map(toApplicationWithRefs);
   }
 
   async findById(id: string): Promise<ApplicationWithRefs | null> {
-    const row = await this.prisma.application.findUnique({ where: { id }, include: WITH_REFS });
+    const row = await this.prisma.application.findUnique({
+      where: { id },
+      include: WITH_REFS,
+      omit: OMIT_SENT_SNAPSHOT,
+    });
     return row ? toApplicationWithRefs(row) : null;
   }
 
@@ -106,6 +141,7 @@ export class PrismaApplicationRepository implements ApplicationRepository {
     const row = await this.prisma.application.findUnique({
       where: { registrationKey },
       include: WITH_REFS,
+      omit: OMIT_SENT_SNAPSHOT,
     });
     return row ? toApplicationWithRefs(row) : null;
   }
@@ -113,6 +149,7 @@ export class PrismaApplicationRepository implements ApplicationRepository {
   async create(
     props: NewApplicationProps,
     registration?: ApplicationRegistration,
+    sentSnapshot?: SentSnapshotWrite,
   ): Promise<
     Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError | RegistrationKeyTakenError>
   > {
@@ -130,6 +167,7 @@ export class PrismaApplicationRepository implements ApplicationRepository {
           nextActionAt: dayToDate(props.nextActionAt),
           curatedProfileId: props.curatedProfileId,
           shareLinkId: props.shareLinkId,
+          ...sentSnapshotData(sentSnapshot),
           ...(registration
             ? {
                 jobPostingId: registration.jobPostingId,
@@ -138,6 +176,7 @@ export class PrismaApplicationRepository implements ApplicationRepository {
             : {}),
         },
         include: WITH_REFS,
+        omit: OMIT_SENT_SNAPSHOT,
       });
       return ok(toApplicationWithRefs(row));
     } catch (error) {
@@ -154,6 +193,7 @@ export class PrismaApplicationRepository implements ApplicationRepository {
 
   async update(
     application: Application,
+    sentSnapshot?: SentSnapshotWrite,
   ): Promise<Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError | ApplicationNotFoundError>> {
     try {
       const row = await this.prisma.application.update({
@@ -170,8 +210,10 @@ export class PrismaApplicationRepository implements ApplicationRepository {
           nextActionAt: dayToDate(application.nextActionAt),
           curatedProfileId: application.curatedProfileId,
           shareLinkId: application.shareLinkId,
+          ...sentSnapshotData(sentSnapshot),
         },
         include: WITH_REFS,
+        omit: OMIT_SENT_SNAPSHOT,
       });
       return ok(toApplicationWithRefs(row));
     } catch (error) {
@@ -201,6 +243,47 @@ export class PrismaApplicationRepository implements ApplicationRepository {
       _count: { _all: true },
     });
     return Object.fromEntries(rows.map((row) => [row.status, row._count._all]));
+  }
+
+  async findSentSnapshot(id: string): Promise<StoredSentSnapshot | null> {
+    const row = await this.prisma.application.findUnique({
+      where: { id },
+      select: {
+        curatedProfileId: true,
+        sentSnapshot: true,
+        sentSnapshotAt: true,
+        sentSnapshotPurgedAt: true,
+      },
+    });
+    if (!row) return null;
+    return {
+      curatedProfileId: row.curatedProfileId,
+      sentSnapshot: row.sentSnapshot,
+      takenAt: row.sentSnapshotAt,
+      purgedAt: row.sentSnapshotPurgedAt,
+    };
+  }
+
+  async purgeSentSnapshots(cutoff: Date, now: Date, apply: boolean): Promise<number> {
+    const closed = [...CLOSED_APPLICATION_STATUSES];
+    if (!apply) {
+      return this.prisma.application.count({
+        where: {
+          status: { in: closed },
+          statusChangedAt: { lt: cutoff },
+          sentSnapshotAt: { not: null },
+          sentSnapshotPurgedAt: null,
+        },
+      });
+    }
+    // `UPDATE` crudo: `updateMany` movería `@updatedAt` y la lista ordena por él (D8).
+    return this.prisma.$executeRaw`
+      UPDATE "Application"
+      SET "sentSnapshot" = NULL, "sentSnapshotPurgedAt" = ${now}
+      WHERE "status"::text = ANY(${closed})
+        AND "statusChangedAt" < ${cutoff}
+        AND "sentSnapshotAt" IS NOT NULL
+        AND "sentSnapshotPurgedAt" IS NULL`;
   }
 
   async isShareLinkTracked(shareLinkId: string, exceptId?: string): Promise<boolean> {

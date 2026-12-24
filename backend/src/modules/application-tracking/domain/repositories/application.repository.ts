@@ -1,3 +1,4 @@
+import { Locale } from '../../../../shared/domain/i18n';
 import { Result } from '../../../../shared/domain/result';
 import { ApplicationStatus } from '../application-status';
 import { Application, NewApplicationProps } from '../entities/application.entity';
@@ -35,6 +36,30 @@ export interface ApplicationWithRefs {
   readonly shareLink: ApplicationShareLinkRef | null;
 }
 
+/** Sobre de la versión enviada tal como se escribe (D12): el documento es opaco para el dominio. */
+export interface SentSnapshotPayload {
+  readonly v: number;
+  readonly locale: Locale;
+  readonly curatedProfileId: string;
+  readonly slug: string;
+  readonly document: unknown;
+}
+
+/** Lo que se escribe junto con el cambio de estado: el sobre y el momento de la captura. */
+export interface SentSnapshotWrite {
+  readonly payload: SentSnapshotPayload;
+  readonly takenAt: Date;
+}
+
+/** Lo guardado de una postulación para la ruta de consulta; el documento solo sale por acá (D7). */
+export interface StoredSentSnapshot {
+  readonly curatedProfileId: string | null;
+  /** El sobre sin interpretar: lo lee `parseSentSnapshotEnvelope`. */
+  readonly sentSnapshot: unknown;
+  readonly takenAt: Date | null;
+  readonly purgedAt: Date | null;
+}
+
 export interface ApplicationFilter {
   /** Sin valor o vacío: todas. */
   readonly statuses?: readonly ApplicationStatus[];
@@ -53,15 +78,24 @@ export interface ApplicationRepository {
   create(
     props: NewApplicationProps,
     registration?: ApplicationRegistration,
+    sentSnapshot?: SentSnapshotWrite,
   ): Promise<Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError | RegistrationKeyTakenError>>;
   /** Una sola escritura con todos los campos; falla si la postulación ya no existe. */
   update(
     application: Application,
+    sentSnapshot?: SentSnapshotWrite,
   ): Promise<Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError | ApplicationNotFoundError>>;
   /** `false` si ya no existía. */
   delete(id: string): Promise<boolean>;
   /** Un `groupBy`; los estados sin filas pueden faltar. */
   countByStatus(): Promise<Partial<Record<ApplicationStatus, number>>>;
+  /** El sobre de la versión enviada (D7); `null` si la postulación no existe. */
+  findSentSnapshot(id: string): Promise<StoredSentSnapshot | null>;
+  /**
+   * Retención (D8): vacía el documento de las postulaciones cerradas con `statusChangedAt` anterior a
+   * `cutoff`, sella `purgedAt` con `now` y no mueve `updatedAt`. Sin `apply` solo cuenta.
+   */
+  purgeSentSnapshots(cutoff: Date, now: Date, apply: boolean): Promise<number>;
   /** ¿Otra postulación (distinta de `exceptId`) ya usa el enlace? */
   isShareLinkTracked(shareLinkId: string, exceptId?: string): Promise<boolean>;
 }

@@ -37,6 +37,8 @@ function build(opts: { issue?: ShareLinkIssuer['issue'] } = {}) {
     findById: jest.fn(),
     countByStatus: jest.fn(),
     isShareLinkTracked: jest.fn(),
+    findSentSnapshot: jest.fn(),
+    purgeSentSnapshots: jest.fn(),
     findByRegistrationKey: jest.fn((key: string) => {
       const id = keys.get(key);
       return Promise.resolve(id ? (store.get(id) ?? null) : null);
@@ -50,6 +52,8 @@ function build(opts: { issue?: ShareLinkIssuer['issue'] } = {}) {
       const application = new Application({
         ...props,
         id: `a${seq}`,
+        sentSnapshotAt: null,
+        sentSnapshotPurgedAt: null,
         createdAt: NOW,
         updatedAt: NOW,
       });
@@ -90,7 +94,7 @@ function build(opts: { issue?: ShareLinkIssuer['issue'] } = {}) {
     ),
     findShareLink: jest.fn(),
     findJobPosting: jest.fn((id: string) =>
-      Promise.resolve(id === 'jp1' ? { id, title: 'Backend Senior' } : null),
+      Promise.resolve(id === 'jp1' ? { id, title: 'Backend Senior', language: null } : null),
     ),
   } satisfies ApplicationReferenceReader;
   const issue = jest.fn(

@@ -109,6 +109,15 @@ export class CreateApplicationDto {
   @IsString()
   @MaxLength(64)
   shareLinkId?: string | null;
+
+  @ApiPropertyOptional({
+    enum: ['es', 'en'],
+    description:
+      'Idioma de la versión enviada si el alta es en `APPLIED` con perfil; por omisión, el de la vacante o `es`',
+  })
+  @IsOptional()
+  @IsIn(['es', 'en'])
+  sentLocale?: 'es' | 'en';
 }
 
 /**
@@ -253,6 +262,15 @@ export class UpdateApplicationDto {
   @IsString()
   @MaxLength(64)
   shareLinkId?: string | null;
+
+  @ApiPropertyOptional({
+    enum: ['es', 'en'],
+    description:
+      'Idioma de la versión enviada; solo cuenta si el pedido hace entrar en `APPLIED` con perfil (si no, se ignora)',
+  })
+  @IsOptional()
+  @IsIn(['es', 'en'])
+  sentLocale?: 'es' | 'en';
 }
 
 /** `?status=APPLIED,INTERVIEWING`: uno o varios estados separados por coma; sin valor, todos. */

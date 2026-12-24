@@ -20,6 +20,7 @@ function output(over: Partial<ApplicationOutput> = {}): ApplicationOutput {
     statusChangedAt: '2026-11-05T10:00:00.000Z',
     nextActionAt: null,
     stale: false,
+    sentSnapshot: null,
     curatedProfileId: 'cp1',
     profileSlug: 'ejemplo-backend',
     shareLink: {

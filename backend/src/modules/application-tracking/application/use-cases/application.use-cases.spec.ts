@@ -1,5 +1,11 @@
 import { Clock } from '../../../../shared/domain/clock';
-import { ValidationError } from '../../../../shared/domain/errors';
+import { NotFoundError, ValidationError } from '../../../../shared/domain/errors';
+import { Locale } from '../../../../shared/domain/i18n';
+import {
+  CuratedProfileResumeExporter,
+  ExportedProfileResume,
+  ExportedResumeDocument,
+} from '../../../curated-profile/application/ports/curated-profile-resume-exporter';
 import { fail, ok, Result } from '../../../../shared/domain/result';
 import {
   ProfileViewRepository,
@@ -19,8 +25,10 @@ import {
   ReferencedShareLink,
 } from '../../domain/repositories/application-reference.reader';
 import {
+  ApplicationRegistration,
   ApplicationRepository,
   ApplicationWithRefs,
+  SentSnapshotWrite,
 } from '../../domain/repositories/application.repository';
 import {
   CreateApplicationUseCase,
@@ -31,6 +39,14 @@ import {
   ListApplicationsUseCase,
   UpdateApplicationUseCase,
 } from './application.use-cases';
+
+function documentFor(locale: Locale): ExportedResumeDocument {
+  return {
+    $schema: 'x',
+    basics: { name: 'Ada', label: locale === 'en' ? 'Backend engineer' : 'Ingeniera backend' },
+    meta: { canonical: 'https://sitio.example/p', version: 'v1.0.0' },
+  };
+}
 
 type CreateResult = Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError>;
 
@@ -52,6 +68,8 @@ function props(over: Partial<ApplicationProps> = {}): ApplicationProps {
     nextActionAt: null,
     curatedProfileId: null,
     shareLinkId: null,
+    sentSnapshotAt: null,
+    sentSnapshotPurgedAt: null,
     createdAt: T0,
     updatedAt: T0,
     ...over,
@@ -85,7 +103,13 @@ const LINK: ReferencedShareLink = {
 /** Repositorios simulados: lo justo para observar qué escriben y cuántas veces consultan. */
 function build(
   rows: ApplicationWithRefs[] = [],
-  opts: { profiles?: string[]; links?: ReferencedShareLink[]; tracked?: string[] } = {},
+  opts: {
+    profiles?: string[];
+    links?: ReferencedShareLink[];
+    tracked?: string[];
+    postingLanguage?: string | null;
+    exporterFails?: 'notfound';
+  } = {},
 ) {
   const store = new Map(rows.map((r) => [r.application.id, r]));
   const applications = {
@@ -97,25 +121,39 @@ function build(
       ),
     ),
     findById: jest.fn((id: string) => Promise.resolve(store.get(id) ?? null)),
-    create: jest.fn((p: NewApplicationProps): Promise<CreateResult> =>
-      Promise.resolve(
-        ok({
-          application: new Application({ ...p, id: 'new', createdAt: NOW, updatedAt: NOW }),
-          profileSlug: null,
-          jobPosting: null,
-          shareLink: p.shareLinkId
-            ? { id: p.shareLinkId, label: 'Enlace', code: 'abcdefghjk', revoked: false }
-            : null,
-        }),
-      ),
+    create: jest.fn(
+      (
+        p: NewApplicationProps,
+        _registration?: ApplicationRegistration,
+        snap?: SentSnapshotWrite,
+      ): Promise<CreateResult> =>
+        Promise.resolve(
+          ok({
+            application: new Application({
+              ...p,
+              id: 'new',
+              sentSnapshotAt: snap?.takenAt ?? null,
+              sentSnapshotPurgedAt: null,
+              createdAt: NOW,
+              updatedAt: NOW,
+            }),
+            profileSlug: null,
+            jobPosting: null,
+            shareLink: p.shareLinkId
+              ? { id: p.shareLinkId, label: 'Enlace', code: 'abcdefghjk', revoked: false }
+              : null,
+          }),
+        ),
     ),
-    update: jest.fn((application: Application) =>
+    update: jest.fn((application: Application, _snap?: SentSnapshotWrite) =>
       Promise.resolve(ok({ application, profileSlug: null, jobPosting: null, shareLink: null })),
     ),
     findByRegistrationKey: jest.fn(() => Promise.resolve(null)),
     delete: jest.fn((id: string) => Promise.resolve(store.delete(id))),
     countByStatus: jest.fn(() => Promise.resolve({})),
     isShareLinkTracked: jest.fn((id: string) => Promise.resolve((opts.tracked ?? []).includes(id))),
+    findSentSnapshot: jest.fn(() => Promise.resolve(null)),
+    purgeSentSnapshots: jest.fn(() => Promise.resolve(0)),
   } satisfies ApplicationRepository;
   const references = {
     findProfile: jest.fn((id: string) =>
@@ -124,14 +162,34 @@ function build(
     findShareLink: jest.fn((id: string) =>
       Promise.resolve((opts.links ?? [LINK]).find((l) => l.id === id) ?? null),
     ),
-    findJobPosting: jest.fn(() => Promise.resolve(null)),
+    findJobPosting: jest.fn((id: string) =>
+      Promise.resolve(
+        opts.postingLanguage === undefined
+          ? null
+          : { id, title: 'Backend', language: opts.postingLanguage },
+      ),
+    ),
   } satisfies ApplicationReferenceReader;
+  const resumes = {
+    exportById: jest.fn(
+      (input: {
+        profileId: string;
+        locale: Locale;
+      }): Promise<Result<ExportedProfileResume, NotFoundError>> =>
+        opts.exporterFails === 'notfound'
+          ? Promise.resolve(fail(new NotFoundError('Perfil curado', input.profileId)))
+          : Promise.resolve(
+              ok({ slug: `slug-${input.profileId}`, document: documentFor(input.locale) }),
+            ),
+    ),
+  } satisfies CuratedProfileResumeExporter;
   const views = {
     countOpensByShareLink: jest.fn((): Promise<ShareLinkOpens[]> => Promise.resolve([])),
   };
   return {
     applications,
     references,
+    resumes,
     views,
     list: new ListApplicationsUseCase(
       applications,
@@ -142,12 +200,14 @@ function build(
     create: new CreateApplicationUseCase(
       applications,
       references,
+      resumes,
       views as unknown as ProfileViewRepository,
       clock,
     ),
     update: new UpdateApplicationUseCase(
       applications,
       references,
+      resumes,
       views as unknown as ProfileViewRepository,
       clock,
     ),
@@ -469,5 +529,156 @@ describe('ExportApplicationsUseCase (D10)', () => {
     expect(csv.startsWith('﻿"Empresa","Puesto","Estado"')).toBe(true);
     expect(csv).toContain('"\'=1+1"');
     expect(t.applications.list).toHaveBeenCalledWith({ statuses: ['APPLIED'] });
+  });
+});
+
+describe('Versión enviada al pasar a Postulada (D1 a D4)', () => {
+  const draft = () => row({ id: 'd1', status: 'DRAFT', appliedAt: null, curatedProfileId: 'cp1' });
+
+  it('DRAFT → APPLIED con perfil: exporta una vez y escribe el sobre junto con el estado', async () => {
+    const t = build([draft()]);
+    const result = await t.update.execute({ id: 'd1', status: 'APPLIED', sentLocale: 'en' });
+    expect(result.ok && result.value.sentSnapshot).toEqual({
+      takenAt: NOW.toISOString(),
+      purgedAt: null,
+    });
+    expect(t.resumes.exportById).toHaveBeenCalledTimes(1);
+    expect(t.resumes.exportById).toHaveBeenCalledWith({ profileId: 'cp1', locale: 'en' });
+    expect(t.applications.update).toHaveBeenCalledTimes(1);
+    const [application, write] = t.applications.update.mock.calls[0];
+    expect(application.status).toBe('APPLIED');
+    expect(write?.takenAt).toEqual(NOW);
+    expect(write?.payload).toMatchObject({ v: 1, locale: 'en', curatedProfileId: 'cp1' });
+    expect(Object.keys(write?.payload ?? {})).toEqual([
+      'v',
+      'locale',
+      'curatedProfileId',
+      'slug',
+      'document',
+    ]);
+  });
+
+  it('sin sentLocale ni vacante: español', async () => {
+    const t = build([draft()]);
+    await t.update.execute({ id: 'd1', status: 'APPLIED' });
+    expect(t.resumes.exportById).toHaveBeenCalledWith({ profileId: 'cp1', locale: 'es' });
+    expect(t.references.findJobPosting).not.toHaveBeenCalled();
+  });
+
+  it('sin sentLocale y con una vacante en inglés: inglés', async () => {
+    const base = draft();
+    const t = build([{ ...base, jobPosting: { id: 'jp1', title: 'Backend' } }], {
+      postingLanguage: 'en',
+    });
+    await t.update.execute({ id: 'd1', status: 'APPLIED' });
+    expect(t.resumes.exportById).toHaveBeenCalledWith({ profileId: 'cp1', locale: 'en' });
+  });
+
+  it('con sentLocale no consulta la vacante', async () => {
+    const base = draft();
+    const t = build([{ ...base, jobPosting: { id: 'jp1', title: 'Backend' } }], {
+      postingLanguage: 'en',
+    });
+    await t.update.execute({ id: 'd1', status: 'APPLIED', sentLocale: 'es' });
+    expect(t.references.findJobPosting).not.toHaveBeenCalled();
+    expect(t.resumes.exportById).toHaveBeenCalledWith({ profileId: 'cp1', locale: 'es' });
+  });
+
+  it('sin perfil no exporta ni escribe sobre', async () => {
+    const t = build([row({ id: 'd1', status: 'DRAFT', appliedAt: null })]);
+    const result = await t.update.execute({ id: 'd1', status: 'APPLIED' });
+    expect(result.ok && result.value.sentSnapshot).toBeNull();
+    expect(t.resumes.exportById).not.toHaveBeenCalled();
+    expect(t.applications.update.mock.calls[0][1]).toBeUndefined();
+  });
+
+  it('el perfil vinculado en el mismo pedido es el que se captura', async () => {
+    const t = build([row({ id: 'd1', status: 'DRAFT', appliedAt: null })]);
+    await t.update.execute({ id: 'd1', status: 'APPLIED', curatedProfileId: 'cp1' });
+    expect(t.resumes.exportById).toHaveBeenCalledWith({ profileId: 'cp1', locale: 'es' });
+  });
+
+  it('vincular un perfil después, con la postulación ya en APPLIED, no captura', async () => {
+    const t = build([row({ id: 'a1', status: 'APPLIED' })]);
+    const result = await t.update.execute({ id: 'a1', curatedProfileId: 'cp1' });
+    expect(result.ok && result.value.sentSnapshot).toBeNull();
+    expect(t.resumes.exportById).not.toHaveBeenCalled();
+  });
+
+  it('el mismo estado o un cambio de otros campos no captura; sentLocale se ignora', async () => {
+    const t = build([row({ id: 'a1', status: 'APPLIED', curatedProfileId: 'cp1' })]);
+    await t.update.execute({ id: 'a1', status: 'APPLIED', notes: 'x', sentLocale: 'en' });
+    expect(t.resumes.exportById).not.toHaveBeenCalled();
+  });
+
+  it('reabrir con una versión vigente la conserva (no exporta)', async () => {
+    const t = build([
+      row({
+        id: 'r1',
+        status: 'REJECTED',
+        curatedProfileId: 'cp1',
+        sentSnapshotAt: T0,
+        sentSnapshotPurgedAt: null,
+      }),
+    ]);
+    const result = await t.update.execute({ id: 'r1', status: 'APPLIED' });
+    expect(result.ok && result.value.sentSnapshot?.takenAt).toBe(T0.toISOString());
+    expect(t.resumes.exportById).not.toHaveBeenCalled();
+  });
+
+  it('reabrir con la versión purgada captura de nuevo y borra purgedAt', async () => {
+    const t = build([
+      row({
+        id: 'r1',
+        status: 'REJECTED',
+        curatedProfileId: 'cp1',
+        sentSnapshotAt: T0,
+        sentSnapshotPurgedAt: T0,
+      }),
+    ]);
+    const result = await t.update.execute({ id: 'r1', status: 'APPLIED' });
+    expect(result.ok && result.value.sentSnapshot).toEqual({
+      takenAt: NOW.toISOString(),
+      purgedAt: null,
+    });
+    expect(t.resumes.exportById).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el perfil desapareció (NotFoundError) guarda la transición sin versión', async () => {
+    const t = build([draft()], { exporterFails: 'notfound' });
+    const result = await t.update.execute({ id: 'd1', status: 'APPLIED' });
+    expect(result.ok && result.value.status).toBe('APPLIED');
+    expect(result.ok && result.value.sentSnapshot).toBeNull();
+    expect(t.applications.update.mock.calls[0][1]).toBeUndefined();
+  });
+
+  it('un error inesperado del exportador se propaga y no escribe nada', async () => {
+    const t = build([draft()]);
+    t.resumes.exportById.mockRejectedValueOnce(new Error('base caída'));
+    await expect(t.update.execute({ id: 'd1', status: 'APPLIED' })).rejects.toThrow('base caída');
+    expect(t.applications.update).not.toHaveBeenCalled();
+  });
+
+  it('el alta en APPLIED con perfil captura; en INTERVIEWING o sin perfil, no', async () => {
+    const t = build();
+    const applied = await t.create.execute({ ...NEW, status: 'APPLIED', curatedProfileId: 'cp1' });
+    expect(applied.ok && applied.value.sentSnapshot?.takenAt).toBe(NOW.toISOString());
+    expect(t.resumes.exportById).toHaveBeenCalledTimes(1);
+
+    const interviewing = await t.create.execute({
+      ...NEW,
+      status: 'INTERVIEWING',
+      curatedProfileId: 'cp1',
+    });
+    expect(interviewing.ok && interviewing.value.sentSnapshot).toBeNull();
+    const noProfile = await t.create.execute({ ...NEW, status: 'APPLIED' });
+    expect(noProfile.ok && noProfile.value.sentSnapshot).toBeNull();
+    expect(t.resumes.exportById).toHaveBeenCalledTimes(1);
+  });
+
+  it('un alta inválida no exporta', async () => {
+    const t = build();
+    await t.create.execute({ company: '', role: 'x', status: 'APPLIED', curatedProfileId: 'cp1' });
+    expect(t.resumes.exportById).not.toHaveBeenCalled();
   });
 });

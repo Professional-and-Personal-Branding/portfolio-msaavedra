@@ -36,6 +36,13 @@ export function toApplicationOutput(
         }
       : null,
     jobPosting: jobPosting ? { id: jobPosting.id, title: jobPosting.title } : null,
+    sentSnapshot:
+      application.sentSnapshotAt === null
+        ? null
+        : {
+            takenAt: application.sentSnapshotAt.toISOString(),
+            purgedAt: application.sentSnapshotPurgedAt?.toISOString() ?? null,
+          },
     nextStatuses: [...application.nextStatuses()],
     createdAt: application.createdAt.toISOString(),
     updatedAt: application.updatedAt.toISOString(),

@@ -19,6 +19,14 @@ export interface ApplicationJobPostingOutput {
   title: string;
 }
 
+/** Versión enviada de una postulación: solo las fechas; el documento va por su propia ruta (D7). */
+export interface ApplicationSentSnapshotOutput {
+  /** ISO 8601 de la captura. */
+  takenAt: string;
+  /** ISO 8601 de la purga, o null si el documento sigue vigente. */
+  purgedAt: string | null;
+}
+
 /** Postulación tal como la ve el panel (D2, D6, D8). */
 export interface ApplicationOutput {
   id: string;
@@ -41,6 +49,8 @@ export interface ApplicationOutput {
   shareLink: ApplicationShareLinkOutput | null;
   /** Vacante de origen, o null (alta manual o vacante borrada). */
   jobPosting: ApplicationJobPostingOutput | null;
+  /** Versión enviada (change `add-sent-profile-snapshot`), o null si no hay. Nunca lleva el documento. */
+  sentSnapshot: ApplicationSentSnapshotOutput | null;
   /** Estados a los que puede pasar (D6): el panel arma el selector con estos. */
   nextStatuses: ApplicationStatus[];
   /** ISO 8601. */

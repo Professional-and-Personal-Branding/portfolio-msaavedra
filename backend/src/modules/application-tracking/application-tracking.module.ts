@@ -11,6 +11,8 @@ import {
   ListApplicationsUseCase,
   UpdateApplicationUseCase,
 } from './application/use-cases/application.use-cases';
+import { GetSentSnapshotUseCase } from './application/use-cases/get-sent-snapshot.use-case';
+import { PurgeSentSnapshotsUseCase } from './application/use-cases/purge-sent-snapshots.use-case';
 import { RegisterApplicationUseCase } from './application/use-cases/register-application.use-case';
 import { APPLICATION_REFERENCE_READER } from './domain/repositories/application-reference.reader';
 import { APPLICATION_REPOSITORY } from './domain/repositories/application.repository';
@@ -39,6 +41,8 @@ import { PrismaApplicationRepository } from './infrastructure/persistence/prisma
     GetApplicationSummaryUseCase,
     ExportApplicationsUseCase,
     RegisterApplicationUseCase,
+    GetSentSnapshotUseCase,
+    PurgeSentSnapshotsUseCase,
   ],
 })
 export class ApplicationTrackingModule {}
