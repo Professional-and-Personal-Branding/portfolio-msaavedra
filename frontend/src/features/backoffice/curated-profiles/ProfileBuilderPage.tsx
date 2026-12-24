@@ -66,6 +66,7 @@ import { ResumeDownload } from './ResumeDownload';
 import { ExperiencesBlock, ProjectsBlock, RepositoriesBlock, SkillsBlock } from './SelectionBlocks';
 import { SECTION_LABELS } from './section-labels';
 import { RegisterApplicationButton } from './RegisterApplicationButton';
+import { SourceJobPostingNote } from './SourceJobPostingNote';
 import { ProfileActivity } from './ProfileActivity';
 import { ShareLinksPanel } from './ShareLinksPanel';
 import type { SavedProfileRef } from './share-link-url';
@@ -763,7 +764,14 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
 
             <ProfileActivity profile={savedRef} />
 
-            <RegisterApplicationButton profile={savedRef} />
+            {saved?.sourceJobPostingId && (
+              <SourceJobPostingNote postingId={saved.sourceJobPostingId} />
+            )}
+
+            <RegisterApplicationButton
+              profile={savedRef}
+              sourceJobPostingId={saved?.sourceJobPostingId ?? null}
+            />
 
             {saved && (
               <p className="text-xs text-text-dim">

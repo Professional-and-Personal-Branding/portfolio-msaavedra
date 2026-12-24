@@ -61,6 +61,9 @@ export type JobPosting = Schemas['JobPostingResponse'];
 export type JobPostingSuggestion = Schemas['JobPostingSuggestionResponse'];
 export type ImportJobPostingBody = Schemas['ImportJobPostingDto'];
 export type CreateFromJobPostingBody = Schemas['CreateCuratedProfileFromJobPostingDto'];
+// add-intake-smart-defaults: perfiles base sugeridos para el borrador.
+export type BaseProfileCandidate = Schemas['BaseProfileCandidateResponse'];
+export type BaseProfileCandidates = Schemas['BaseProfileCandidatesResponse'];
 
 // add-cv-consistency-rules: revisión de consistencia del CV.
 export type CvConsistency = Schemas['CvConsistencyResponse'];

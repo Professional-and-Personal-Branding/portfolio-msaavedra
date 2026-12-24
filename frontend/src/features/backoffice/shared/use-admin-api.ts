@@ -51,6 +51,7 @@ export const adminKeys = {
   jobPostings: ['admin', 'job-postings'] as const,
   jobPosting: (id: string) => ['admin', 'job-postings', 'one', id] as const,
   jobPostingSuggestion: (id: string) => ['admin', 'job-postings', 'suggestion', id] as const,
+  baseCandidates: (id: string) => ['admin', 'curated-profiles', 'base-candidates', id] as const,
   consistency: CONSISTENCY_KEY,
   // La salud de los perfiles cuelga de la revisión: invalidar `consistency` invalida las dos.
   curatedProfilesHealth: [...CONSISTENCY_KEY, 'curated-profiles'] as const,

@@ -9,6 +9,7 @@ import {
 } from '@/test/fixtures/admin';
 import type { AdminCuratedProfile } from '../shared/admin-types';
 import { makeCuratedProfile, makeExperience } from '@/test/fixtures/curated-profile';
+import { makeJobPosting } from '@/test/fixtures/job-postings';
 import { delay } from 'msw';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
@@ -986,6 +987,68 @@ describe('ProfileBuilderPage — Registrar postulación', () => {
     await user.click(screen.getByRole('link', { name: 'Registrar postulación' }));
     expect(await screen.findByText('Tenés cambios sin guardar')).toBeInTheDocument();
     expect(writes).toBe(0);
+  });
+});
+
+// add-intake-smart-defaults (D11): la vacante de origen en la pestaña Publicación.
+describe('ProfileBuilderPage — vacante de origen', () => {
+  const fromPosting = http.get(`${API}/admin/curated-profiles`, () =>
+    HttpResponse.json([makeAdminCuratedProfile({ sourceJobPostingId: 'jp-1' })]),
+  );
+  const openPublicacion = async (...handlers: Parameters<typeof server.use>) => {
+    server.use(trackPreviews([]), fromPosting, ...handlers, ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    return user;
+  };
+
+  it('muestra «Creado desde la vacante» con el título y un enlace a la pantalla de vacantes', async () => {
+    await openPublicacion(
+      http.get(`${API}/admin/job-postings/:id`, () => HttpResponse.json(makeJobPosting())),
+    );
+    const link = await screen.findByRole(
+      'link',
+      { name: 'Senior Platform Engineer' },
+      { timeout: 5000 },
+    );
+    expect(link).toHaveAttribute('href', '/admin/perfiles/desde-vacante?vacante=jp-1');
+    expect(screen.getByText(/Creado desde la vacante/)).toBeInTheDocument();
+  });
+
+  it('Registrar postulación suma la vacante de origen a la URL', async () => {
+    await openPublicacion(
+      http.get(`${API}/admin/job-postings/:id`, () => HttpResponse.json(makeJobPosting())),
+    );
+    expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+      'href',
+      '/admin/postulaciones?nueva=1&perfil=cp-1&vacante=jp-1',
+    );
+  });
+
+  it('con la vacante borrada (404) la línea no aparece y el botón conserva el vínculo', async () => {
+    await openPublicacion(
+      http.get(`${API}/admin/job-postings/:id`, () =>
+        HttpResponse.json({ statusCode: 404, message: 'no' }, { status: 404 }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByText(/Creado desde/)).toBeNull());
+    expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+      'href',
+      '/admin/postulaciones?nueva=1&perfil=cp-1&vacante=jp-1',
+    );
+  });
+
+  it('sin vacante de origen no hay línea y la URL queda como antes', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    expect(screen.queryByText(/Creado desde/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+      'href',
+      '/admin/postulaciones?nueva=1&perfil=cp-1',
+    );
   });
 });
 

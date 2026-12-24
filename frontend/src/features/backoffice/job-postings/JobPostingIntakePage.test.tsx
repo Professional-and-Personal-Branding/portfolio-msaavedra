@@ -8,7 +8,12 @@ import { makeJobPosting, makeSuggestion } from '@/test/fixtures/job-postings';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
-import type { JobPosting, JobPostingSuggestion } from '../shared/admin-types';
+import type {
+  AdminCuratedProfile,
+  BaseProfileCandidate,
+  JobPosting,
+  JobPostingSuggestion,
+} from '../shared/admin-types';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -23,6 +28,8 @@ interface Setup {
   list?: JobPosting[];
   posting?: JobPosting;
   suggestion?: JobPostingSuggestion;
+  /** Perfiles base sugeridos; por defecto, ninguno. */
+  candidates?: BaseProfileCandidate[];
   extra?: Parameters<typeof server.use>;
 }
 
@@ -35,6 +42,9 @@ async function openPage(route = '/admin/perfiles/desde-vacante', setup: Setup = 
     http.get(`${API}/admin/job-postings`, () => HttpResponse.json(setup.list ?? [])),
     http.get(`${API}/admin/job-postings/:id/suggestion`, () =>
       HttpResponse.json(setup.suggestion ?? makeSuggestion()),
+    ),
+    http.get(`${API}/admin/curated-profiles/base-candidates`, () =>
+      HttpResponse.json({ candidates: setup.candidates ?? [] }),
     ),
     http.get(`${API}/admin/job-postings/:id`, () => HttpResponse.json(posting)),
     http.delete(`${API}/admin/job-postings/:id`, ({ params }) => {
@@ -371,14 +381,14 @@ describe('JobPostingIntakePage — vacantes importadas', () => {
     expect(writes).toBe(0);
   });
 
-  it('la confirmación de borrar avisa que las postulaciones se conservan sin el vínculo', async () => {
+  it('la confirmación de borrar avisa que perfiles y postulaciones se conservan sin el vínculo', async () => {
     const user = userEvent.setup();
     await openPage('/admin/perfiles/desde-vacante', { list });
     await user.click(await screen.findByRole('button', { name: 'Borrar Data Engineer' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(
       within(dialog).getByText(
-        'Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella no cambian y sus postulaciones se conservan, sin el vínculo.',
+        'Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella se conservan sin el vínculo, y sus postulaciones también.',
       ),
     ).toBeInTheDocument();
   });
@@ -399,5 +409,276 @@ describe('JobPostingIntakePage — vacantes importadas', () => {
     expect(
       JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).sort()]),
     ).toBe(storage);
+  });
+});
+
+// add-intake-smart-defaults: punto de partida, slug neutro y perfiles creados desde la vacante.
+const candidate = (overrides: Partial<BaseProfileCandidate> = {}): BaseProfileCandidate => ({
+  id: 'cp-base',
+  slug: 'ejemplo-backend',
+  title: { es: 'Ejemplo Backend', en: 'Example Backend' },
+  visibility: 'PUBLIC',
+  matchedTags: ['java', 'spring-boot'],
+  matchedCount: 2,
+  filterTagCount: 3,
+  ...overrides,
+});
+
+const THREE = [
+  candidate(),
+  candidate({
+    id: 'cp-over',
+    slug: 'ejemplo-overrides',
+    title: { es: 'Ejemplo Overrides', en: 'Example Overrides' },
+    matchedTags: ['java'],
+    matchedCount: 1,
+    filterTagCount: 2,
+  }),
+  candidate({
+    id: 'cp-prot',
+    slug: 'ejemplo-protegido',
+    title: { es: 'Ejemplo Protegido', en: 'Example Protected' },
+    visibility: 'PROTECTED',
+    matchedTags: ['leadership'],
+    matchedCount: 1,
+    filterTagCount: 2,
+  }),
+];
+
+/** Captura el cuerpo de `POST …/from-job-posting` y navega al constructor del perfil creado. */
+const captureDraft = (drafts: unknown[]) => [
+  http.post(`${API}/admin/curated-profiles/from-job-posting`, async ({ request }) => {
+    drafts.push(await request.json());
+    return HttpResponse.json(makeAdminCuratedProfile({ id: 'cp-9', slug: 'borrador' }), {
+      status: 201,
+    });
+  }),
+  http.get(`${API}/admin/curated-profiles/cp-9`, () =>
+    HttpResponse.json(makeAdminCuratedProfile({ id: 'cp-9', slug: 'borrador' })),
+  ),
+];
+
+describe('JobPostingIntakePage — punto de partida', () => {
+  it('muestra Empezar de cero y los tres candidatos, con el primero marcado y su detalle', async () => {
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', { candidates: THREE });
+    const group = await screen.findByRole('group', { name: 'Punto de partida' });
+    await within(group).findByRole('radio', { name: /Ejemplo Protegido/ }, { timeout: 5000 });
+    expect(within(group).getAllByRole('radio')).toHaveLength(4);
+    expect(within(group).getByRole('radio', { name: /Empezar de cero/ })).not.toBeChecked();
+    expect(within(group).getByRole('radio', { name: /Ejemplo Backend/ })).toBeChecked();
+    expect(within(group).getByText('Comparte 2 de sus 3 tags: java, spring-boot')).toBeVisible();
+    expect(within(group).getByText('Protegido')).toBeInTheDocument();
+    expect(within(group).getByText('/ejemplo-overrides')).toBeInTheDocument();
+  });
+
+  it('Crear borrador manda el baseProfileId del candidato preseleccionado', async () => {
+    const user = userEvent.setup();
+    const drafts: unknown[] = [];
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      candidates: THREE,
+      extra: captureDraft(drafts),
+    });
+    await screen.findByRole('radio', { name: /Ejemplo Backend/ }, { timeout: 5000 });
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }));
+    await waitFor(() => expect(drafts).toHaveLength(1));
+    expect(drafts).toEqual([
+      {
+        jobPostingId: 'jp-1',
+        filterTags: ['java', 'spring-boot'],
+        title: 'Senior Platform Engineer',
+        baseProfileId: 'cp-base',
+      },
+    ]);
+  });
+
+  it('elegir otro candidato manda el suyo; Empezar de cero no manda baseProfileId', async () => {
+    const user = userEvent.setup();
+    const drafts: unknown[] = [];
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      candidates: THREE,
+      extra: captureDraft(drafts),
+    });
+    await user.click(
+      await screen.findByRole('radio', { name: /Ejemplo Protegido/ }, { timeout: 5000 }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }));
+    await waitFor(() => expect(drafts).toHaveLength(1));
+    expect(drafts[0]).toMatchObject({ baseProfileId: 'cp-prot' });
+  });
+
+  it('Empezar de cero: el cuerpo no trae baseProfileId', async () => {
+    const user = userEvent.setup();
+    const drafts: unknown[] = [];
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      candidates: THREE,
+      extra: captureDraft(drafts),
+    });
+    await user.click(await screen.findByRole('radio', { name: /Empezar de cero/ }));
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }));
+    await waitFor(() => expect(drafts).toHaveLength(1));
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]).not.toHaveProperty('baseProfileId');
+  });
+
+  it('sin candidatos queda Empezar de cero con su aviso', async () => {
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', { candidates: [] });
+    expect(
+      await screen.findByText('Ningún perfil comparte tags con esta vacante.', undefined, {
+        timeout: 5000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Empezar de cero/ })).toBeChecked();
+  });
+
+  it('si la consulta falla, queda Empezar de cero con su aviso y Crear borrador sigue disponible', async () => {
+    const user = userEvent.setup();
+    const drafts: unknown[] = [];
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      extra: [
+        http.get(`${API}/admin/curated-profiles/base-candidates`, () =>
+          HttpResponse.json({ statusCode: 500, message: 'x' }, { status: 500 }),
+        ),
+        ...captureDraft(drafts),
+      ],
+    });
+    expect(
+      await screen.findByText('No se pudieron cargar los perfiles sugeridos.', undefined, {
+        timeout: 5000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Empezar de cero/ })).toBeChecked();
+    const button = screen.getByRole('button', { name: 'Crear borrador' });
+    expect(button).toBeEnabled();
+    await user.click(button);
+    await waitFor(() => expect(drafts).toHaveLength(1));
+    expect(drafts[0]).not.toHaveProperty('baseProfileId');
+  });
+
+  it('un 400 por «El perfil base ya no existe» se explica y deja elegir Empezar de cero', async () => {
+    const user = userEvent.setup();
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      candidates: THREE,
+      extra: [
+        http.post(`${API}/admin/curated-profiles/from-job-posting`, () =>
+          HttpResponse.json(
+            { statusCode: 400, message: 'El perfil base ya no existe' },
+            { status: 400 },
+          ),
+        ),
+      ],
+    });
+    await screen.findByRole('radio', { name: /Ejemplo Backend/ }, { timeout: 5000 });
+    await user.click(screen.getByRole('button', { name: 'Crear borrador' }));
+    const alert = await screen.findByText('El perfil base ya no existe');
+    expect(alert.closest('[role="alert"]')).not.toBeNull();
+    await user.click(screen.getByRole('radio', { name: /Empezar de cero/ }));
+    expect(screen.getByRole('radio', { name: /Empezar de cero/ })).toBeChecked();
+  });
+});
+
+describe('JobPostingIntakePage — slug neutro', () => {
+  it('muestra la base neutra como ejemplo y la ayuda dice que nunca lleva la empresa', async () => {
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      suggestion: makeSuggestion({ suggestedSlugBase: 'tech-lead-java' }),
+    });
+    const input = await screen.findByLabelText('Slug (opcional)');
+    expect(input).toHaveAttribute('placeholder', 'tech-lead-java');
+    expect(screen.getByText(/Nunca lleva el nombre de la empresa\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Este slug nombra a la empresa/)).toBeNull();
+  });
+
+  it('avisa, sin bloquear, si el slug escrito nombra a la empresa', async () => {
+    const user = userEvent.setup();
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1');
+    const input = await screen.findByLabelText('Slug (opcional)');
+    await user.type(input, 'acme-tech-lead');
+    const warning = await screen.findByText(
+      'Este slug nombra a la empresa: quien lo vea sabrá dónde te postulaste.',
+    );
+    expect(input.getAttribute('aria-describedby')).toContain(warning.id);
+    expect(screen.getByRole('button', { name: 'Crear borrador' })).toBeEnabled();
+    await user.clear(input);
+    expect(screen.queryByText(/Este slug nombra a la empresa/)).toBeNull();
+  });
+});
+
+describe('JobPostingIntakePage — perfiles creados desde la vacante', () => {
+  const created = (overrides: Partial<AdminCuratedProfile>) =>
+    makeAdminCuratedProfile({ sourceJobPostingId: 'jp-1', visibility: 'PRIVATE', ...overrides });
+  const profilesHandler = (profiles: AdminCuratedProfile[]) =>
+    http.get(`${API}/admin/curated-profiles`, () => HttpResponse.json(profiles));
+
+  it('lista los perfiles del más reciente al más antiguo con enlace a su ficha', async () => {
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      extra: [
+        profilesHandler([
+          created({
+            id: 'cp-old',
+            slug: 'viejo',
+            title: { es: 'Borrador viejo', en: 'Old' },
+            createdAt: '2026-12-01T10:00:00.000Z',
+          }),
+          created({
+            id: 'cp-new',
+            slug: 'nuevo',
+            title: { es: 'Borrador nuevo', en: 'New' },
+            createdAt: '2026-12-02T10:00:00.000Z',
+          }),
+          makeAdminCuratedProfile({ id: 'cp-otro', sourceJobPostingId: 'jp-2' }),
+        ]),
+      ],
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Perfiles creados desde esta vacante' }),
+    ).toBeInTheDocument();
+    const links = (await screen.findAllByRole('link', { name: /Borrador (nuevo|viejo)/ })).map(
+      (link) => [link.textContent, link.getAttribute('href')],
+    );
+    expect(links).toEqual([
+      ['Borrador nuevo', '/admin/perfiles/cp-new'],
+      ['Borrador viejo', '/admin/perfiles/cp-old'],
+    ]);
+  });
+
+  it('Registrar postulación lleva el perfil no archivado más reciente', async () => {
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      extra: [
+        profilesHandler([
+          created({ id: 'cp-old', createdAt: '2026-12-01T10:00:00.000Z' }),
+          created({
+            id: 'cp-new',
+            createdAt: '2026-12-02T10:00:00.000Z',
+            archivedAt: '2026-12-03T10:00:00.000Z',
+          }),
+        ]),
+      ],
+    });
+    await screen.findByRole('heading', { name: 'Perfiles creados desde esta vacante' });
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+        'href',
+        '/admin/postulaciones?nueva=1&vacante=jp-1&perfil=cp-old',
+      ),
+    );
+    expect(screen.getByText('Archivado')).toBeInTheDocument();
+  });
+
+  it('con solo archivados figuran con «Archivado» y el enlace lleva solo la vacante', async () => {
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
+      extra: [profilesHandler([created({ id: 'cp-a', archivedAt: '2026-12-03T10:00:00.000Z' })])],
+    });
+    await screen.findByRole('heading', { name: 'Perfiles creados desde esta vacante' });
+    expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+      'href',
+      '/admin/postulaciones?nueva=1&vacante=jp-1',
+    );
+  });
+
+  it('sin perfiles creados el bloque no aparece', async () => {
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1');
+    await screen.findByRole('heading', { name: 'Senior Platform Engineer', level: 2 });
+    expect(
+      screen.queryByRole('heading', { name: 'Perfiles creados desde esta vacante' }),
+    ).toBeNull();
   });
 });

@@ -124,6 +124,7 @@ export function makeAdminCuratedProfile(
     sectionsHidden: [],
     visibility: 'PUBLIC',
     accessToken: null,
+    sourceJobPostingId: null,
     listed: true,
     archivedAt: null,
     views: 12,
