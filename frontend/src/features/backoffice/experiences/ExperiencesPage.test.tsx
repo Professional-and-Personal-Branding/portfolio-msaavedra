@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppRouter } from '@/app/router';
 import { ADMIN_EXPERIENCES, makeAdminExperience } from '@/test/fixtures/admin';
@@ -348,5 +349,111 @@ describe('ExperiencesPage — confirmación destructiva', () => {
       'destructive',
     );
     expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  });
+});
+
+function Probe() {
+  const location = useLocation();
+  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
+}
+
+const SEIS = [
+  makeAdminExperience({ id: 'e1', company: 'Cobalto Ejemplo', technologies: ['Kotlin'], tags: [] }),
+  makeAdminExperience({ id: 'e2', company: 'Brújula Demo', technologies: ['Spring'], tags: [] }),
+  makeAdminExperience({ id: 'e3', company: 'Atlas Demo', technologies: ['Spring'], tags: [] }),
+  makeAdminExperience({ id: 'e4', company: 'Nimbus Ejemplo', technologies: ['Go'], tags: [] }),
+  makeAdminExperience({ id: 'e5', company: 'Delta Ejemplo', technologies: ['Rust'], tags: [] }),
+  makeAdminExperience({
+    id: 'e6',
+    company: 'Terracota Demo',
+    technologies: ['C'],
+    tags: [],
+    visible: false,
+  }),
+];
+
+async function openFiltered(route: string, data = SEIS) {
+  server.use(
+    http.get(`${API}/admin/experiences`, () => HttpResponse.json(data)),
+    ...adminHandlers,
+  );
+  renderWithProviders(
+    <>
+      <AppRouter />
+      <Probe />
+    </>,
+    { route },
+  );
+  await screen.findByRole('heading', { name: 'Experiencias' });
+}
+
+// Las filas de la lista; los toasts de Sonner de otros tests también son `li`.
+const rows = () => [...document.querySelectorAll('li[data-visible]:not([data-sonner-toast])')];
+const companies = () =>
+  rows().map((item) => item.querySelector('p:nth-of-type(2)')?.textContent?.split(' · ')[0]);
+const status = () => within(screen.getByRole('search')).getByRole('status');
+
+describe('ExperiencesPage — búsqueda y filtro', () => {
+  it('Sin tildes ni mayúsculas y conteo: «cobalto» deja 1 de 6', async () => {
+    const user = userEvent.setup();
+    await openFiltered('/admin/experiencias');
+    await screen.findByRole('search', { name: 'Buscar experiencias' });
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar experiencias' }), 'COBALTO');
+    expect(companies()).toEqual(['Cobalto Ejemplo']);
+    expect(status()).toHaveTextContent('Mostrando 1 de 6 experiencias');
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar experiencias' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar experiencias' }), 'brujula');
+    expect(companies()).toEqual(['Brújula Demo']);
+  });
+
+  it('Buscar por tecnología: dos experiencias en el mismo orden relativo', async () => {
+    await openFiltered('/admin/experiencias?q=spring');
+    await screen.findByRole('search', { name: 'Buscar experiencias' });
+    expect(companies()).toEqual(['Brújula Demo', 'Atlas Demo']);
+  });
+
+  it('Solo las ocultas: ?estado=ocultas lista solo la oculta, marcada', async () => {
+    const user = userEvent.setup();
+    await openFiltered('/admin/experiencias');
+    await screen.findByRole('search', { name: 'Buscar experiencias' });
+    await user.click(screen.getByRole('combobox', { name: 'Mostrar' }));
+    await user.click(await screen.findByRole('option', { name: 'Ocultas' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/experiencias?estado=ocultas');
+    expect(companies()).toEqual(['Terracota Demo']);
+    expect(screen.getByText('Oculta')).toBeInTheDocument();
+  });
+
+  it('Editar fuera del filtro: abre el diálogo y deja estado en la URL', async () => {
+    await openFiltered('/admin/experiencias?estado=ocultas&editar=e1');
+    expect(await screen.findByRole('dialog', { name: 'Editar Cobalto Ejemplo' })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/admin/experiencias?estado=ocultas',
+      ),
+    );
+    expect(screen.getByTestId('location')).not.toHaveTextContent('editar');
+  });
+
+  it('Valor desconocido: ?estado=borradas lista todas y no reescribe la URL', async () => {
+    await openFiltered('/admin/experiencias?estado=borradas');
+    await screen.findByRole('search', { name: 'Buscar experiencias' });
+    expect(rows()).toHaveLength(6);
+    expect(screen.getByRole('combobox', { name: 'Mostrar' })).toHaveTextContent('Todas');
+    expect(screen.getByTestId('location')).toHaveTextContent('?estado=borradas');
+  });
+
+  it('Ningún resultado y Limpiar filtros conserva otros parámetros', async () => {
+    const user = userEvent.setup();
+    await openFiltered('/admin/experiencias?q=zzzz&estado=ocultas&otro=1');
+    expect(await screen.findByText('Ningún resultado')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin\/experiencias\?otro=1$/);
+    expect(rows()).toHaveLength(6);
+  });
+
+  it('Lista vacía de datos: sin barra de búsqueda', async () => {
+    await openFiltered('/admin/experiencias', []);
+    expect(await screen.findByText('Todavía no hay experiencias')).toBeInTheDocument();
+    expect(screen.queryByRole('search')).toBeNull();
   });
 });
