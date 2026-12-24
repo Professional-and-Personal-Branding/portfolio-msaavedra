@@ -1,0 +1,28 @@
+{
+  "task": "translation.propose-en",
+  "promptVersion": 1,
+  "promptSha256": "b69ec129be07a94211abf52ae586444f28d5a1195ddf8721cacd6d0a711772f3",
+  "model": "claude-haiku-5-5",
+  "cacheKey": "23fb454d1f14724c7c378cac6a02f5313276e3b7263b6023525009614f6f57d5",
+  "recordedAt": "2026-12-24T00:00:00.000Z",
+  "sdkVersion": "1.9.0",
+  "pricingVerifiedAt": "2026-11-17",
+  "_nota": "Escrito a mano a partir de la forma documentada de la respuesta (no se grabó: no hay clave). Regrabar con npm run ai:eval -- --record.",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"campos\":[{\"ref\":\"c1\",\"items\":[\"Defined the team's coding and review standards and cut change cycle time by 30 %.\",\"Redesigned the reconciliation flow with events and removed a nightly bottleneck.\",\"Mentored the careers of three developers toward senior roles.\"]}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 420,
+      "output_tokens": 80,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0
+    },
+    "model": "claude-haiku-5-5"
+  }
+}

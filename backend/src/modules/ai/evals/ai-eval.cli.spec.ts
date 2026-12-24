@@ -190,7 +190,7 @@ describe('ai:eval --record', () => {
 
   it('graba un cassette por caso con sus campos y sin la clave', async () => {
     const { deps, written } = setup(env);
-    await runAiEvalCli(['--record'], deps);
+    await runAiEvalCli(['--record', '--task', 'ai.smoke'], deps);
     expect([...written.keys()].map((k) => k.split('\\').join('/')).sort()).toEqual([
       '/cassettes/ai.smoke/max-tokens.json',
       '/cassettes/ai.smoke/refusal.json',
