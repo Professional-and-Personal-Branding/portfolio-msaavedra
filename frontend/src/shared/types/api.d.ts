@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: 9ed8cf83eb8bd7d6e8c0d6c624c129563b5d38e23f7c24acdb2e8199ade82c1a
+// openapi-sha256: fb95e14df3dd6b531167e203aff6f273eeeea8a7f896238701414d6db844838c
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -1696,6 +1696,11 @@ export interface components {
             /** @description Vacante de la que salió el registro; nula en el alta manual o si se borró */
             jobPosting: components["schemas"]["ApplicationJobPostingResponse"] | null;
             jobUrl: string | null;
+            /**
+             * @description AAAA-MM-DD: próxima acción del owner; nula en los estados cerrados
+             * @example 2026-12-26
+             */
+            nextActionAt: string | null;
             /** @description Estados a los que puede pasar desde el actual (vacío si es final) */
             nextStatuses: components["schemas"]["ApplicationStatus"][];
             notes: string | null;
@@ -1706,6 +1711,8 @@ export interface components {
             /** @example Backend Senior */
             role: string;
             shareLink: components["schemas"]["ApplicationShareLinkResponse"] | null;
+            /** @description Proceso activo sin cambios de estado desde hace 7 (Por postular), 14 (Postulada), 10 (En entrevistas) o 5 (Oferta) días */
+            stale: boolean;
             status: components["schemas"]["ApplicationStatus"];
             /** @description ISO 8601 del último cambio efectivo de estado */
             statusChangedAt: string;
@@ -1880,6 +1887,11 @@ export interface components {
              * @example https://globex.example/jobs/1
              */
             jobUrl?: string | null;
+            /**
+             * @description `AAAA-MM-DD`: próxima acción. Solo en estados activos y hasta 365 días adelante; el pasado se admite.
+             * @example 2026-12-26
+             */
+            nextActionAt?: string | null;
             /** @description Notas libres (hasta 5000). No guardes datos de contacto de personas. */
             notes?: string | null;
             /**
@@ -2305,7 +2317,7 @@ export interface components {
             derivedMonths: number;
         };
         /** @enum {string} */
-        CvIssueCode: "profile.years-mismatch" | "date.invalid-format" | "date.end-before-start" | "date.ongoing-with-end" | "experience.multiple-current" | "i18n.missing-translation" | "i18n.highlights-count-mismatch" | "url.invalid" | "url.not-https" | "certification.expired" | "curated.orphan-reference" | "curated.conflicting-reference" | "curated.unmatched-filter-tag" | "curated.no-experiences";
+        CvIssueCode: "profile.years-mismatch" | "date.invalid-format" | "date.end-before-start" | "date.ongoing-with-end" | "experience.multiple-current" | "i18n.missing-translation" | "i18n.highlights-count-mismatch" | "url.invalid" | "url.not-https" | "certification.expired" | "curated.orphan-reference" | "curated.conflicting-reference" | "curated.unmatched-filter-tag" | "curated.no-experiences" | "curated.no-recent-views";
         CvIssueResponse: {
             /** @example profile.years-mismatch */
             code: components["schemas"]["CvIssueCode"];
@@ -3042,6 +3054,8 @@ export interface components {
             company?: string;
             curatedProfileId?: string | null;
             jobUrl?: string | null;
+            /** @description `AAAA-MM-DD`: próxima acción; `null` la quita. Un estado cerrado con fecha da 400. */
+            nextActionAt?: string | null;
             notes?: string | null;
             portal?: string | null;
             /** @description Puesto (1 a 160 caracteres) */

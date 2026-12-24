@@ -10687,6 +10687,16 @@
             "type": "string",
             "description": "ISO 8601 del último cambio efectivo de estado"
           },
+          "nextActionAt": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-26",
+            "description": "AAAA-MM-DD: próxima acción del owner; nula en los estados cerrados"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "Proceso activo sin cambios de estado desde hace 7 (Por postular), 14 (Postulada), 10 (En entrevistas) o 5 (Oferta) días"
+          },
           "curatedProfileId": {
             "type": "string",
             "nullable": true
@@ -10741,6 +10751,8 @@
           "status",
           "appliedAt",
           "statusChangedAt",
+          "nextActionAt",
+          "stale",
           "curatedProfileId",
           "profileSlug",
           "shareLink",
@@ -10823,6 +10835,12 @@
             "nullable": true,
             "description": "`AAAA-MM-DD`. Nula con `DRAFT`; si falta en otro estado, el día UTC del reloj. No puede pasar de mañana (UTC).",
             "example": "2026-11-20"
+          },
+          "nextActionAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "`AAAA-MM-DD`: próxima acción. Solo en estados activos y hasta 365 días adelante; el pasado se admite.",
+            "example": "2026-12-26"
           },
           "curatedProfileId": {
             "type": "string",
@@ -10947,6 +10965,11 @@
             "nullable": true,
             "description": "`AAAA-MM-DD`"
           },
+          "nextActionAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "`AAAA-MM-DD`: próxima acción; `null` la quita. Un estado cerrado con fecha da 400."
+          },
           "curatedProfileId": {
             "type": "string",
             "nullable": true
@@ -11011,7 +11034,8 @@
           "curated.orphan-reference",
           "curated.conflicting-reference",
           "curated.unmatched-filter-tag",
-          "curated.no-experiences"
+          "curated.no-experiences",
+          "curated.no-recent-views"
         ]
       },
       "CvSeverity": {
