@@ -63,7 +63,7 @@ export function ProfileStrip({ profile, onClear }: ProfileStripProps) {
   const archived = profile.archivedAt !== null;
   return (
     <div
-      className="surface flex flex-wrap items-center gap-x-4 gap-y-2 p-card"
+      className="surface mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 p-card"
       role="group"
       aria-label="Perfil elegido"
     >
