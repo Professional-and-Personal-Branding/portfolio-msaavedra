@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppRouter } from '@/app/router';
 import { ADMIN_CATEGORIES } from '@/test/fixtures/admin';
@@ -424,5 +425,136 @@ describe('SkillsPage — categoría y validación', () => {
     expect(buttons).toHaveLength(2);
     await user.click(buttons[1]!);
     expect(await screen.findByRole('dialog', { name: 'Nueva categoría' })).toBeInTheDocument();
+  });
+});
+
+function Probe() {
+  const location = useLocation();
+  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
+}
+
+const sk = (id: string, categoryId: string, name: string, order: number) => ({
+  id,
+  categoryId,
+  name,
+  tags: [],
+  order,
+});
+
+// Spring Boot vive en «Backend», con tres skills más; «Vacía» no tiene ninguna.
+const BUSCABLES: AdminSkillCategory[] = [
+  {
+    id: 'cat-b',
+    name: { es: 'Backend', en: 'Backend' },
+    order: 0,
+    skills: [
+      sk('s1', 'cat-b', 'Spring Boot', 0),
+      sk('s2', 'cat-b', 'Node.js', 1),
+      sk('s3', 'cat-b', 'Ñandú', 2),
+      sk('s4', 'cat-b', 'Kafka', 3),
+    ],
+  },
+  {
+    id: 'cat-f',
+    name: { es: 'Frontend', en: 'Frontend' },
+    order: 1,
+    skills: [sk('s5', 'cat-f', 'React', 0), sk('s6', 'cat-f', 'Vite', 1)],
+  },
+  { id: 'cat-v', name: { es: 'Vacía', en: 'Empty' }, order: 2, skills: [] },
+];
+
+async function openSearchable(route = '/admin/skills') {
+  server.use(
+    http.get(`${API}/admin/skill-categories`, () => HttpResponse.json(BUSCABLES)),
+    ...adminHandlers,
+  );
+  renderWithProviders(
+    <>
+      <AppRouter />
+      <Probe />
+    </>,
+    { route },
+  );
+  await screen.findByRole('search', { name: 'Buscar skills' });
+}
+
+const status = () => within(screen.getByRole('search')).getByRole('status');
+
+describe('SkillsPage — búsqueda', () => {
+  it('Buscar una skill: solo se ve la categoría de Spring Boot y el conteo de skills', async () => {
+    const user = userEvent.setup();
+    await openSearchable();
+    expect(status()).toHaveTextContent('6 skills');
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar skills' }), 'spring');
+
+    const backend = screen.getByRole('region', { name: 'Backend' });
+    expect(within(backend).getByText('Spring Boot')).toBeInTheDocument();
+    expect(within(backend).queryByText('Kafka')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Frontend' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Vacía' })).toBeNull();
+    expect(status()).toHaveTextContent('Mostrando 1 de 6 skills');
+    expect(screen.getByTestId('location')).toHaveTextContent('?q=spring');
+  });
+
+  it('busca sin tildes ni mayúsculas y no mira los tags ni el nombre de la categoría', async () => {
+    const user = userEvent.setup();
+    await openSearchable();
+    const campo = screen.getByRole('searchbox', { name: 'Buscar skills' });
+    await user.type(campo, 'NANDU');
+    expect(screen.getByText('Ñandú')).toBeInTheDocument();
+    await user.clear(campo);
+    await user.type(campo, 'frontend');
+    expect(screen.getByText('Ningún resultado')).toBeInTheDocument();
+  });
+
+  it('Escribir rápido: «spring boot» completo, con el espacio', async () => {
+    const user = userEvent.setup();
+    await openSearchable();
+    const campo = screen.getByRole('searchbox', { name: 'Buscar skills' });
+    await user.type(campo, 'spring boot');
+    expect(campo).toHaveValue('spring boot');
+    expect(screen.getByTestId('location')).toHaveTextContent('?q=spring+boot');
+    expect(screen.getByText('Spring Boot')).toBeInTheDocument();
+  });
+
+  it('Acciones de la categoría filtrada: Skill abre el alta en esa categoría', async () => {
+    const user = userEvent.setup();
+    await openSearchable('/admin/skills?q=spring');
+    await user.click(
+      within(screen.getByRole('region', { name: 'Backend' })).getByRole('button', {
+        name: /Skill/,
+      }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('combobox', { name: /Categoría/ })).toHaveTextContent(
+      'Backend',
+    );
+  });
+
+  it('Conteo de la categoría completo: sigue diciendo «4 skills» y Borrar advierte de las 4', async () => {
+    const user = userEvent.setup();
+    await openSearchable('/admin/skills?q=spring');
+    const backend = screen.getByRole('region', { name: 'Backend' });
+    expect(within(backend).getByText('4 skills')).toBeInTheDocument();
+    await user.click(within(backend).getByRole('button', { name: 'Borrar categoría Backend' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('también sus 4 skills');
+  });
+
+  it('Categorías vacías sin búsqueda: se ven con «Sin skills todavía.»', async () => {
+    await openSearchable();
+    expect(
+      within(screen.getByRole('region', { name: 'Vacía' })).getByText('Sin skills todavía.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Ningún resultado: «Mostrando 0 de 6 skills» y Limpiar filtros vacía la búsqueda', async () => {
+    const user = userEvent.setup();
+    await openSearchable('/admin/skills?q=zzzz');
+    expect(screen.getByText('Ningún resultado')).toBeInTheDocument();
+    expect(status()).toHaveTextContent('Mostrando 0 de 6 skills');
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin\/skills$/);
+    expect(screen.getByRole('searchbox', { name: 'Buscar skills' })).toHaveValue('');
+    expect(await screen.findByRole('region', { name: 'Vacía' })).toBeInTheDocument();
   });
 });
