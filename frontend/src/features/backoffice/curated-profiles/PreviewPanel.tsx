@@ -41,9 +41,19 @@ interface PreviewPanelProps {
 const MODE_OPTIONS = PREVIEW_MODES.map((value) => ({ value, label: MODE_LABELS[value] }));
 const PAPER_OPTIONS = PAPER_SIZES.map((value) => ({ value, label: PAPER_LABELS[value] }));
 
+/**
+ * En Móvil e Impresión el lienzo desplaza contenido sin controles propios (el `iframe` o la hoja):
+ * axe exige que una región desplazable sea alcanzable con el teclado (`scrollable-region-focusable`).
+ */
+const SCROLLABLE_CANVAS = {
+  tabIndex: 0,
+  role: 'region',
+  'aria-label': 'Vista previa desplazable',
+} as const;
+
 /** Lienzo con desplazamiento propio; desde `xl` el panel es fijo y el alto sale de la ventana (D5). */
 const CANVAS_CLASS =
-  'max-h-[70vh] overflow-y-auto overflow-x-hidden xl:max-h-[calc(100vh-var(--admin-action-bar-h)-12rem)]';
+  'max-h-[70vh] overflow-y-auto overflow-x-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:max-h-[calc(100vh-var(--admin-action-bar-h)-12rem)]';
 
 /**
  * Preview del borrador con los mismos componentes que la vista pública
@@ -125,12 +135,22 @@ export function PreviewPanel({
         {data ? (
           mode === 'impresion' ? (
             <ThemeProvider profileTokens={tokens} className="min-h-0">
-              <div data-testid="preview-canvas" data-mode={mode} className={CANVAS_CLASS}>
+              <div
+                data-testid="preview-canvas"
+                data-mode={mode}
+                className={CANVAS_CLASS}
+                {...SCROLLABLE_CANVAS}
+              >
                 <PrintPreview data={data} locale={locale} paper={paper} />
               </div>
             </ThemeProvider>
           ) : mode === 'movil' ? (
-            <div data-testid="preview-canvas" data-mode={mode} className={CANVAS_CLASS}>
+            <div
+              data-testid="preview-canvas"
+              data-mode={mode}
+              className={CANVAS_CLASS}
+              {...SCROLLABLE_CANVAS}
+            >
               <PreviewFrame locale={locale}>
                 <ThemeProvider profileTokens={frameTokens}>
                   <ProfileLayout

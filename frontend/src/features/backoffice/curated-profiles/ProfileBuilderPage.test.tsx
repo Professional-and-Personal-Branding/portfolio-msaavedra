@@ -1896,6 +1896,8 @@ describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
     // Sin animaciones de entrada dentro del marco: ninguna sección queda oculta esperando `inView`.
     const doc = (frame as HTMLIFrameElement).contentDocument;
     expect(doc?.querySelectorAll('[data-motion="on"]')).toHaveLength(0);
+    // El lienzo desplazable se alcanza con el teclado (axe: `scrollable-region-focusable`).
+    expect(screen.getByTestId('preview-canvas')).toHaveAttribute('tabindex', '0');
   });
 
   it('un valor desconocido abre Escritorio y Carta/A4 por defecto sin reescribir la URL', async () => {
