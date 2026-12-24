@@ -27,7 +27,7 @@
 
 ## 1. Punto de partida
 
-- [ ] 1.1 Confirmar en la rama lo que describe el Context de `design.md`:
+- [x] 1.1 Confirmar en la rama lo que describe el Context de `design.md`:
   - `GET /api/auth/me` devuelve tres claves.
   - `GetCurrentAdminUseCase.execute({ id, sessionVersion })`.
   - `JwtPayload` con `exp?`.
@@ -41,22 +41,22 @@
 
 ## 2. Backend: `expiresAt` en `/me` (D1, D2, D7)
 
-- [ ] 2.1 `domain/services/session-expiry.ts` con `parseSessionExpiry(exp: unknown): Date | null`: un entero > 0 en segundos da un `Date`; si no, `null`. Va sin imports de Nest, Prisma ni `jsonwebtoken`.
+- [x] 2.1 `domain/services/session-expiry.ts` con `parseSessionExpiry(exp: unknown): Date | null`: un entero > 0 en segundos da un `Date`; si no, `null`. Va sin imports de Nest, Prisma ni `jsonwebtoken`.
 
   Verificar: `session-expiry.spec.ts` cubre `1767000000` → `2025-12-29T09:20:00.000Z`, más `undefined`, `null`, `'1767000000'`, `1.5`, `0`, `-1`, `NaN` e `Infinity` → `null`. `test/architecture.spec.ts` sigue verde.
-- [ ] 2.2 `GetCurrentAdminUseCase.execute({ id, sessionVersion, expiresAt })`:
+- [x] 2.2 `GetCurrentAdminUseCase.execute({ id, sessionVersion, expiresAt })`:
   - Con `parseSessionExpiry(expiresAt) === null`, devuelve `SessionRevokedError`.
   - Si no, suma `sessionExpiresAt` a `AuthenticatedAdmin`.
   - `CurrentAdminOutput` y `toCurrentAdminOutput` van en `application/`.
 
   Verificar: `auth.use-cases.spec.ts`, con el repositorio mockeado, cubre una sesión válida con `sessionExpiresAt`, *Token sin caducidad* (`expiresAt: undefined` → error, sin cambiar el veredicto por `sv`), `sv` distinto y admin borrado. `admin-user.mapper.spec.ts` comprueba que `toCurrentAdminOutput` da exactamente `{ id, email, name, expiresAt }` con `toEqual` y sin `sessionVersion`.
-- [ ] 2.3 `JwtStrategy.validate` y `JwtAdminSessionVerifier.isAdminSession` pasan `payload.exp`.
+- [x] 2.3 `JwtStrategy.validate` y `JwtAdminSessionVerifier.isAdminSession` pasan `payload.exp`.
 
   Verificar: `jwt.strategy.spec.ts` comprueba que un payload sin `exp` da `UnauthorizedException` y que uno con `exp` deja `sessionExpiresAt` en `req.user`. `jwt-admin-session-verifier.spec.ts` comprueba que un token firmado sin `exp` da `false`.
-- [ ] 2.4 `AuthController.me` devuelve `toCurrentAdminOutput(admin)`. `docs/auth.response.ts` suma `CurrentAdminResponse extends AdminResponse`, con `expiresAt` (`format: 'date-time'`, requerido y con ejemplo). `@ApiOkResponse({ type: CurrentAdminResponse })` lleva una descripción que dice que el valor es el `exp` del token y que no prolonga la sesión. `LoginResponse.user` sigue en `AdminResponse`.
+- [x] 2.4 `AuthController.me` devuelve `toCurrentAdminOutput(admin)`. `docs/auth.response.ts` suma `CurrentAdminResponse extends AdminResponse`, con `expiresAt` (`format: 'date-time'`, requerido y con ejemplo). `@ApiOkResponse({ type: CurrentAdminResponse })` lleva una descripción que dice que el valor es el `exp` del token y que no prolonga la sesión. `LoginResponse.user` sigue en `AdminResponse`.
 
   Verificar: `npm run typecheck` y una revisión del diff: el controller no arma el objeto a mano.
-- [ ] 2.5 e2e:
+- [x] 2.5 e2e:
   - `auth.e2e-spec.ts` pasa el caso de `/me` a cuatro claves y suma *Token sin caducidad* (`/me` y `GET /api/admin/experiences`).
   - `admin-password.e2e-spec.ts` ajusta *La sesión que cambió sigue* y suma *Cambiar la contraseña trae un vencimiento nuevo*.
   - Nuevo `test/session-reauth.e2e-spec.ts`, con administradores propios (`reauth-e2e-*`, creados y borrados ahí) y un perfil propio. Cubre:
@@ -65,7 +65,7 @@
     - *Reintento del PATCH después de volver a entrar* y *Un POST repetido duplica*.
 
   Verificar: revisión del diff. La corrida va en 2.6.
-- [ ] 2.6 En `backend/`, contra **`portfolio_session_reauth_e2e`**:
+- [x] 2.6 En `backend/`, contra **`portfolio_session_reauth_e2e`**:
   - Crear la base y correr `npm run prisma:deploy`, `npm run seed` (base vacía) y `npm run build`.
   - Después correr `npm run lint`, `npm run typecheck`, `npm test` y `npm run test:e2e`.
 
@@ -73,16 +73,16 @@
 
 ## 3. Contrato (D3)
 
-- [ ] 3.1 `npm run openapi:export` en `backend/` y `npm run api:types` en `frontend/`.
+- [x] 3.1 `npm run openapi:export` en `backend/` y `npm run api:types` en `frontend/`.
 
   Verificar: el diff de `openapi.json` suma solo `CurrentAdminResponse` y la referencia de `/api/auth/me`, y `AdminResponse` no cambia. Correr `api:types` dos veces no deja diferencias. `api-types.spec.ts` (deriva) queda verde, y `paths` bajo `/api/auth/` son solo `login`, `logout`, `me` y `password`.
 
 ## 4. Frontend: store, middleware y sesión (D4, D6, D9)
 
-- [ ] 4.1 `auth/reauth-store.ts` (Zustand, chunk del panel) con `hadSession`, `adminId`, `email`, `status`, `reason`, la promesa compartida (`waitForReauth`, `resolveReauth`, `cancelReauth`), `skipped` (`noteSkipped` y `consumeSkipped`) y `requestDraftSnapshot`.
+- [x] 4.1 `auth/reauth-store.ts` (Zustand, chunk del panel) con `hadSession`, `adminId`, `email`, `status`, `reason`, la promesa compartida (`waitForReauth`, `resolveReauth`, `cancelReauth`), `skipped` (`noteSkipped` y `consumeSkipped`) y `requestDraftSnapshot`.
 
   Verificar: `reauth-store.spec.ts` cubre dos esperas que comparten la misma promesa, que cancelar rechaza a todas, que `consumeSkipped` vuelve a 0 y que una espera después de resolver crea una promesa nueva.
-- [ ] 4.2 `auth/reauth-middleware.ts` con `installReauthMiddleware()` (idempotente, `api.use`), importado por `BackofficeApp.tsx`. Hace el clon en `onRequest` (solo `PATCH` y `PUT` a `/api/admin/`, en un `WeakMap`) y la lógica de D6 en `onResponse`.
+- [x] 4.2 `auth/reauth-middleware.ts` con `installReauthMiddleware()` (idempotente, `api.use`), importado por `BackofficeApp.tsx`. Hace el clon en `onRequest` (solo `PATCH` y `PUT` a `/api/admin/`, en un `WeakMap`) y la lógica de D6 en `onResponse`.
 
   Verificar: `reauth-middleware.spec.ts`, con MSW y el `api` real, cubre:
   - Un `PATCH` con 401 espera, se reenvía una vez y resuelve con el 200.
@@ -97,7 +97,7 @@
   - Instalar dos veces no duplica el reenvío.
 
   El conteo exacto de peticiones por método se comprueba con los handlers de MSW.
-- [ ] 4.3 `auth/use-session.ts`:
+- [x] 4.3 `auth/use-session.ts`:
   - Tipo `CurrentAdminResponse`.
   - `useLogin` invalida `['auth','me']` en lugar de sembrar `data.user`.
   - `useChangePassword` invalida `/me` al terminar bien.
@@ -106,7 +106,7 @@
   - `frontend/src/test/fixtures/admin.ts` y `frontend/src/test/msw-admin.ts` devuelven `expiresAt`.
 
   Verificar: `LoginPage.test.tsx`, `AccountPage.test.tsx` y `ProfileBuilderPage.test.tsx` siguen verdes con el fixture nuevo. Un test de `notifyError` comprueba que un `HttpError(401)` no llama a `toast.error` y que un 409 sí. *Sin almacenamiento del token* sigue verde.
-- [ ] 4.4 `auth/use-session-expiry.ts` y `auth/SessionExpiryNotice.tsx`, montados en `AdminLayout`.
+- [x] 4.4 `auth/use-session-expiry.ts` y `auth/SessionExpiryNotice.tsx`, montados en `AdminLayout`.
 
   Verificar: `use-session-expiry.test.tsx`, con temporizadores falsos y la hora del sistema fijada, cubre los escenarios de *Aviso de sesión por vencer*:
   - *Cinco minutos antes*, *Con tiempo de sobra* (sin peticiones extra) y *Llega el vencimiento* (un solo `GET /api/auth/me`).
@@ -117,31 +117,31 @@
 
 ## 5. Frontend: diálogo y rutas protegidas (D4, D5)
 
-- [ ] 5.1 `auth/ReauthDialog.tsx` (`AlertDialog`) con los modos `expired` y `renew`, el email en solo lectura, el foco en la contraseña, Escape bloqueado en `expired`, los mensajes de 401 y 429, el chequeo de `user.id`, la contraseña vaciada al cerrar y el mensaje de acciones sin completar en `role="status"`.
+- [x] 5.1 `auth/ReauthDialog.tsx` (`AlertDialog`) con los modos `expired` y `renew`, el email en solo lectura, el foco en la contraseña, Escape bloqueado en `expired`, los mensajes de 401 y 429, el chequeo de `user.id`, la contraseña vaciada al cerrar y el mensaje de acciones sin completar en `role="status"`.
 
   Verificar: `ReauthDialog.test.tsx` cubre los escenarios de *Reautenticación en el lugar*: *Volver a entrar*, *Contraseña incorrecta*, *Demasiados intentos*, *Escape no cierra*, *Ir al login*, *Otra pestaña renovó la sesión*, *Otro administrador* y *Sin almacenamiento*. También cubre *Cancelar la renovación* y el texto en singular y en plural de las acciones sin completar.
-- [ ] 5.2 `auth/RequireSession.tsx`:
+- [x] 5.2 `auth/RequireSession.tsx`:
   - Con `hadSession`, un 401 no redirige y monta el diálogo.
   - Sin `hadSession`, se comporta como hoy.
   - Un 200 de `/me` marca `hadSession` con `adminId` y `email`.
 
   Verificar: `RequireSession.test.tsx` cubre *Sesión válida tras recargar*, *Sin sesión*, *Sesión caducada durante el uso* (la pantalla con un campo escrito sigue montada y con el mismo valor) y *Recargar con la sesión vencida*.
-- [ ] 5.3 Integración con el change 4.
+- [x] 5.3 Integración con el change 4.
 
   Verificar: un test en `ProfileBuilderPage.test.tsx` cubre *Guardar un perfil con la sesión vencida* (dos `PATCH`, «Perfil guardado» y la barra limpia), *Guardando mientras espera* y *El atajo no guarda con el diálogo abierto*. Otro test en `PortadaPage.test.tsx` cubre *PUT de la Portada*. Uno en `ShareLinks.test.tsx` cubre *Un POST se vuelve a ofrecer* (un solo `POST`, «1 acción no se completó» y el botón disponible). Uno en `ExperiencesPage.test.tsx` cubre *Un DELETE no se reintenta*. *Ir al login con un PATCH en espera* va en el test del constructor.
 
 ## 6. Frontend: borrador recuperable (D8)
 
-- [ ] 6.1 `curated-profiles/draft-recovery-store.ts` y su uso en `ProfileEditor`: copia solo si `dirty` al recibir `requestDraftSnapshot`, aviso **Recuperar / Descartar** encima de las pestañas, aviso extra si cambió el `updatedAt`, y borrado al recuperar, descartar, guardar con éxito o cerrar sesión.
+- [x] 6.1 `curated-profiles/draft-recovery-store.ts` y su uso en `ProfileEditor`: copia solo si `dirty` al recibir `requestDraftSnapshot`, aviso **Recuperar / Descartar** encima de las pestañas, aviso extra si cambió el `updatedAt`, y borrado al recuperar, descartar, guardar con éxito o cerrar sesión.
 
   Verificar: `draft-recovery-store.spec.ts` y casos en `ProfileBuilderPage.test.tsx` con los escenarios de *Borrador recuperable después del vencimiento de la sesión*: *Recuperar*, *Descartar*, *El perfil cambió después*, *Sin cambios no hay copia*, *Volver a entrar desde el diálogo no necesita copia*, *Cerrar sesión borra la copia*, *Guardar borra la copia* y *Sin almacenamiento del navegador* (con `vi.spyOn(Storage.prototype, 'setItem')` sin llamadas). *La copia no sobrevive a una recarga* se verifica en 8.3. Los tests vigentes de *Aviso antes de descartar un borrador sin guardar* y *El fin de la sesión no se bloquea* siguen verdes sin cambios.
-- [ ] 6.2 Cierre del código del frontend: en `frontend/`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` y `npm run perf:budget`.
+- [x] 6.2 Cierre del código del frontend: en `frontend/`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` y `npm run perf:budget`.
 
   Verificar: todo verde. El arranque público no cambia respecto de 1.1: los módulos nuevos están en el chunk del panel. La salida va en `verification/6.2-frontend.txt` con la diferencia de `perf:budget`.
 
 ## 7. Auditoría (D10)
 
-- [ ] 7.1 `frontend/scripts/check-a11y.mjs`: entrada `admin-sesion-por-vencer` en `ERROR_ENTRIES`, en las dos pasadas.
+- [x] 7.1 `frontend/scripts/check-a11y.mjs`: entrada `admin-sesion-por-vencer` en `ERROR_ENTRIES`, en las dos pasadas.
   - `setup` intercepta solo `GET /api/auth/me`: pide la respuesta real y devuelve el mismo cuerpo con `expiresAt` en ahora + 4 min. También cuenta los `POST /api/auth/login`.
   - `prepare` espera la franja, corre axe, pulsa **Renovar sesión**, espera el `alertdialog` con la contraseña enfocada y corre axe otra vez. Exige 0 logins.
 
@@ -149,15 +149,15 @@
 
 ## 8. App real sobre base descartable
 
-- [ ] 8.1 Preparar `portfolio_session_reauth_check`:
+- [x] 8.1 Preparar `portfolio_session_reauth_check`:
   - En `backend/`, correr `npm run prisma:deploy`, `SEED_DISPOSABLE_DB=1 npm run seed:example` y `npm run admin:bootstrap`, con credenciales de prueba generadas para la sesión (no las del owner).
   - Levantar la API en un puerto libre con `JWT_EXPIRES_IN=7m`, y la imagen de `frontend/Dockerfile` contra ella.
 
   Verificar: `npm run prisma:status` muestra `portfolio_session_reauth_check` y `GET /health` responde 200.
-- [ ] 8.2 Correr `A11Y_CHECK_DISPOSABLE_DB=1 A11Y_CHECK_PROFILE=ejemplo-backend A11Y_CHECK_ADMIN_EMAIL=… A11Y_CHECK_ADMIN_PASSWORD=… npm run a11y:check -- <base>` contra la app de 8.1, ya con `JWT_EXPIRES_IN=1d` (reiniciar la API).
+- [x] 8.2 Correr `A11Y_CHECK_DISPOSABLE_DB=1 A11Y_CHECK_PROFILE=ejemplo-backend A11Y_CHECK_ADMIN_EMAIL=… A11Y_CHECK_ADMIN_PASSWORD=… npm run a11y:check -- <base>` contra la app de 8.1, ya con `JWT_EXPIRES_IN=1d` (reiniciar la API).
 
   Verificar: sale con 0. `admin-sesion-por-vencer` figura en los dos viewports con 0 `serious` y 0 `critical`, y con 0 logins. `admin-login`, `admin-login-error`, `admin-builder` y las entradas de los changes 1 a 4 siguen sin violaciones bloqueantes. La salida va en `verification/8.2-a11y.txt`.
-- [ ] 8.3 Recorrer **TC-59** completo en Chrome (pasos del manual, 9.1) contra la app de 8.1 con `JWT_EXPIRES_IN=7m`. La sesión se abre por `fetch('/api/auth/login')` cuando el paso no pide usar el diálogo. En los pasos del diálogo se usa la contraseña de prueba de 8.1, nunca la del owner.
+- [x] 8.3 Recorrer **TC-59** completo en Chrome (pasos del manual, 9.1) contra la app de 8.1 con `JWT_EXPIRES_IN=7m`. La sesión se abre por `fetch('/api/auth/login')` cuando el paso no pide usar el diálogo. En los pasos del diálogo se usa la contraseña de prueba de 8.1, nunca la del owner.
 
   Verificar: transcripción en `verification/8.3-tc59.txt` con:
   - La hora de la franja.
@@ -172,7 +172,7 @@
 
 ## 9. Documentación
 
-- [ ] 9.1 `docs/MANUAL.md`:
+- [x] 9.1 `docs/MANUAL.md`:
   - **TC-59 — Volver a entrar sin perder lo que estaba editando** 🔍 en la sección 3, después de TC-58. La precondición es la base de ejemplo descartable con `JWT_EXPIRES_IN=7m`; los pasos son los de D11.
   - B1: el diálogo, Escape y el límite compartido con el login.
   - B9: **Recuperar / Descartar**.
@@ -182,13 +182,13 @@
   - § 6: la fila de TC-59 en la suite.
 
   Verificar: revisión del diff. El texto dice que no hay renovación sin contraseña y que una recarga pierde la copia.
-- [ ] 9.2 Capturas con `npm run manual:capture -- <base> --only tc59-sesion-por-vencer,tc59-reautenticar` (con `MANUAL_CAPTURE_DISPOSABLE_DB=1`) contra la app de 8.1. `capture-manual.mjs` suma las dos entradas con la interceptación de `/me` de D10. Si el script no admite `setup`, se le agrega el mismo gancho que en `check-a11y.mjs`.
+- [x] 9.2 Capturas con `npm run manual:capture -- <base> --only tc59-sesion-por-vencer,tc59-reautenticar` (con `MANUAL_CAPTURE_DISPOSABLE_DB=1`) contra la app de 8.1. `capture-manual.mjs` suma las dos entradas con la interceptación de `/me` de D10. Si el script no admite `setup`, se le agrega el mismo gancho que en `check-a11y.mjs`.
 
   Verificar: las dos imágenes están en `docs/manual/`, cada una pesa 150 KB o menos y el total no pasa de 8 MB. No sale ningún `POST /api/auth/login` durante la captura.
-- [ ] 9.3 `docs/manual/index.html` alineado con `MANUAL.md`: TC-59 con su `article`, el índice lateral, las imágenes nuevas y las pantallas B actualizadas.
+- [x] 9.3 `docs/manual/index.html` alineado con `MANUAL.md`: TC-59 con su `article`, el índice lateral, las imágenes nuevas y las pantallas B actualizadas.
 
   Verificar: `npm run manual:check` verde en `frontend/` e `index.html` de 1 MB o menos.
-- [ ] 9.4 `docs/CHANGELOG.md` (entrada del change) y `docs/backoffice/PROPUESTA-BACKOFFICE.md` § 5 (fila 5 marcada como hecha).
+- [x] 9.4 `docs/CHANGELOG.md` (entrada del change) y `docs/backoffice/PROPUESTA-BACKOFFICE.md` § 5 (fila 5 marcada como hecha).
 
   Verificar: revisión del diff.
 - [ ] 9.5 Al archivar, la § Roadmap de `CLAUDE.md` suma esta línea: `- [x] \`add-admin-session-reauth\` — reautenticación en el lugar: con la sesión vencida, un \`alertdialog\` sin desmontar la pantalla; se reenvían una vez solo los \`PATCH\` y \`PUT\` (los \`POST\` y \`DELETE\` se vuelven a ofrecer), copia del borrador del constructor en memoria y aviso «vence a las HH:MM» con \`expiresAt\` en \`GET /api/auth/me\` (solo ese campo; sin renovación deslizante ni \`/api/auth/refresh\`; un token sin \`exp\` se rechaza) (archivado AAAA-MM-DD)`. La sección «Decisiones tomadas» suma a la viñeta del backoffice: «Una sesión vencida abre la reautenticación en el lugar; solo `PATCH` y `PUT` se reenvían (change `add-admin-session-reauth`)».
@@ -197,17 +197,17 @@
 
 ## 10. Cierre
 
-- [ ] 10.1 Correr de nuevo todos los checks:
+- [x] 10.1 Correr de nuevo todos los checks:
   - `backend/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` contra `portfolio_session_reauth_e2e` y `npm run openapi:export`, sin diferencias en `openapi.json`.
   - `frontend/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run perf:budget`, `npm run manual:check` y `npm run api:types`, sin diferencias en `api.d.ts`.
 
   Verificar: todo verde. La salida va en `verification/10.1-cierre.txt`.
-- [ ] 10.2 Validar:
+- [x] 10.2 Validar:
   - `npx --no-install openspec validate add-admin-session-reauth --strict` y `npx --no-install openspec validate --all --strict`, sin «Archive would refuse» y sin fallas nuevas respecto de `main`. Las de requisitos de más de 500 caracteres ya archivados se reportan aparte.
   - Al archivar, confirmar que *Token JWT con caducidad*, *Revocación de sesiones por versión* y *Rutas protegidas y restauración de sesión* siguen existiendo con ese nombre exacto en `openspec/specs/`: ningún change anterior de la pila los renombró.
 
   Verificar: salida en `verification/10.2-validacion.txt`.
-- [ ] 10.3 Comprobar el alcance:
+- [x] 10.3 Comprobar el alcance:
   - `git diff --stat <punta de la rama del change 4> -- backend/prisma backend/scripts frontend/src/test/setup.ts frontend/src/app frontend/src/shared/lib/api-client.ts frontend/package.json backend/package.json` vacío.
   - Ninguna ruta `refresh` en `backend/src`.
   - La base `portfolio` del owner sin escrituras.
