@@ -1,0 +1,2 @@
+git diff --stat feat/add-admin-ui-kit -- backend/src backend/prisma backend/scripts frontend/src/test/setup.ts frontend/src/app/providers.tsx frontend/src/features/navigation frontend/src/themes frontend/package.json frontend/src/features/backoffice/shared/ListToolbar.tsx: vacío.
+Base `portfolio` del owner sin escrituras (no se tocó; ni a11y:check ni manual:capture ni la app corrieron contra ella). portfolio_list_toolbar_check creada, sembrada con el ejemplo y BORRADA al terminar (DROP DATABASE); API :3301 y vite preview :5174 apagados.

@@ -1,0 +1,26 @@
+Rama feat/add-admin-list-toolbar sobre feat/add-admin-ui-kit
+ancestro: ok
+src/features/backoffice/shared/ListToolbar.tsx
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+dist/assets/index-DKwgjC7m.js               485.53 kB │ gzip: 151.69 kB
+
+[32m✓ built in 419ms[39m
+| /assets/index-DKwgjC7m.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+ Test Files  101 passed (101)
+      Tests  1434 passed (1434)
+   Start at  21:14:10
+   Duration  72.80s (tests 63%, environment 21%, import 10%, setup 4%, transform 2%)
+
+    Isolate  101 workers spawned · ~1.48s startup each (spawn + environment, per file)
+             at least ~5.02s faster with isolate: false — reuses workers across files instead of one per file
+

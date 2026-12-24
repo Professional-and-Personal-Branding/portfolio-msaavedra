@@ -1,5 +1,16 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-admin-list-toolbar`)
+
+Búsqueda, filtros y agrupación en la URL de los listados del panel, solo en el frontend (sin cambios de contrato, tokens ni del arranque público; filtrado en el cliente).
+
+- **Búsqueda común.** `?q=` en Perfiles, Skills, Experiencias y Postulaciones, sin distinguir mayúsculas ni tildes y por subcadena (`foldText` y `matchesQuery`); la pestaña Selección del constructor conserva su criterio. Un campo con copia local (`useSearchParamText`) no pierde teclas y escribe con `replace`.
+- **Perfiles.** Los archivados quedan ocultos por defecto (**Mostrar**: `?estado=activos|archivados|todos`), con el conteo «Mostrando 8 de 9 perfiles»; el interruptor **Agrupar por tipo de rol** (`?agrupar=rol`) separa la lista en grupos con su encabezado.
+- **Skills y Experiencias.** Skills busca por nombre; Experiencias por empresa, rol, tags y tecnologías, con **Mostrar** (`?estado=todas|visibles|ocultas`) y `?editar=` que abre el diálogo aunque el ítem quede fuera del filtro.
+- **Postulaciones.** `?q=` filtra por empresa o puesto sobre lo que devolvió la API; **Estado** pasa al `Select` compartido y deja de pisar los demás parámetros. **Exportar CSV** sigue saliendo por estado.
+- **Sin resultados.** «Ningún resultado» con **Limpiar filtros** (una sola escritura de la URL), distinto del estado de lista vacía.
+- **Auditoría y manual.** `a11y:check` suma `admin-perfiles-agrupados` y `admin-skills-sin-resultados`; manual con TC-57 y B4, B5, B8 y B15 al día.
+
 ## Update — Diciembre 2026 (`add-admin-ui-kit`)
 
 Kit compartido del panel sobre los tokens actuales, solo en el frontend (sin cambios de contrato, tokens ni del arranque público).

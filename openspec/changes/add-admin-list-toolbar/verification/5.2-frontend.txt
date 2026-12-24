@@ -1,0 +1,23 @@
+== lint
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+== typecheck
+> tsc -b
+
+== test
+ Test Files  106 passed (106)
+      Tests  1508 passed (1508)
+== build
+dist/assets/index-BRYovl_E.css               70.09 kB │ gzip:  12.75 kB
+dist/assets/index-Echm-fuH.js               485.53 kB │ gzip: 151.69 kB
+[32m✓ built in 311ms[39m
+== perf:budget (referencia 1.1: 151,2 KB; arranque público sin cambios)
+| /assets/index-Echm-fuH.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+== diff contrato
+sin diferencias

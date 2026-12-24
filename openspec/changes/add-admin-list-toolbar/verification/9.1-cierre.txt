@@ -1,0 +1,20 @@
+== lint
+> eslint .
+
+== typecheck
+
+== test
+ Test Files  106 passed (106)
+      Tests  1509 passed (1509)
+== build
+dist/assets/index-B0QNht1W.js               485.53 kB │ gzip: 151.68 kB
+[32m✓ built in 388ms[39m
+== perf:budget (1.1: 151,2 KB)
+# Presupuesto de JS del arranque público
+| **Total** | | **151.2** |
+Presupuesto: 155 KB.
+== manual:check
+manual:check ok: 57 casos alineados, 65 imágenes (4.62 MB), index.html 411 KB, 239 ids.
+== openapi:export
+OpenAPI exportado a openapi.json: 64 rutas, 113 schemas
+sin diferencias de contrato
