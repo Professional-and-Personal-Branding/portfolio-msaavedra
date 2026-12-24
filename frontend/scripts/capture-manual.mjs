@@ -296,6 +296,8 @@ const MANIFEST = [
       ['esperar', 500],
     ],
   },
+  // Perfiles agrupados por tipo de rol (change `add-admin-list-toolbar`, TC-57). Sin escrituras.
+  { id: 'tc57-perfiles-agrupados', ruta: '/admin/perfiles?agrupar=rol', sesion: true, esperar: 'Backend' },
   { id: 'tc25-portada', ruta: '/admin/portada', sesion: true, esperar: 'Identidad y contacto' },
   {
     id: 'bo-portada-idioma',
