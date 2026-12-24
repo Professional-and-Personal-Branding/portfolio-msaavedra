@@ -29,6 +29,11 @@ export interface CuratedProfileProps {
   readonly visibility: CuratedVisibility;
   readonly accessToken: AccessToken;
   /**
+   * Vacante desde la que se creó (add-intake-smart-defaults, D1). Solo la fija la creación desde
+   * una vacante: no se edita, no se copia al duplicar y la persistencia no la reescribe.
+   */
+  readonly sourceJobPostingId: string | null;
+  /**
    * Ciclo de vida (add-curated-profile-lifecycle). Tres ejes disjuntos:
    * `visibility` decide quién puede abrirlo, `archivedAt` si sigue vivo y
    * `listed` si se enumera. Opcionales al construir: `create()` los normaliza.
@@ -137,6 +142,9 @@ export class CuratedProfile {
   }
   get accessToken(): AccessToken {
     return this.props.accessToken;
+  }
+  get sourceJobPostingId(): string | null {
+    return this.props.sourceJobPostingId;
   }
   get archivedAt(): Date | null {
     return this.props.archivedAt ?? null;

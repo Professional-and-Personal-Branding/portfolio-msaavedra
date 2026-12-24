@@ -1,0 +1,1 @@
+openspec validate add-tag-autocomplete --strict: valid; validate --all --strict: 58 passed, 0 failed. DB portfolio_tag_autocomplete_check borrada (queda solo portfolio).

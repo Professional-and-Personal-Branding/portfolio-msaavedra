@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
@@ -10,7 +11,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { IsISO8601, IsOptional } from 'class-validator';
+import { IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
 import { APP_CONFIG, AppConfig } from '../../../../config/configuration';
 import { adminValidationPipe } from '../../../../shared/infrastructure/http/admin-validation.pipe';
 import { toHttpException } from '../../../../shared/infrastructure/http/domain-error.mapper';
@@ -40,9 +41,21 @@ export class ViewsRangeQueryDto {
   @IsOptional()
   @IsISO8601()
   to?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 64,
+    description:
+      'Id del perfil curado: limita todo el agregado (también `byKind` y `previous`) a ese perfil. ' +
+      'Un perfil archivado responde con sus visitas; un id que no existe, 404',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  profileId?: string;
 }
 
 class CountBySlug {
+  @ApiProperty({ description: 'Id del perfil curado' }) profileId!: string;
   @ApiProperty() slug!: string;
   @ApiProperty() views!: number;
 }
@@ -77,6 +90,12 @@ class CountBySource {
   @ApiProperty({ example: 'indeed', description: 'Portal normalizado (`[a-z0-9-]`, hasta 32)' })
   source!: string;
   @ApiProperty() views!: number;
+}
+export class PreviousPeriodResponse {
+  @ApiProperty({ example: '2026-10-25T00:00:00.000Z' }) from!: string;
+  @ApiProperty({ example: '2026-11-23T23:59:59.999Z' }) to!: string;
+  @ApiProperty({ description: 'Visitas de personas (`HUMAN`) del período anterior' })
+  total!: number;
 }
 class CountByDay {
   @ApiProperty({ example: '2026-09-07' }) day!: string;
@@ -117,6 +136,12 @@ export class ProfileViewsResponse implements ProfileViewsOutput {
       'Visitas de personas (`HUMAN`) con portal (el del enlace o `?src=`), descendente. Las visitas sin portal no forman una fila: la suma es menor o igual que `total`',
   })
   bySource!: CountBySource[];
+  @ApiProperty({
+    type: PreviousPeriodResponse,
+    description:
+      'Período inmediatamente anterior, de la misma longitud que el pedido y con el mismo filtro de perfil; solo el total de visitas de personas (`HUMAN`)',
+  })
+  previous!: PreviousPeriodResponse;
 }
 
 @ApiTags('admin')
@@ -138,14 +163,20 @@ export class AdminAnalyticsController {
       'El rango `from`/`to` es cerrado: `to=hoy` incluye las visitas del día en curso. ' +
       'El origen se normaliza al host del `referrer` guardado; las visitas desde el propio sitio cuentan como `interno`. ' +
       '`total` y los desgloses cuentan solo las visitas de personas (`HUMAN`); `byKind` cuenta todas las del rango, también las propias (`OWNER`) y las de bots (`BOT`). ' +
-      '`byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal.',
+      '`byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal. ' +
+      'Con `profileId`, todo el agregado se limita a ese perfil.',
   })
   @ApiOkResponse({ type: ProfileViewsResponse })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'El perfil de `profileId` no existe',
+  })
   async views(@Query() query: ViewsRangeQueryDto): Promise<ProfileViewsOutput> {
     const result = await this.aggregate.execute({
       from: parseRangeStart(query.from),
       to: parseRangeEnd(query.to),
+      profileId: query.profileId,
       siteUrl: this.config.getOrThrow<AppConfig>(APP_CONFIG).frontendUrl,
     });
     if (!result.ok) throw toHttpException(result.error);

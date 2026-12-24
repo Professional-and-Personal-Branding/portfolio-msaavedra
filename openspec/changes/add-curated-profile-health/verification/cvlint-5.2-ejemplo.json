@@ -1,0 +1,53 @@
+{
+  "asOf": "2026-12",
+  "experience": {
+    "declaredYears": 11,
+    "derivedMonths": 144
+  },
+  "summary": {
+    "error": 0,
+    "warning": 2,
+    "info": 1
+  },
+  "issues": [
+    {
+      "code": "profile.years-mismatch",
+      "severity": "warning",
+      "entityType": "profile",
+      "entityId": "profile",
+      "entityLabel": "Alex Rivera Duarte",
+      "field": "yearsOfExperience",
+      "message": "Declarás 11 años de experiencia, pero las experiencias cargadas suman 12 años y 0 meses.",
+      "params": {
+        "declared": 11,
+        "months": 144,
+        "years": 12,
+        "remainderMonths": 0
+      }
+    },
+    {
+      "code": "i18n.missing-translation",
+      "severity": "warning",
+      "entityType": "curatedProfile",
+      "entityId": "ejemplo-borrador",
+      "entityLabel": "ejemplo-borrador",
+      "field": "description",
+      "message": "Falta el texto en inglés de description.",
+      "params": {
+        "locale": "en"
+      }
+    },
+    {
+      "code": "certification.expired",
+      "severity": "info",
+      "entityType": "certification",
+      "entityId": "certification#1",
+      "entityLabel": "Liderazgo técnico para equipos de ingeniería",
+      "field": "expiresAt",
+      "message": "Venció en 2025-12: el sitio la muestra como «Vencida».",
+      "params": {
+        "expiresAt": "2025-12"
+      }
+    }
+  ]
+}

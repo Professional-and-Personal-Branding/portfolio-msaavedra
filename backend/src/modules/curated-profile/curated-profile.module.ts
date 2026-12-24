@@ -21,6 +21,7 @@ import {
   UpdateCuratedProfileUseCase,
 } from './application/use-cases/admin/curated-profile-admin.use-cases';
 import { CreateCuratedProfileFromJobPostingUseCase } from './application/use-cases/admin/create-curated-profile-from-job-posting.use-case';
+import { SuggestBaseProfilesForJobPostingUseCase } from './application/use-cases/admin/suggest-base-profiles.use-case';
 import {
   ArchiveCuratedProfileUseCase,
   DuplicateCuratedProfileUseCase,
@@ -39,6 +40,8 @@ import {
   RevokeShareLinkUseCase,
 } from './application/use-cases/admin/share-links.use-cases';
 import { SHARE_CODE_GENERATOR } from './application/ports/share-code.generator';
+import { CURATED_PROFILE_INSPECTOR } from './application/ports/curated-profile-inspector';
+import { SHARE_LINK_ISSUER } from './application/ports/share-link-issuer';
 import { ProfileHeadCache } from './application/services/profile-head.cache';
 import { BuildSitemapUseCase } from './application/use-cases/build-sitemap.use-case';
 import { GetProfileHeadUseCase } from './application/use-cases/get-profile-head.use-case';
@@ -47,6 +50,8 @@ import { ResolveCuratedProfileUseCase } from './application/use-cases/resolve-cu
 import { CURATED_PROFILE_REPOSITORY } from './domain/repositories/curated-profile.repository';
 import { TAG_VOCABULARY_READER } from './domain/repositories/tag-vocabulary.reader';
 import { SHARE_LINK_REPOSITORY } from './domain/repositories/share-link.repository';
+import { ComposerCuratedProfileInspector } from './infrastructure/adapters/composer-curated-profile-inspector';
+import { UseCaseShareLinkIssuer } from './infrastructure/adapters/use-case-share-link-issuer';
 import { AdminShareLinkController } from './infrastructure/controllers/admin-share-link.controller';
 import { AdminCuratedProfileController } from './infrastructure/controllers/admin-curated-profile.controller';
 import { CuratedProfileController } from './infrastructure/controllers/curated-profile.controller';
@@ -88,6 +93,8 @@ import { CryptoShareCodeGenerator } from './infrastructure/security/crypto-share
     { provide: SHARE_LINK_REPOSITORY, useClass: PrismaShareLinkRepository },
     { provide: TAG_VOCABULARY_READER, useClass: PrismaTagVocabularyReader },
     { provide: SHARE_CODE_GENERATOR, useClass: CryptoShareCodeGenerator },
+    { provide: SHARE_LINK_ISSUER, useClass: UseCaseShareLinkIssuer },
+    { provide: CURATED_PROFILE_INSPECTOR, useClass: ComposerCuratedProfileInspector },
     { provide: CLOCK, useValue: systemClock },
     PortfolioSectionsLoader,
     CuratedProfileComposer,
@@ -97,6 +104,7 @@ import { CryptoShareCodeGenerator } from './infrastructure/security/crypto-share
     GetCuratedProfileAdminUseCase,
     CreateCuratedProfileUseCase,
     CreateCuratedProfileFromJobPostingUseCase,
+    SuggestBaseProfilesForJobPostingUseCase,
     UpdateCuratedProfileUseCase,
     DeleteCuratedProfileUseCase,
     PreviewCuratedProfileUseCase,
@@ -115,6 +123,12 @@ import { CryptoShareCodeGenerator } from './infrastructure/security/crypto-share
     // Una sola instancia por proceso: la caché vive lo que vive la API.
     { provide: ProfileHeadCache, useValue: new ProfileHeadCache() },
   ],
-  exports: [ResolveCuratedProfileUseCase, ListCuratedProfilesUseCase, CURATED_PROFILE_REPOSITORY],
+  exports: [
+    ResolveCuratedProfileUseCase,
+    ListCuratedProfilesUseCase,
+    CURATED_PROFILE_REPOSITORY,
+    SHARE_LINK_ISSUER,
+    CURATED_PROFILE_INSPECTOR,
+  ],
 })
 export class CuratedProfileModule {}

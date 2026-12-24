@@ -1,0 +1,68 @@
+# 8.3 TC-59 en Chrome (puppeteer-core) contra la app de 8.1 - 23 de diciembre de 2026
+
+Imagen frontend/Dockerfile (Caddy, localhost:8091) + API de la rama (localhost:3301) + base portfolio_session_reauth_check. Sesión abierta por fetch('/api/auth/login'); la contraseña de prueba no se registra. Cada línea lleva el tiempo desde el inicio de su corrida.
+
+## Fase 1 - API con JWT_EXPIRES_IN=7m (paso 1, /me, storage, consola)
+[+2s] login por fetch: 200
+[+3s] /me claves: id,email,name,expiresAt expiresAt=2026-12-24T03:16:57.000Z
+[+3s] vencimiento real 11:16:57 PM (login + 420s)
+[+122s] franja: "Tu sesión vence a las 23:16. Guardá tus cambios o renovala.Renovar sesión" (login + 120s)
+[+122s] Renovar sesión: true
+[+122s] alertdialog abierto, foco en input type=password; texto: "Renovar la sesión | Escribí tu contraseña para empezar una sesión nueva. No perdés nada de lo que estás editando. | Email | Contraseña | Cancelar | Ir al login | Volver a entrar"
+[+122s] Cancelar: true
+[+122s] diálogo cerrado: true; franja sigue: true
+[+122s] POST /api/auth/login hasta ahora (navegador): 1
+[+122s] Renovar sesión: true
+[+122s] Volver a entrar: true
+[+122s] diálogo cerrado; nuevo vencimiento 11:18:57 PM; franja sigue: false
+[+122s] storage: localStorage=0 sessionStorage=0
+[+122s] escrituras: ["POST /api/auth/login","POST /api/admin/curated-profiles/preview","POST /api/auth/login","POST /api/admin/curated-profiles/preview"]
+[+122s] refresh: false
+[+122s] consola errores: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+
+## Fase 2a - API con JWT_EXPIRES_IN=3m: vencimiento natural con un cambio sin guardar
+[+3s] vencimiento natural a las 11:22:31 PM; espero 181s con un cambio sin guardar
+[+184s] el cuadro apareció solo al vencer; título en el campo: "Ingeniera Backend Java natural"; Cancelar disponible: false
+[+184s] Volver a entrar: cuadro cerrado; título conservado: "Ingeniera Backend Java natural"; POST /api/auth/login: 1
+
+## Fase 2 - pasos 2 a 5 (401 de las escrituras provocado revocando la sesión: cambio de contraseña desde otro contexto del navegador)
+[+2s] login por fetch: 200
+[+3s] título original: "Ingeniera Backend Java TC59 TC59"
+[+3s] título editado: "Ingeniera Backend Java TC59 TC59 TC59"
+[+39s] sesión revocada desde otro contexto (cambio de contraseña: 200)
+[+39s] cuadro "Tu sesión venció" abierto: true; barra dice "Guardando…": true
+[+40s] Ctrl+S con el cuadro abierto: peticiones nuevas a /api/admin/: 0
+[+40s] PATCH hasta ahora: 1 (esperado 1)
+[+61s] Volver a entrar: cuadro cerrado, "Perfil guardado" a la vista, barra sin cambios: true
+[+61s] PATCH al perfil: 2 (esperado 2), POST /api/auth/login: 1 (esperado 1)
+[+61s] escrituras: ["PATCH /api/admin/curated-profiles/cmy0ze9zo001gucssffsl4a99","POST /api/auth/login","PATCH /api/admin/curated-profiles/cmy0ze9zo001gucssffsl4a99","POST /api/admin/curated-profiles/preview"]
+[+98s] sesión revocada desde otro contexto (cambio de contraseña: 200)
+[+98s] Crear enlace: true
+[+119s] aviso "1 acción no se completó: volvé a hacerla" visible; POST a share-links: 1 (esperado 1, sin reenvío); enlaces antes/después: 0/0
+[+119s] escrituras: ["POST /api/admin/curated-profiles/cmy0ze9zo001gucssffsl4a99/share-links","POST /api/auth/login","POST /api/admin/curated-profiles/preview"]
+[+156s] sesión revocada desde otro contexto (cambio de contraseña: 200)
+[+176s] la vista previa no abrió el cuadro; pulso Guardar
+[+176s] cuadro abierto con cambios sin guardar
+[+176s] en el login: /admin/login
+[+176s] en la ficha (la misma); aviso: "Hay cambios sin guardar de las 23:28 que se interrumpieron porque venció la sesión.RecuperarDescartar"; título ahora: "Ingeniera Backend Java TC59 TC59 TC59"
+[+177s] tras Recuperar, título: "Ingeniera Backend Java TC59 TC59 TC59 recuperable"; aviso presente: false; barra "Cambios sin guardar": true
+[+177s] storage: localStorage=0 sessionStorage=0
+[+213s] sesión revocada desde otro contexto (cambio de contraseña: 200)
+
+## Fase 3 - paso 5 (recarga) y paso 6 (otra pestaña), con la revocación antes de editar para que la vista previa abra el cuadro
+[+2s] login por fetch: 200
+[+3s] título original: "Ingeniera Backend Java TC59 TC59 TC59"
+[+39s] sesión revocada desde otro contexto (cambio de contraseña: 200)
+[+40s] aviso presente tras el login; recargo la página
+[+41s] tras recargar, aviso presente: false (esperado false)
+[+77s] sesión revocada desde otro contexto (cambio de contraseña: 200)
+[+78s] cuadro abierto en la pestaña 1
+[+79s] pestaña 2: login por fetch 200
+[+79s] al volver a la pestaña 1, el cuadro se cerró solo: true; lo escrito sigue: "Ingeniera Backend Java TC59 TC59 TC59 x"
+[+79s] storage: localStorage=0 sessionStorage=0
+[+79s] refresh en las peticiones: false
+[+79s] consola errores: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+
+## Notas
+- El script de la fase 2 se detuvo en el paso 5b por un orden de acciones propio del script (editaba antes de revocar, y la vista previa ya había salido con la sesión vigente); la fase 3 repite el paso 5b y el 6 con el orden correcto. Antes de eso, dos corridas fallaron por el límite de 5 intentos por minuto del login (compartido con el cambio de contraseña): el script se espació.
+- Los 401 de la consola son los del navegador ante GET /api/auth/me sin sesión y ante la escritura rechazada; no hay errores del código de la página.

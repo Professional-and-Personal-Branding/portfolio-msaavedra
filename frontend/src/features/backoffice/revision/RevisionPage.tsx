@@ -130,7 +130,7 @@ function EntityGroup({ title, issues }: { title: string; issues: CvIssue[] }) {
             </div>
             <Button asChild variant="outline" size="sm">
               <Link
-                to={issueHref(issue.entityType, issue.entityId)}
+                to={issueHref(issue.entityType, issue.entityId, issue.code, issue.field)}
                 aria-label={`Abrir ${issue.entityLabel}`}
               >
                 Abrir

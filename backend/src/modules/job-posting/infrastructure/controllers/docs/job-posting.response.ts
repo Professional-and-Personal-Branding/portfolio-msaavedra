@@ -74,5 +74,10 @@ export class JobPostingSuggestionResponse implements JobPostingSuggestionOutput 
   })
   suggestedFilterTags!: string[];
   @ApiProperty({ description: 'Hasta 120 caracteres' }) suggestedTitle!: string;
-  @ApiProperty({ example: 'acme-ejemplo-tech-lead-backend' }) suggestedSlugBase!: string;
+  @ApiProperty({
+    example: 'tech-lead-backend',
+    description:
+      'Base de slug neutra: el puesto sin la empresa, o el primer tag sugerido, o «perfil»',
+  })
+  suggestedSlugBase!: string;
 }

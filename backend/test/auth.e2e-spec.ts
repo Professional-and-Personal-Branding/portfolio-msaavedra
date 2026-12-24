@@ -80,7 +80,21 @@ describe('Autenticación del backoffice (e2e)', () => {
       const token = await login(app);
       const res = await get('/api/auth/me').set('Authorization', `Bearer ${token}`);
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ id: adminId, email: E2E_ADMIN.email, name: E2E_ADMIN.name });
+      expect(Object.keys(res.body).sort()).toEqual(['email', 'expiresAt', 'id', 'name']);
+      expect(res.body).toMatchObject({ id: adminId, email: E2E_ADMIN.email, name: E2E_ADMIN.name });
+      expect(Number.isNaN(Date.parse(res.body.expiresAt))).toBe(false);
+    });
+
+    it('token sin caducidad (sin claim exp) → 401 en /me y en /api/admin/*', async () => {
+      // Firmado con el secreto, con sub vigente pero sin `exp`: antes valía para siempre.
+      const eternal = new JwtService({ secret: process.env.JWT_SECRET as string }).sign(
+        { email: E2E_ADMIN.email, name: E2E_ADMIN.name, sv: 0 },
+        { subject: adminId },
+      );
+      const me = await get('/api/auth/me').set('Authorization', `Bearer ${eternal}`);
+      expect(me.status).toBe(401);
+      const admin = await get('/api/admin/experiences').set('Authorization', `Bearer ${eternal}`);
+      expect(admin.status).toBe(401);
     });
 
     it('token con firma inválida o expirado → 401', async () => {
@@ -172,7 +186,7 @@ describe('Autenticación del backoffice (e2e)', () => {
 
       const me = await get('/api/auth/me').set('Cookie', cookie);
       expect(me.status).toBe(200);
-      expect(me.body).toEqual({ id: adminId, email: E2E_ADMIN.email, name: E2E_ADMIN.name });
+      expect(me.body).toMatchObject({ id: adminId, email: E2E_ADMIN.email, name: E2E_ADMIN.name });
 
       expect((await get('/api/admin/experiences').set('Cookie', cookie)).status).toBe(200);
     });

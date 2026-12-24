@@ -1,6 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsArray, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { APPLICATION_STATUSES, ApplicationStatus } from '../../../domain/application-status';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,6 +83,17 @@ export class CreateApplicationDto {
   @Matches(DAY, { message: 'appliedAt debe tener el formato AAAA-MM-DD' })
   appliedAt?: string | null;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      '`AAAA-MM-DD`: próxima acción. Solo en estados activos y hasta 365 días adelante; el pasado se admite.',
+    example: '2026-12-26',
+  })
+  @IsOptional()
+  @Matches(DAY, { message: 'nextActionAt debe tener el formato AAAA-MM-DD' })
+  nextActionAt?: string | null;
+
   @ApiPropertyOptional({ type: String, nullable: true, description: 'Id del perfil curado' })
   @IsOptional()
   @IsString()
@@ -89,6 +109,81 @@ export class CreateApplicationDto {
   @IsString()
   @MaxLength(64)
   shareLinkId?: string | null;
+}
+
+/**
+ * Cuerpo de registrar una postulación en un paso (change `add-application-from-job-posting`, D7).
+ * Sin `status`, `appliedAt` ni `shareLinkId`: nace en `DRAFT` y el enlace lo emite el caso de uso;
+ * mandarlos da 400 por campo desconocido.
+ */
+export class RegisterApplicationDto {
+  @ApiProperty({ description: 'Empresa (1 a 120 caracteres tras recortar)', example: 'Globex' })
+  @IsString()
+  @MaxLength(500)
+  company!: string;
+
+  @ApiProperty({ description: 'Puesto (1 a 160 caracteres)', example: 'Backend Senior' })
+  @IsString()
+  @MaxLength(500)
+  role!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'URL absoluta http o https de la vacante (hasta 2048)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  jobUrl?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Portal (`[a-z0-9-]`, hasta 32 caracteres); también es el del enlace emitido',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  portal?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Notas libres (hasta 5000)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20000)
+  notes?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Id del perfil curado; obligatorio con `createShareLink`',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  curatedProfileId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Id de la vacante importada de la que sale la postulación',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  jobPostingId?: string | null;
+
+  @ApiProperty({ description: 'Emitir un enlace de seguimiento `MANUAL` del perfil y asociarlo' })
+  @IsBoolean()
+  createShareLink!: boolean;
+
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'UUID v4 que genera el diálogo al abrirse: una clave ya registrada devuelve esa postulación (200)',
+  })
+  @IsUUID('4')
+  registrationKey!: string;
 }
 
 /** Cambios parciales; `null` vacía lo opcional. El estado pasa por la máquina de transiciones. */
@@ -136,6 +231,16 @@ export class UpdateApplicationDto {
   @IsOptional()
   @Matches(DAY, { message: 'appliedAt debe tener el formato AAAA-MM-DD' })
   appliedAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      '`AAAA-MM-DD`: próxima acción; `null` la quita. Un estado cerrado con fecha da 400.',
+  })
+  @IsOptional()
+  @Matches(DAY, { message: 'nextActionAt debe tener el formato AAAA-MM-DD' })
+  nextActionAt?: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()

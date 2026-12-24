@@ -15,26 +15,51 @@
  * `admin-login-error` (el POST del login se responde 401 desde el navegador, sin tocar la API) y,
  * con panel, `admin-experiencias-error` («Guardar» vacío: validación del cliente, sin POST) y
  * `admin-postulaciones-error` (lo mismo con «Nueva postulación», change `add-application-tracking`).
+ * `admin-tags-combobox` (change `add-tag-autocomplete`, D10) abre «Nueva experiencia», da foco a Tags y abre la
+ * lista con flecha abajo; audita con la lista abierta y comprueba con el teclado `aria-activedescendant` y que
+ * un primer Escape cierre solo la lista y un segundo cierre el diálogo, con cero escrituras a `/api/admin/`.
  * `admin-integraciones-error` (change `add-integrations-foundation`) pulsa «Guardar» con la credencial
  * vacía; solo hay formulario si la API tiene un proveedor cuya credencial no viene de una variable de
  * entorno: sin él (p. ej. producción, sin proveedores) la entrada audita la pantalla tal cual está.
  * `admin-skills-error` (categoría vacía, sin POST), `admin-404` (`/admin/no-existe`) y `admin-builder-diseno`
  * (`?tab=diseno`, con recorrido de teclado) son de `fix-admin-quick-frictions` (D11).
+ * `admin-mover-item` (modo mover de una certificación con el teclado, cero escrituras) es de
+ * `add-inline-visibility-and-reorder` (D10).
+ * `admin-menu-mas` (el menú «Más» de la primera fila de Perfiles abierto con el teclado) y `admin-borrar-con-impacto`
+ * (el diálogo de borrado del primer proyecto, con el impacto calculado), las dos con cero escrituras, son de
+ * `add-safe-delete-with-impact` (D10), que también pasa `admin-confirm-destructive` por el menú «Más».
+ * `admin-postulaciones-seguimiento` (el menú «Seguimiento de …» de la primera fila de Postulaciones abierto con el
+ * teclado, con el grupo «Pasar a» y cero escrituras) es de `add-application-follow-up` (D13).
  * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
  * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
  * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
+ * `admin-builder-salud` (`?tab=publicacion` del perfil `ejemplo-dirigido`, con el panel «Antes de publicar» y el `<details>` de
+ * faltantes abiertos, sin escrituras) es de `add-curated-profile-health` (D16): su `setup` agrega el tag
+ * `a11y-sin-coincidencias` a ese perfil, solo si no lo tiene, para que haya un hallazgo de tag sin coincidencias.
  * `admin-skills-sin-resultados` («Ningún resultado» con **Limpiar filtros** y cero escrituras) son de
  * `add-admin-list-toolbar` (D10).
  * `admin-builder-movil` (`?vista=movil`, con axe también dentro del `iframe` «Vista previa en móvil») y
  * `admin-builder-impresion` (`?vista=impresion&papel=carta`) son de `add-builder-action-bar-and-preview-modes` (D10).
+ * `admin-sesion-por-vencer` (change `add-admin-session-reauth`, D10) responde `GET /api/auth/me` desde el navegador con
+ * `expiresAt` a 4 minutos, audita con la franja a la vista, pulsa «Renovar sesión» y audita con el
+ * `alertdialog` abierto; sin escribir en los campos y exigiendo 0 `POST /api/auth/login`.
+ * `admin-registrar-postulacion` (change `add-application-from-job-posting`, D15) abre
+ * `/admin/postulaciones?nueva=1&perfil={id}` con el diálogo de alta precargado y la casilla «Crear enlace de
+ * seguimiento» marcada, y lo audita **sin pulsar Registrar**: exige 0 escrituras a `/api/admin/`. El paso «Listo»
+ * no se audita porque exigiría escribir; se recorre en TC-62.
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
+ * `admin-dashboard-perfil` (`/admin?perfil=<id de all>`, con la franja «Mostrando solo all» y las filas de «Por enlace») y
+ * `admin-builder-actividad` (`?tab=publicacion` de `all`, con la región «Actividad · últimos 30 días» y al menos una fila de
+ * enlace) son de `add-dashboard-profile-filter` (D11); las dos usan las visitas que ya siembra `seedShareLinkVisits`
+ * y exigen cero escrituras a `/api/admin/`.
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
  * se abre con `fetch('/api/auth/login')` desde la página, sin escribir la contraseña en un campo.
  * Para que `admin-postulaciones` audite una lista con filas, antes de recorrer el panel crea (por
  * la API, una sola vez) cinco postulaciones de prueba «Auditoría a11y …» en la base descartable;
  * y para `admin-desde-vacante-analisis` importa, por la API y sin red, una vacante PEGADA ficticia
- * («Auditoría a11y — vacante») que el análisis muestra con su cobertura.
+ * («Auditoría a11y — vacante») que el análisis muestra con su cobertura y con el grupo «Punto de
+ * partida» (espera un perfil base sugerido y no pulsa **Crear borrador**).
  * Para que `admin-dashboard-tablas` audite las tablas «Por enlace» y «Por portal» con filas (change
  * `polish-pre-deploy-cleanup`, D8) crea, una sola vez, un enlace de seguimiento con etiqueta larga en
  * el perfil `all` y registra desde Node, sin la cookie del panel y con un User-Agent de navegador
@@ -422,6 +447,44 @@ function credentialErrorEntry() {
   };
 }
 
+/** Cuenta las escrituras (`POST`, `PATCH`, `PUT`, `DELETE`) a `/api/admin/` en `page.adminWrites`. */
+async function countAdminWrites(page) {
+  page.adminWrites = 0;
+  page.on('request', (request) => {
+    if (
+      ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+      request.url().includes('/api/admin/')
+    )
+      page.adminWrites++;
+  });
+}
+
+/**
+ * Abre el menú «Más acciones de …» de la primera fila con el teclado y elige un ítem por su texto
+ * (add-safe-delete-with-impact, D10). Devuelve el problema, o `null` si pudo elegirlo.
+ */
+async function openRowMenuItem(page, itemText) {
+  const focused = await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((b) =>
+      (b.getAttribute('aria-label') ?? '').startsWith('Más acciones de '),
+    );
+    button?.focus();
+    return Boolean(button);
+  });
+  if (!focused) return 'no hay ningún botón «Más acciones de …»';
+  await page.keyboard.press('Enter');
+  if (!(await waitFor(page, () => Boolean(document.querySelector('[role="menu"]')))))
+    return 'no se abrió el menú «Más» en 5 s';
+  const chosen = await page.evaluate((text) => {
+    const item = [...document.querySelectorAll('[role="menuitem"]')].find(
+      (i) => i.textContent?.trim() === text,
+    );
+    item?.click();
+    return Boolean(item);
+  }, itemText);
+  return chosen ? null : `el menú no tiene el ítem «${itemText}»`;
+}
+
 /**
  * Entradas con un mensaje de error a la vista (change `fix-error-contrast-and-date-modified`, D4):
  * `setup(page)` corre antes de navegar y `prepare(page)` después de `settle` y antes de axe;
@@ -487,6 +550,48 @@ const ERROR_ENTRIES = {
   // elige «Vista previa» (el editor ocupa la pantalla), espera el `h1` dentro del `iframe` e
   // inyecta axe también en el marco, para que `axe.run(document)` lo recorra. Si el marco no
   // muestra un `h1` en 5 s, o axe no llega a analizar nodos de su documento, es un problema.
+  // Pestaña Publicación con «Antes de publicar» (change `add-curated-profile-health`, D16): espera el
+  // panel con al menos un hallazgo de tag sin coincidencias y su enlace «Abrir», abre el `<details>` de
+  // faltantes si existe (para que axe lo recorra abierto) y exige cero escrituras a /api/admin/.
+  'admin-builder-salud': {
+    // El constructor pide la vista previa con un `POST /api/admin/curated-profiles/preview`: es una
+    // lectura que viaja por POST (no guarda nada), así que no cuenta como escritura.
+    async setup(page) {
+      page.adminWrites = 0;
+      page.on('request', (request) => {
+        if (
+          ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+          request.url().includes('/api/admin/') &&
+          !request.url().includes('/api/admin/curated-profiles/preview')
+        )
+          page.adminWrites++;
+      });
+    },
+    async prepare(page) {
+      const seen = await waitFor(page, () => {
+        const panel = [...document.querySelectorAll('section')].find(
+          (s) => s.getAttribute('aria-labelledby') === 'antes-de-publicar',
+        );
+        return Boolean(
+          panel &&
+          /no coincide con ninguna/i.test(panel.textContent ?? '') &&
+          panel.querySelector('a'),
+        );
+      });
+      const problems = seen
+        ? []
+        : ['no apareció «Antes de publicar» con el hallazgo del tag sin coincidencias y su enlace'];
+      await page.evaluate(() => {
+        for (const details of document.querySelectorAll(
+          'section[aria-labelledby="antes-de-publicar"] details',
+        ))
+          details.open = true;
+      });
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
   'admin-builder-movil': {
     async prepare(page) {
       await showPreviewColumn(page);
@@ -526,8 +631,78 @@ const ERROR_ENTRIES = {
     },
   },
   'admin-integraciones-error': credentialErrorEntry(),
-  // Confirmación destructiva abierta (change `add-admin-ui-kit`, D9): pulsa el primer «Borrar …» de
-  // Experiencias, espera el diálogo «Borrar experiencia» y exige cero DELETE (nunca se confirma).
+  // Combobox de tags (change `add-tag-autocomplete`, D10): abre «Nueva experiencia», da foco a Tags y
+  // abre la lista con flecha abajo (se reintenta hasta 5 s: el vocabulario llega de cinco consultas).
+  // `prepare` deja la lista abierta para axe y comprueba `aria-activedescendant` tras una segunda flecha;
+  // `finish` corre después de axe: Escape cierra solo la lista y un segundo Escape cierra el diálogo
+  // sin aviso. Nunca se escribe en los campos de otro formulario ni se guarda: cero escrituras.
+  'admin-tags-combobox': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      if (!(await clickButton(page, 'Nueva experiencia')))
+        return ['no hay botón «Nueva experiencia»'];
+      if (!(await waitFor(page, () => document.querySelector('[role="dialog"]'))))
+        return ['no se abrió el diálogo'];
+      const focused = await page.evaluate(() => {
+        const label = [...document.querySelectorAll('[role="dialog"] label')].find(
+          (l) => l.textContent?.trim() === 'Tags',
+        );
+        const field = label ? document.getElementById(label.htmlFor) : null;
+        field?.focus();
+        return field?.getAttribute('role') === 'combobox';
+      });
+      if (!focused) return ['no se pudo dar foco al combobox «Tags»'];
+      const expanded = () =>
+        page.evaluate(
+          () =>
+            Boolean(document.querySelector('[role="listbox"]')) &&
+            document.activeElement?.getAttribute('aria-expanded') === 'true',
+        );
+      let open = false;
+      for (let i = 0; i < 20 && !open; i++) {
+        await page.keyboard.press('ArrowDown');
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        open = await expanded();
+      }
+      if (!open) return ['el listbox de Tags no apareció en 5 s'];
+      await page.keyboard.press('ArrowDown');
+      const problems = [];
+      const active = await page.evaluate(() => {
+        const id = document.activeElement?.getAttribute('aria-activedescendant');
+        return Boolean(id && document.getElementById(id)?.getAttribute('role') === 'option');
+      });
+      if (!active) problems.push('aria-activedescendant no apunta a una opción existente');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return problems;
+    },
+    async finish(page) {
+      const problems = [];
+      await page.keyboard.press('Escape');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const afterFirst = await page.evaluate(() => ({
+        collapsed:
+          document.querySelector('[role="combobox"][aria-expanded="true"]') === null &&
+          document.querySelector('[role="listbox"]') === null,
+        dialog: Boolean(document.querySelector('[role="dialog"]')),
+      }));
+      if (!afterFirst.collapsed) problems.push('el primer Escape no cerró la lista');
+      if (!afterFirst.dialog) problems.push('el primer Escape cerró el diálogo');
+      await page.keyboard.press('Escape');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const afterSecond = await page.evaluate(() => ({
+        dialog: Boolean(document.querySelector('[role="dialog"]')),
+        alert: Boolean(document.querySelector('[role="alertdialog"]')),
+      }));
+      if (afterSecond.dialog) problems.push('el segundo Escape no cerró el diálogo');
+      if (afterSecond.alert) problems.push('apareció el aviso de cambios sin guardar');
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
+  // Confirmación destructiva abierta (change `add-admin-ui-kit`, D9; con el menú «Más» desde
+  // `add-safe-delete-with-impact`, D10): abre «Más acciones de …» de la primera experiencia, elige
+  // **Borrar**, espera el diálogo «Borrar experiencia» y exige cero DELETE (nunca se confirma).
   'admin-confirm-destructive': {
     async setup(page) {
       page.adminDeletes = 0;
@@ -537,14 +712,8 @@ const ERROR_ENTRIES = {
       });
     },
     async prepare(page) {
-      const clicked = await page.evaluate(() => {
-        const button = [...document.querySelectorAll('button')].find((b) =>
-          (b.getAttribute('aria-label') ?? '').startsWith('Borrar '),
-        );
-        button?.click();
-        return Boolean(button);
-      });
-      if (!clicked) return ['no hay ningún botón «Borrar …»'];
+      const opened = await openRowMenuItem(page, 'Borrar');
+      if (opened) return [opened];
       const seen = await waitFor(page, () =>
         [...document.querySelectorAll('[role="alertdialog"]')].some((d) =>
           /Borrar experiencia/.test(d.textContent ?? ''),
@@ -554,6 +723,98 @@ const ERROR_ENTRIES = {
       const problems = seen ? [] : ['no se abrió la confirmación «Borrar experiencia»'];
       if (page.adminDeletes !== 0)
         problems.push(`salieron ${page.adminDeletes} DELETE a /api/admin/`);
+      return problems;
+    },
+  },
+  // Menú «Más» abierto con el teclado (change `add-safe-delete-with-impact`, D10): da foco al primer
+  // «Más acciones de …» de Perfiles, Enter y espera `[role="menu"]` en 5 s; axe corre con el menú abierto y
+  // se exige cero escrituras a /api/admin/ (nunca se elige una acción).
+  'admin-menu-mas': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const focused = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('button')].find((b) =>
+          (b.getAttribute('aria-label') ?? '').startsWith('Más acciones de '),
+        );
+        button?.focus();
+        return Boolean(button);
+      });
+      if (!focused) return ['no hay ningún botón «Más acciones de …»'];
+      await page.keyboard.press('Enter');
+      const seen = await waitFor(page, () => Boolean(document.querySelector('[role="menu"]')));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['no se abrió el menú «Más» en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
+  // Borrado con impacto (change `add-safe-delete-with-impact`, D10): abre «Más» del primer proyecto,
+  // elige **Borrar** y espera el diálogo «Borrar proyecto» con el impacto ya calculado (sin
+  // «Buscando…») en 5 s; cero escrituras a /api/admin/ (nunca se confirma ni se oculta).
+  'admin-borrar-con-impacto': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const opened = await openRowMenuItem(page, 'Borrar');
+      if (opened) return [opened];
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="alertdialog"]')].some(
+          (d) =>
+            /Borrar proyecto/.test(d.textContent ?? '') &&
+            /Ningún perfil curado elige este proyecto a mano|perfil(es)? curados? (incluye|excluye|incluyen|excluyen) este proyecto/.test(
+              d.textContent ?? '',
+            ) &&
+            !/Buscando qué perfiles curados/.test(d.textContent ?? ''),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['el diálogo «Borrar proyecto» no mostró el impacto en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
+  // Registrar postulación (change `add-application-from-job-posting`, D15): el diálogo precargado desde
+  // `?nueva=1&perfil=` con la casilla marcada, en 5 s; nunca se pulsa «Registrar» (0 escrituras).
+  'admin-registrar-postulacion': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const seen = await waitFor(page, () => {
+        const dialog = document.querySelector('[role="dialog"]');
+        const box = dialog?.querySelector('#app-create-link');
+        return Boolean(box && box.checked);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['no apareció el diálogo con la casilla marcada en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
+  // Menú de seguimiento de la fila (change `add-application-follow-up`, D13): da foco al primer
+  // «Seguimiento de …», Enter y espera el grupo «Pasar a»; axe corre con el menú abierto y se exige
+  // cero escrituras a /api/admin/ (nunca se elige una acción).
+  'admin-postulaciones-seguimiento': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const focused = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('button')].find((b) =>
+          (b.getAttribute('aria-label') ?? '').startsWith('Seguimiento de '),
+        );
+        button?.focus();
+        return Boolean(button);
+      });
+      if (!focused) return ['no hay ningún botón «Seguimiento de …»'];
+      await page.keyboard.press('Enter');
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="menu"] [role="group"]')].some(
+          (group) => group.getAttribute('aria-label') === 'Pasar a',
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['no se abrió el menú con el grupo «Pasar a» en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
       return problems;
     },
   },
@@ -581,6 +842,17 @@ const ERROR_ENTRIES = {
       // Espera a que termine el fundido de entrada: axe medido a mitad de la animación ve el contraste a medias.
       await new Promise((resolve) => setTimeout(resolve, 600));
       return seen ? [] : [`no apareció el tooltip «${label}» al dar foco`];
+    },
+  },
+  // Listado de Perfiles con su semáforo de salud (change `add-curated-profile-health`, D16): espera
+  // al menos un enlace «Salud de …» en 5 s; si no aparece, la entrada cuenta como problema.
+  'admin-perfiles': {
+    async prepare(page) {
+      const seen = await waitFor(
+        page,
+        () => [...document.querySelectorAll('a[aria-label^="Salud de "]')].length > 0,
+      );
+      return seen ? [] : ['no apareció ningún semáforo de salud («Salud de …») en el listado'];
     },
   },
   // Perfiles agrupados por tipo de rol (change `add-admin-list-toolbar`, D10): espera al menos un `h2`
@@ -616,6 +888,44 @@ const ERROR_ENTRIES = {
           ),
       );
       const problems = seen ? [] : ['no apareció «Ningún resultado» con «Limpiar filtros»'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
+  // Modo mover de una fila (change `add-inline-visibility-and-reorder`, D10): da foco a «Mover …» de la
+  // primera certificación, Enter, Flecha abajo y espera el anuncio «posición 2 de» en 5 s; axe corre con
+  // el modo mover activo (nunca se guarda) y se exige cero escrituras a /api/admin/ (nunca se guarda).
+  'admin-mover-item': {
+    async setup(page) {
+      page.adminWrites = 0;
+      page.on('request', (request) => {
+        if (
+          ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+          request.url().includes('/api/admin/')
+        )
+          page.adminWrites++;
+      });
+    },
+    async prepare(page) {
+      const focused = await page.evaluate(() => {
+        const region = [...document.querySelectorAll('section')].find(
+          (s) => s.getAttribute('aria-label') === 'Certificaciones',
+        );
+        const button = region?.querySelector('button[aria-label^="Mover "]');
+        button?.focus();
+        return Boolean(button);
+      });
+      if (!focused) return ['no hay ningún botón «Mover …» en Certificaciones'];
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('ArrowDown');
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="status"]')].some((n) =>
+          /posición 2 de/.test(n.textContent ?? ''),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const problems = seen ? [] : ['no se anunció «posición 2 de …» al mover con el teclado'];
       if (page.adminWrites !== 0)
         problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
       return problems;
@@ -678,6 +988,153 @@ const dashboardTablesEntry = {
 };
 ERROR_ENTRIES['admin-dashboard-tablas'] = dashboardTablesEntry;
 
+/**
+ * Cuenta las escrituras a `/api/admin/` de una página (`page.adminWrites`). El constructor pide la
+ * vista previa con un `POST /api/admin/curated-profiles/preview`: es una lectura que viaja por POST
+ * (no guarda nada), así que no cuenta.
+ */
+async function countBuilderWrites(page) {
+  page.adminWrites = 0;
+  page.on('request', (request) => {
+    if (
+      ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+      request.url().includes('/api/admin/') &&
+      !request.url().includes('/api/admin/curated-profiles/preview')
+    )
+      page.adminWrites++;
+  });
+}
+
+/**
+ * Dashboard filtrado por perfil (change `add-dashboard-profile-filter`, D11): espera la franja
+ * «Mostrando solo all» y las filas de «Por enlace» (las visitas de `seedShareLinkVisits` son de `all`).
+ */
+ERROR_ENTRIES['admin-dashboard-perfil'] = {
+  setup: countAdminWrites,
+  async prepare(page) {
+    const ready = await waitFor(page, () => {
+      const strip = document.querySelector('[aria-label="Perfil elegido"]');
+      return Boolean(
+        strip &&
+        /Mostrando solo\s+all/.test(strip.textContent ?? '') &&
+        document.querySelectorAll('section[aria-labelledby="por-enlace"] tbody tr').length > 0,
+      );
+    });
+    const problems = ready ? [] : ['no apareció «Mostrando solo all» con filas en «Por enlace»'];
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
+ * Bloque «Actividad · últimos 30 días» de la pestaña Publicación (change
+ * `add-dashboard-profile-filter`, D11): espera la región con al menos una fila de aperturas por enlace.
+ */
+ERROR_ENTRIES['admin-builder-actividad'] = {
+  setup: countBuilderWrites,
+  async prepare(page) {
+    const ready = await waitFor(
+      page,
+      () => document.querySelectorAll('section[aria-labelledby="actividad-30-dias"] li').length > 0,
+    );
+    const problems = ready
+      ? []
+      : ['no apareció «Actividad · últimos 30 días» con filas de aperturas por enlace'];
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
+ * Análisis de una vacante con el grupo «Punto de partida» (change `add-intake-smart-defaults`, D14):
+ * espera el `fieldset` con **Empezar de cero** y al menos un perfil base sugerido (5 s). Con los datos
+ * de ejemplo y la vacante ficticia, `ejemplo-backend` es el primero. No pulsa **Crear borrador** y exige
+ * cero escrituras a `/api/admin/`.
+ */
+ERROR_ENTRIES['admin-desde-vacante-analisis'] = {
+  setup: countAdminWrites,
+  async prepare(page) {
+    const ready = await waitFor(page, () => {
+      const group = [...document.querySelectorAll('fieldset')].find(
+        (f) => f.querySelector('legend')?.textContent?.trim() === 'Punto de partida',
+      );
+      return Boolean(group && group.querySelectorAll('input[type="radio"]').length >= 2);
+    });
+    const problems = ready
+      ? []
+      : ['no apareció el grupo «Punto de partida» con un perfil base sugerido'];
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
+ * Franja «Tu sesión vence a las HH:MM» y diálogo de reautenticación a la vista (change
+ * `add-admin-session-reauth`, D10). Solo `GET /api/auth/me` se intercepta: se pide la respuesta real
+ * (con la cookie de la sesión de la auditoría) y se devuelve el mismo cuerpo con `expiresAt` en ahora
+ * + 4 min; el resto va a la API. Axe corre dos veces: con la franja y con el `alertdialog` abierto
+ * (las dos pasadas se suman a las violaciones de la entrada). No se escribe nada en los campos y se
+ * exige 0 `POST /api/auth/login`.
+ */
+const sessionExpiringEntry = {
+  async setup(page) {
+    page.loginPosts = 0;
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (request.method() === 'POST' && url.pathname === '/api/auth/login') page.loginPosts++;
+      if (request.method() === 'GET' && url.pathname === '/api/auth/me') {
+        void (async () => {
+          try {
+            const cookie = (await page.cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+            const real = await fetch(`${BASE}/api/auth/me`, { headers: { cookie } });
+            if (!real.ok)
+              return void request.respond({ status: real.status, body: await real.text() });
+            const body = {
+              ...(await real.json()),
+              expiresAt: new Date(Date.now() + 4 * 60_000).toISOString(),
+            };
+            await request.respond({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify(body),
+            });
+          } catch {
+            await request.continue().catch(() => undefined);
+          }
+        })();
+      } else {
+        void request.continue();
+      }
+    });
+  },
+  async prepare(page) {
+    const strip = await waitFor(page, () =>
+      [...document.querySelectorAll('[role="status"]')].some((e) =>
+        /Tu sesión vence a las/.test(e.textContent ?? ''),
+      ),
+    );
+    if (!strip) return ['no apareció la franja «Tu sesión vence a las»'];
+    // Primera pasada: con la franja a la vista. La segunda la corre `audit` con el diálogo abierto.
+    page.preAxe = await runAxe(page);
+    if (!(await clickButton(page, 'Renovar sesión'))) return ['no hay botón «Renovar sesión»'];
+    const dialog = await waitFor(page, () => {
+      const box = document.querySelector('[role="alertdialog"]');
+      const input = box?.querySelector('input[type="password"]');
+      return Boolean(box && input && document.activeElement === input);
+    });
+    // Que termine la animación de entrada: axe a mitad de la transición mide un contraste falso.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const problems = dialog ? [] : ['a los 5 s no hay un alertdialog con la contraseña enfocada'];
+    if (page.loginPosts !== 0) problems.push(`salieron ${page.loginPosts} POST a /api/auth/login`);
+    return problems;
+  },
+};
+ERROR_ENTRIES['admin-sesion-por-vencer'] = sessionExpiringEntry;
+
 async function audit(entry, viewportName, { keyboard = false, skipLink = true } = {}) {
   const page = await browser.newPage();
   await page.setViewport(VIEWPORTS[viewportName]);
@@ -690,7 +1147,10 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
   await page.goto(BASE + entry.path, { waitUntil: 'domcontentloaded' });
   await settle(page);
   const prepareProblems = (await errorEntry?.prepare(page)) ?? [];
-  const violations = await runAxe(page);
+  // Las entradas de dos pasadas (franja y diálogo) dejan la primera en `page.preAxe`.
+  const violations = [...(page.preAxe ?? []), ...(await runAxe(page))];
+  // `finish` corre después de axe (por ejemplo, el recorrido de Escape del combobox de tags).
+  prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;
   if (keyboard) row.keyboard = await keyboardWalk(page, { expectSkipLink: skipLink });
@@ -755,8 +1215,19 @@ async function seedApplications(page, profileId) {
       });
       return response.ok ? response.json() : null;
     };
+    // La próxima acción de la postulada es el día local de la corrida (change
+    // `add-application-follow-up`, D13): `admin-postulaciones` audita el bloque «Para hacer hoy» y «Hoy».
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, '0');
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const existing = (await call('GET', '/api/admin/applications')) ?? [];
-    if (existing.some((a) => a.company.startsWith('Auditoría a11y'))) return;
+    if (existing.some((a) => a.company.startsWith('Auditoría a11y'))) {
+      const planned = existing.find((a) => a.company === 'Auditoría a11y 2');
+      if (planned && planned.nextActionAt !== today) {
+        await call('PATCH', `/api/admin/applications/${planned.id}`, { nextActionAt: today });
+      }
+      return;
+    }
     const link = profile
       ? await call('POST', `/api/admin/curated-profiles/${profile}/share-links`, {
           label: 'Auditoría a11y — RR. HH.',
@@ -764,7 +1235,11 @@ async function seedApplications(page, profileId) {
       : null;
     const rows = [
       { status: 'DRAFT' },
-      { status: 'APPLIED', ...(link ? { curatedProfileId: profile, shareLinkId: link.id } : {}) },
+      {
+        status: 'APPLIED',
+        nextActionAt: today,
+        ...(link ? { curatedProfileId: profile, shareLinkId: link.id } : {}),
+      },
       { status: 'INTERVIEWING', portal: 'linkedin' },
       { status: 'OFFER' },
       { status: 'REJECTED' },
@@ -859,6 +1334,38 @@ async function seedJobPosting(page) {
   });
 }
 
+/** Tag sin coincidencias que la auditoría agrega a `ejemplo-dirigido` para tener un hallazgo a la vista. */
+const HEALTH_AUDIT_TAG = 'a11y-sin-coincidencias';
+/** Perfil de los datos de ejemplo con el que se audita la salud: el que lleva el hallazgo. */
+const HEALTH_AUDIT_SLUG = 'ejemplo-dirigido';
+
+/**
+ * Idempotente (D16 de `add-curated-profile-health`): le agrega a `ejemplo-dirigido` el `filterTag`
+ * `a11y-sin-coincidencias` solo si no lo tiene, para que «Antes de publicar» muestre un hallazgo
+ * `curated.unmatched-filter-tag` con enlace a Selección. Se corre antes de abrir ninguna página
+ * auditada (la entrada `admin-builder-salud` exige cero escrituras). Si el perfil no existe en esta
+ * base (datos que no son los de ejemplo), no hace nada. Devuelve los problemas de preparación.
+ */
+async function seedHealthFilterTag(page, profiles) {
+  const target = profiles.find((p) => p.slug === HEALTH_AUDIT_SLUG);
+  if (!target) return [];
+  if ((target.filterTags ?? []).includes(HEALTH_AUDIT_TAG)) return [];
+  const ok = await page.evaluate(
+    async (id, tags) => {
+      const response = await fetch(`/api/admin/curated-profiles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ filterTags: tags }),
+      });
+      return response.ok;
+    },
+    target.id,
+    [...(target.filterTags ?? []), HEALTH_AUDIT_TAG],
+  );
+  return ok ? [] : [`no se pudo agregar el tag «${HEALTH_AUDIT_TAG}» a «${HEALTH_AUDIT_SLUG}»`];
+}
+
 let adminAudited = false;
 const setupProblems = [];
 if (ADMIN_EMAIL && ADMIN_PASSWORD) {
@@ -890,32 +1397,51 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   const first = (Array.isArray(profiles) ? profiles : (profiles.items ?? []))[0];
   await seedApplications(session, first?.id);
   const profileList = Array.isArray(profiles) ? profiles : (profiles.items ?? []);
+  setupProblems.push(...(await seedHealthFilterTag(session, profileList)));
   const visitProblems = await seedShareLinkVisits(
     session,
     profileList.find((p) => p.slug === 'all')?.id,
   );
   setupProblems.push(...visitProblems);
   const postingId = await seedJobPosting(session);
+  const baseProfile = profileList.find((p) => p.slug === PROFILE);
+  const homeProfile = profileList.find((p) => p.slug === 'all');
+  const healthProfile = profileList.find((p) => p.slug === HEALTH_AUDIT_SLUG);
   await session.close();
   const adminPages = [
     ['admin', '/admin'],
     ['admin-dashboard-tablas', '/admin'],
+    // Dashboard de un solo perfil (`all`, el que recibe las visitas con enlace de la preparación).
+    ...(homeProfile?.id ? [['admin-dashboard-perfil', `/admin?perfil=${homeProfile.id}`]] : []),
     ['admin-portada', '/admin/portada'],
     ['admin-experiencias', '/admin/experiencias'],
     ['admin-experiencias-error', '/admin/experiencias'],
+    // Combobox de tags con la lista abierta y su recorrido de Escape (change `add-tag-autocomplete`, D10).
+    ['admin-tags-combobox', '/admin/experiencias'],
     ['admin-confirm-destructive', '/admin/experiencias'],
     ['admin-skills', '/admin/skills'],
     ['admin-skills-error', '/admin/skills'],
     ['admin-skills-sin-resultados', '/admin/skills?q=zzzz-sin-resultados'],
     ['admin-404', '/admin/no-existe'],
     ['admin-formacion', '/admin/formacion'],
+    ['admin-mover-item', '/admin/formacion'],
     ['admin-proyectos', '/admin/proyectos'],
+    ['admin-borrar-con-impacto', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
+    // Franja de sesión por vencer y diálogo de reautenticación (change `add-admin-session-reauth`, D10).
+    ['admin-sesion-por-vencer', '/admin/cuenta'],
     ['admin-perfiles', '/admin/perfiles'],
+    ['admin-menu-mas', '/admin/perfiles'],
     ['admin-perfiles-agrupados', '/admin/perfiles?agrupar=rol&estado=todos'],
     ['admin-icon-tooltip', '/admin/perfiles'],
     ['admin-postulaciones', '/admin/postulaciones?estado=todas'],
     ['admin-postulaciones-error', '/admin/postulaciones'],
+    // Menú de seguimiento de la fila abierto (change `add-application-follow-up`, D13).
+    ['admin-postulaciones-seguimiento', '/admin/postulaciones?estado=todas'],
+    // El perfil base elegido por `A11Y_CHECK_PROFILE` (D15): precarga el diálogo sin escribir nada.
+    ...(baseProfile?.id
+      ? [['admin-registrar-postulacion', `/admin/postulaciones?nueva=1&perfil=${baseProfile.id}`]]
+      : []),
     ['admin-desde-vacante', '/admin/perfiles/desde-vacante'],
     ...(postingId
       ? [['admin-desde-vacante-analisis', `/admin/perfiles/desde-vacante?vacante=${postingId}`]]
@@ -927,6 +1453,13 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-integraciones-error', '/admin/integraciones'],
     ...(first?.id ? [['admin-builder', `/admin/perfiles/${first.id}`]] : []),
     ...(first?.id ? [['admin-builder-diseno', `/admin/perfiles/${first.id}?tab=diseno`]] : []),
+    ...(healthProfile?.id
+      ? [['admin-builder-salud', `/admin/perfiles/${healthProfile.id}?tab=publicacion`]]
+      : []),
+    // Bloque «Actividad» del perfil `all` (change `add-dashboard-profile-filter`, D11).
+    ...(homeProfile?.id
+      ? [['admin-builder-actividad', `/admin/perfiles/${homeProfile.id}?tab=publicacion`]]
+      : []),
     ...(first?.id ? [['admin-builder-movil', `/admin/perfiles/${first.id}?vista=movil`]] : []),
     ...(first?.id
       ? [['admin-builder-impresion', `/admin/perfiles/${first.id}?vista=impresion&papel=carta`]]
