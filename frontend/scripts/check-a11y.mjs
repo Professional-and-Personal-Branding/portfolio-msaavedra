@@ -25,6 +25,8 @@
  * `admin-menu-mas` (el menú «Más» de la primera fila de Perfiles abierto con el teclado) y `admin-borrar-con-impacto`
  * (el diálogo de borrado del primer proyecto, con el impacto calculado), las dos con cero escrituras, son de
  * `add-safe-delete-with-impact` (D10), que también pasa `admin-confirm-destructive` por el menú «Más».
+ * `admin-postulaciones-seguimiento` (el menú «Seguimiento de …» de la primera fila de Postulaciones abierto con el
+ * teclado, con el grupo «Pasar a» y cero escrituras) es de `add-application-follow-up` (D13).
  * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
  * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
  * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
@@ -667,6 +669,34 @@ const ERROR_ENTRIES = {
       return problems;
     },
   },
+  // Menú de seguimiento de la fila (change `add-application-follow-up`, D13): da foco al primer
+  // «Seguimiento de …», Enter y espera el grupo «Pasar a»; axe corre con el menú abierto y se exige
+  // cero escrituras a /api/admin/ (nunca se elige una acción). Escape al terminar.
+  'admin-postulaciones-seguimiento': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const focused = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('button')].find((b) =>
+          (b.getAttribute('aria-label') ?? '').startsWith('Seguimiento de '),
+        );
+        button?.focus();
+        return Boolean(button);
+      });
+      if (!focused) return ['no hay ningún botón «Seguimiento de …»'];
+      await page.keyboard.press('Enter');
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="menu"] [role="group"]')].some(
+          (group) => group.getAttribute('aria-label') === 'Pasar a',
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['no se abrió el menú con el grupo «Pasar a» en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      await page.keyboard.press('Escape');
+      return problems;
+    },
+  },
   // Tooltip de un botón de solo ícono (change `add-admin-ui-kit`, D9): da foco con el teclado al primer
   // «Editar …» de Perfiles y espera `role="tooltip"` con ese mismo texto en 5 s.
   'admin-icon-tooltip': {
@@ -968,8 +998,19 @@ async function seedApplications(page, profileId) {
       });
       return response.ok ? response.json() : null;
     };
+    // La próxima acción de la postulada es el día local de la corrida (change
+    // `add-application-follow-up`, D13): `admin-postulaciones` audita el bloque «Para hacer hoy» y «Hoy».
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, '0');
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const existing = (await call('GET', '/api/admin/applications')) ?? [];
-    if (existing.some((a) => a.company.startsWith('Auditoría a11y'))) return;
+    if (existing.some((a) => a.company.startsWith('Auditoría a11y'))) {
+      const planned = existing.find((a) => a.company === 'Auditoría a11y 2');
+      if (planned && planned.nextActionAt !== today) {
+        await call('PATCH', `/api/admin/applications/${planned.id}`, { nextActionAt: today });
+      }
+      return;
+    }
     const link = profile
       ? await call('POST', `/api/admin/curated-profiles/${profile}/share-links`, {
           label: 'Auditoría a11y — RR. HH.',
@@ -977,7 +1018,11 @@ async function seedApplications(page, profileId) {
       : null;
     const rows = [
       { status: 'DRAFT' },
-      { status: 'APPLIED', ...(link ? { curatedProfileId: profile, shareLinkId: link.id } : {}) },
+      {
+        status: 'APPLIED',
+        nextActionAt: today,
+        ...(link ? { curatedProfileId: profile, shareLinkId: link.id } : {}),
+      },
       { status: 'INTERVIEWING', portal: 'linkedin' },
       { status: 'OFFER' },
       { status: 'REJECTED' },
@@ -1135,6 +1180,8 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-icon-tooltip', '/admin/perfiles'],
     ['admin-postulaciones', '/admin/postulaciones?estado=todas'],
     ['admin-postulaciones-error', '/admin/postulaciones'],
+    // Menú de seguimiento de la fila abierto (change `add-application-follow-up`, D13).
+    ['admin-postulaciones-seguimiento', '/admin/postulaciones?estado=todas'],
     // El perfil base elegido por `A11Y_CHECK_PROFILE` (D15): precarga el diálogo sin escribir nada.
     ...(baseProfile?.id
       ? [['admin-registrar-postulacion', `/admin/postulaciones?nueva=1&perfil=${baseProfile.id}`]]

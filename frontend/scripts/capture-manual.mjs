@@ -24,7 +24,9 @@
  * (`POST /api/admin/curated-profiles/:id/share-links`, solo si el perfil todavía no tiene uno con
  * esa etiqueta); y, para `bo-postulaciones` y la franja del dashboard (change
  * `add-application-tracking`, D14), tres postulaciones ficticias (`POST /api/admin/applications`,
- * cada una solo si todavía no existe una postulación con esa empresa); y, para `bo-integraciones`
+ * cada una solo si todavía no existe una postulación con esa empresa) y, para `tc63-para-hacer-hoy` (change
+ * `add-application-follow-up`, D14), UN `PATCH { nextActionAt }` de *Atlas Demo* cuando su próxima acción no es
+ * el día de la captura; y, para `bo-integraciones`
  * (change `add-integrations-foundation`), UNA sincronización del proveedor `fake`
  * (`POST /api/admin/integrations/fake/sync`, solo si todavía no corrió ninguna), que exige que la API
  * esté arrancada con `INTEGRATIONS_ENABLED=fake` e `INTEGRATIONS_SCHEDULER_ENABLED=true`;
@@ -432,6 +434,15 @@ const MANIFEST = [
     esperar: 'Atlas Demo',
     pasos: [['esperarTexto', 'Sin abrir'], ['esperar', 500]],
   },
+  // Seguimiento de postulaciones (change `add-application-follow-up`, TC-63): el filtro «Para hoy» con
+  // el bloque «Para hacer hoy»; *Atlas Demo* queda con la próxima acción del día de la captura.
+  {
+    id: 'tc63-para-hacer-hoy',
+    ruta: '/admin/postulaciones?seguimiento=hoy',
+    sesion: true,
+    esperar: 'Para hacer hoy',
+    pasos: [['esperarTexto', 'Atlas Demo'], ['esperar', 500]],
+  },
   // Crear desde una vacante (change `add-job-posting-intake`, B17 y TC-51): el análisis de la
   // vacante pegada ficticia que el script importa de forma idempotente (sin red).
   {
@@ -773,7 +784,14 @@ async function ensureExampleLink(page, profileId) {
  */
 const EXAMPLE_APPLICATIONS = [
   { company: 'Cobalto Ejemplo', role: 'Backend Senior', status: 'INTERVIEWING', portal: 'linkedin', withLink: true },
-  { company: 'Atlas Demo', role: 'Líder técnico', status: 'APPLIED', portal: 'get-on-board' },
+  // `nextActionAt: 'hoy'` se resuelve al día local de la captura (change `add-application-follow-up`, D14).
+  {
+    company: 'Atlas Demo',
+    role: 'Líder técnico',
+    status: 'APPLIED',
+    portal: 'get-on-board',
+    nextActionAt: 'hoy',
+  },
   { company: 'Nimbus Ejemplo', role: 'Ingeniero de plataforma', status: 'REJECTED' },
 ];
 
@@ -791,15 +809,31 @@ async function ensureExampleApplications(page, profileId) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         });
+      const pad = (value) => String(value).padStart(2, '0');
+      const now = new Date();
+      const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
       const existing = await json('/api/admin/applications');
       const links = await json(`/api/admin/curated-profiles/${id}/share-links`);
       const link =
         links.find((item) => item.label === example.label) ??
         (await post(`/api/admin/curated-profiles/${id}/share-links`, example));
-      for (const { withLink, ...application } of applications) {
-        if (existing.some((item) => item.company === application.company)) continue;
+      for (const { withLink, nextActionAt, ...application } of applications) {
+        const day = nextActionAt === 'hoy' ? today : nextActionAt;
+        const found = existing.find((item) => item.company === application.company);
+        if (found) {
+          // Un solo PATCH para que la imagen sea reproducible: la fecha de la captura es hoy.
+          if (day && found.nextActionAt !== day) {
+            await json(`/api/admin/applications/${found.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nextActionAt: day }),
+            });
+          }
+          continue;
+        }
         await post('/api/admin/applications', {
           ...application,
+          ...(day ? { nextActionAt: day } : {}),
           ...(withLink ? { curatedProfileId: id, shareLinkId: link.id } : {}),
         });
       }
