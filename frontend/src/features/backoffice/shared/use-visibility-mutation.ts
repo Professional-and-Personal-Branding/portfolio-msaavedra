@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { apiErrorMessage, HttpError, isHttpError } from '@/shared/lib/api-client';
+import { invalidate } from './invalidate';
 
 interface VisibilityInput {
   id: string;
@@ -62,7 +63,7 @@ export function useVisibilityMutation<T extends { id: string; visible: boolean }
     },
     onSettled: (_data, _error, { id }) => {
       track(id, false);
-      void client.invalidateQueries({ queryKey });
+      invalidate(client, queryKey);
     },
   });
 

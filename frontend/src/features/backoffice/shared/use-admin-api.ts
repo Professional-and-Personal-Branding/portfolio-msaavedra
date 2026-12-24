@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api, apiErrorMessage, HttpError, isHttpError, unwrap } from '@/shared/lib/api-client';
 import type {
@@ -12,6 +12,8 @@ import type {
   CreateSkillBody,
   UpdateSkillBody,
   CreateSkillCategoryBody,
+  CuratedProfileHealth,
+  CuratedProfileHealthSummary,
   CvConsistency,
   ProfileViews,
   ShareLink,
@@ -24,7 +26,10 @@ import {
   useReorderMutation,
   type ReorderVars,
 } from './use-reorder-mutation';
+import { CONSISTENCY_KEY, invalidate } from './invalidate';
 import { expectOk, useVisibilityMutation } from './use-visibility-mutation';
+
+export { invalidate };
 
 export const adminKeys = {
   experiences: ['admin', 'experiences'] as const,
@@ -46,7 +51,10 @@ export const adminKeys = {
   jobPostings: ['admin', 'job-postings'] as const,
   jobPosting: (id: string) => ['admin', 'job-postings', 'one', id] as const,
   jobPostingSuggestion: (id: string) => ['admin', 'job-postings', 'suggestion', id] as const,
-  consistency: ['admin', 'consistency'] as const,
+  consistency: CONSISTENCY_KEY,
+  // La salud de los perfiles cuelga de la revisión: invalidar `consistency` invalida las dos.
+  curatedProfilesHealth: [...CONSISTENCY_KEY, 'curated-profiles'] as const,
+  curatedProfileHealth: (id: string) => [...CONSISTENCY_KEY, 'curated-profiles', id] as const,
   integrations: ['admin', 'integrations'] as const,
   aiUsage: ['admin', 'ai', 'usage'] as const,
   analytics: (from: string, to: string) => ['admin', 'analytics', from, to] as const,
@@ -62,10 +70,6 @@ export function notifyError(error: unknown, fallback = 'No se pudo guardar'): vo
   // Un 401 lo explica el diálogo de reautenticación; «Unauthorized» no le dice nada al owner.
   if (isHttpError(error, 401)) return;
   toast.error(apiErrorMessage(error) ?? (error instanceof Error ? error.message : fallback));
-}
-
-export function invalidate(client: QueryClient, key: readonly unknown[]): void {
-  void client.invalidateQueries({ queryKey: key });
 }
 
 // ── Experiencias ────────────────────────────────────────────────────────────
@@ -309,6 +313,10 @@ export function useAnalytics(from: string, to: string) {
 }
 
 // ── Revisión del CV (add-cv-consistency-rules) ─────────────────────────────
+// El panel está en español: sin locale el backend usaría el Accept-Language del navegador.
+const fetchCvConsistency = async (): Promise<CvConsistency> =>
+  unwrap(await api.GET('/api/admin/consistency', { params: { query: { locale: 'es' } } }));
+
 /**
  * Hallazgos de consistencia. Con `staleTime: 0` y `refetchOnMount: 'always'` se vuelve a pedir cada
  * vez que se entra a la pantalla, porque el resultado depende de lo último que se editó.
@@ -316,11 +324,54 @@ export function useAnalytics(from: string, to: string) {
 export function useCvConsistency() {
   return useQuery({
     queryKey: adminKeys.consistency,
-    // El panel está en español: sin locale el backend usaría el Accept-Language del navegador.
-    queryFn: async (): Promise<CvConsistency> =>
-      unwrap(await api.GET('/api/admin/consistency', { params: { query: { locale: 'es' } } })),
+    queryFn: fetchCvConsistency,
     staleTime: 0,
     refetchOnMount: 'always',
+  });
+}
+
+/** Cuánto vale el reporte para el contador de Revisión: 5 minutos, o hasta la próxima escritura. */
+const REVIEW_BADGE_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * Contador de la navegación (D12 de `add-curated-profile-health`): la misma clave y el mismo
+ * reporte que Revisión, con 5 minutos de vigencia. El shell no se vuelve a montar al navegar, así
+ * que no repite la petición; `invalidate` la vuelve a pedir después de cada escritura de contenido.
+ * Si falla no hay contador ni aviso.
+ */
+export function useReviewBadge() {
+  return useQuery({
+    queryKey: adminKeys.consistency,
+    queryFn: fetchCvConsistency,
+    staleTime: REVIEW_BADGE_STALE_MS,
+  });
+}
+
+// ── Salud de los perfiles curados (add-curated-profile-health) ──────────────
+/** Nivel y conteos de todos los perfiles: una sola petición para toda la lista. */
+export function useCuratedProfilesHealth() {
+  return useQuery({
+    queryKey: adminKeys.curatedProfilesHealth,
+    queryFn: async (): Promise<CuratedProfileHealthSummary[]> =>
+      unwrap(
+        await api.GET('/api/admin/consistency/curated-profiles', {
+          params: { query: { locale: 'es' } },
+        }),
+      ),
+  });
+}
+
+/** Salud de un perfil guardado; `undefined` (perfil sin guardar) no llama a la API. */
+export function useCuratedProfileHealth(id: string | undefined) {
+  return useQuery({
+    queryKey: adminKeys.curatedProfileHealth(id ?? ''),
+    queryFn: async (): Promise<CuratedProfileHealth> =>
+      unwrap(
+        await api.GET('/api/admin/consistency/curated-profiles/{id}', {
+          params: { path: { id: id ?? '' }, query: { locale: 'es' } },
+        }),
+      ),
+    enabled: id !== undefined,
   });
 }
 

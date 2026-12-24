@@ -1,6 +1,7 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiErrorMessage, HttpError, isHttpError } from '@/shared/lib/api-client';
+import { invalidate } from './invalidate';
 
 /** Clave común de todos los guardados de orden: `useReorderPending` cuenta los que están en vuelo. */
 export const REORDER_MUTATION_KEY = ['admin', 'reorder'] as const;
@@ -71,7 +72,7 @@ export function useReorderMutation<TData, TVars extends ReorderVars = ReorderVar
           : 'No se pudo guardar el orden',
       );
     },
-    onSettled: () => void client.invalidateQueries({ queryKey }),
+    onSettled: () => invalidate(client, queryKey),
   });
 }
 
