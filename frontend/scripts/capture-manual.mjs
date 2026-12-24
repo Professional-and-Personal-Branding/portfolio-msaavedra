@@ -18,7 +18,7 @@
  *   - exige MANUAL_CAPTURE_DISPOSABLE_DB=1: las cargas públicas registran visitas;
  *   - `GET /api/profile` debe devolver el `fullName` de `docs/examples/cv-data.example.json`.
  *
- * Sin escrituras, salvo cuatro: el inicio de sesión (`fetch('/api/auth/login')` desde la página, con
+ * Sin escrituras, salvo las siguientes: el inicio de sesión (`fetch('/api/auth/login')` desde la página, con
  * credenciales de prueba por variables de entorno); para la captura `tc41-enlaces` (change
  * `add-share-links`), la creación de UN enlace de seguimiento de ejemplo por la API del panel
  * (`POST /api/admin/curated-profiles/:id/share-links`, solo si el perfil todavía no tiene uno con
@@ -34,7 +34,9 @@
  * (`POST /api/admin/job-postings` con `text`: sin red, y idempotente porque el mismo texto
  * reimporta la misma fila); y, para `bo-integraciones-ia` (change `add-ai-foundation`), UNA corrida de la tarea de humo
  * (`POST /api/admin/ai/smoke`, solo si todavía no hay ninguna), que exige el proveedor `fake` (sin red ni clave: el script se
- * niega con el proveedor real). El script no hace ningún otro POST, PATCH ni DELETE, y
+ * niega con el proveedor real); y, para `tc65-antes-de-publicar` (change `add-curated-profile-health`, D17), UN
+ * `PATCH { filterTags }` de `ejemplo-dirigido` que le agrega el tag `cobol`, solo si todavía no lo tiene. El script no
+ * hace ningún otro POST, PATCH ni DELETE, y
  * nunca escribe una contraseña real en un campo: la captura del error de credenciales usa un
  * email inexistente y un valor de relleno que no pertenece a nadie, y la de Cuenta (`bo-cuenta`)
  * solo valores de relleno que la validación del cliente rechaza sin enviar nada. Los errores de validación
@@ -472,6 +474,20 @@ const MANIFEST = [
       ['esperar', 500],
     ],
   },
+  // Salud del perfil (change `add-curated-profile-health`, TC-65): la pestaña Publicación de `ejemplo-dirigido` con
+  // el bloque «Antes de publicar» y el hallazgo del tag `cobol`, que el script agrega con un solo PATCH si falta.
+  {
+    id: 'tc65-antes-de-publicar',
+    ruta: '/admin/perfiles/{id:ejemplo-dirigido}?tab=publicacion',
+    sesion: true,
+    preparar: 'tag-sin-coincidencias',
+    esperar: 'Antes de publicar',
+    pasos: [
+      ['esperarTexto', 'no coincide con ninguna experiencia'],
+      ['verSeccion', '#antes-de-publicar'],
+      ['esperar', 500],
+    ],
+  },
   // Crear desde una vacante (change `add-job-posting-intake`, B17 y TC-51): el análisis de la
   // vacante pegada ficticia que el script importa de forma idempotente (sin red).
   {
@@ -873,6 +889,34 @@ async function ensureExampleApplications(page, profileId) {
   );
 }
 
+/** Tag que `tc65-antes-de-publicar` le agrega a `ejemplo-dirigido` para que el bloque tenga un hallazgo. */
+const HEALTH_EXAMPLE_TAG = 'cobol';
+
+/**
+ * Para `tc65-antes-de-publicar` (change `add-curated-profile-health`, D17): UN `PATCH { filterTags }` que le suma
+ * `cobol` a `ejemplo-dirigido` solo si todavía no lo tiene (idempotente). Devuelve si escribió.
+ */
+async function ensureExampleUnmatchedTag(page, profileId) {
+  return page.evaluate(
+    async (id, tag) => {
+      const list = await (await fetch('/api/admin/curated-profiles', { credentials: 'same-origin' })).json();
+      const profile = list.find((item) => item.id === id);
+      if (!profile) throw new Error('No existe el perfil ejemplo-dirigido');
+      if (profile.filterTags.includes(tag)) return false;
+      const response = await fetch(`/api/admin/curated-profiles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ filterTags: [...profile.filterTags, tag] }),
+      });
+      if (!response.ok) throw new Error(`PATCH curated-profiles/${id}: ${response.status}`);
+      return true;
+    },
+    profileId,
+    HEALTH_EXAMPLE_TAG,
+  );
+}
+
 /**
  * La integración `fake` con una corrida exitosa (idempotente): si todavía no corrió, la encola por
  * la API del panel y espera al tick del ejecutor. Falla con un mensaje claro si la API no tiene
@@ -1036,6 +1080,11 @@ for (const entry of selected) {
       // El `fetch` relativo necesita el origen de la página: se crea acá y se recarga para verlo.
       await ensureExampleLink(page, ids['ejemplo-backend']);
       await page.reload({ waitUntil: 'networkidle0' });
+    }
+    if (entry.preparar === 'tag-sin-coincidencias') {
+      if (await ensureExampleUnmatchedTag(page, ids['ejemplo-dirigido'])) {
+        await page.reload({ waitUntil: 'networkidle0' });
+      }
     }
     if (entry.preparar === 'integracion-de-ejemplo') {
       await ensureExampleIntegration(page);

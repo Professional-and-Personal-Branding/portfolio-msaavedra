@@ -549,7 +549,19 @@ const ERROR_ENTRIES = {
   // panel con al menos un hallazgo de tag sin coincidencias y su enlace «Abrir», abre el `<details>` de
   // faltantes si existe (para que axe lo recorra abierto) y exige cero escrituras a /api/admin/.
   'admin-builder-salud': {
-    setup: countAdminWrites,
+    // El constructor pide la vista previa con un `POST /api/admin/curated-profiles/preview`: es una
+    // lectura que viaja por POST (no guarda nada), así que no cuenta como escritura.
+    async setup(page) {
+      page.adminWrites = 0;
+      page.on('request', (request) => {
+        if (
+          ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+          request.url().includes('/api/admin/') &&
+          !request.url().includes('/api/admin/curated-profiles/preview')
+        )
+          page.adminWrites++;
+      });
+    },
     async prepare(page) {
       const seen = await waitFor(page, () => {
         const panel = [...document.querySelectorAll('section')].find(
