@@ -67,7 +67,9 @@ export function useVisibilityMutation<T extends { id: string; visible: boolean }
   });
 
   return {
-    setVisible: (input: VisibilityInput) => mutation.mutate(input),
+    /** `onSuccess` corre solo si el `PATCH` se confirma (el aviso de «quedó oculto» no se adelanta). */
+    setVisible: (input: VisibilityInput, onSuccess?: () => void) =>
+      mutation.mutate(input, { onSuccess }),
     isPending: (id: string) => pendingIds.has(id),
   };
 }
