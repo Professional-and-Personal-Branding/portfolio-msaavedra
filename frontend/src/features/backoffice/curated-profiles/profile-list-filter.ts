@@ -1,4 +1,4 @@
-import type { AdminCuratedProfile } from '../shared/admin-types';
+import { es, type AdminCuratedProfile } from '../shared/admin-types';
 import { matchesQuery } from '../shared/text-match';
 
 /** Valores de `?estado=` de la lista de perfiles (D2 de `add-admin-list-toolbar`). */
@@ -55,7 +55,8 @@ export function groupProfilesByRole(profiles: readonly AdminCuratedProfile[]): P
   const withoutRole: AdminCuratedProfile[] = [];
   const groups = new Map<string, AdminCuratedProfile[]>();
   for (const profile of profiles) {
-    const role = profile.roleType?.es.trim();
+    // La API manda `{}` (sin `es` ni `en`) para un perfil sin tipo de rol, no solo `null`.
+    const role = es(profile.roleType).trim();
     if (!role) {
       withoutRole.push(profile);
       continue;

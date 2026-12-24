@@ -101,6 +101,15 @@ describe('groupProfilesByRole', () => {
     expect(groupProfilesByRole([backend]).map((group) => group.roleType)).toEqual(['Backend']);
   });
 
+  it('un roleType vacío `{}` (como manda la API para `all`) cae en «sin tipo de rol»', () => {
+    const vacio = makeAdminCuratedProfile({ id: 'p7', roleType: {} as { es: string } });
+    expect(groupProfilesByRole([vacio, backend]).map((group) => group.roleType)).toEqual([
+      null,
+      'Backend',
+    ]);
+    expect(ids(filterProfiles([vacio], { q: 'zzz', estado: 'todos' }))).toEqual([]);
+  });
+
   it('un tipo de rol en blanco cae en «sin tipo de rol»', () => {
     const blank = makeAdminCuratedProfile({ id: 'p6', roleType: { es: '  ' } });
     expect(groupProfilesByRole([blank])[0]?.roleType).toBeNull();

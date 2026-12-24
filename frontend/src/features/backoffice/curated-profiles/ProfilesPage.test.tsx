@@ -145,7 +145,7 @@ const perfil = (id: string, slug: string, roleType: string | null, extra = {}) =
 
 // 9 perfiles, uno archivado (escenarios de `curated-profile-builder` de este change).
 const NUEVE = [
-  perfil('p1', 'all', null),
+  perfil('p1', 'all', null, { roleType: {} }),
   perfil('p2', 'ejemplo-backend', 'Backend'),
   perfil('p3', 'ejemplo-dirigido', 'Backend'),
   perfil('p4', 'ejemplo-fullstack', 'Fullstack'),
