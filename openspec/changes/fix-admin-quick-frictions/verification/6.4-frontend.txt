@@ -1,0 +1,62 @@
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+
+> portfolio-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.0 D:/projects/portfolio-msaavedra/wt-backoffice/frontend
+
+
+ Test Files  94 passed (94)
+      Tests  1394 passed (1394)
+   Start at  18:45:05
+   Duration  73.33s (tests 61%, environment 22%, import 9%, setup 4%, transform 3%)
+
+    Isolate  94 workers spawned · ~1.45s startup each (spawn + environment, per file)
+             at least ~4.47s faster with isolate: false — reuses workers across files instead of one per file
+
+
+> portfolio-frontend@0.1.0 build
+> tsc -b && vite build
+
+[36mvite v8.2.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 2645 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               3.30 kB │ gzip:   1.36 kB
+dist/assets/index-DwiLLORS.css               69.41 kB │ gzip:  12.59 kB
+dist/assets/star-CUTBndGb.js                  0.50 kB │ gzip:   0.31 kB
+dist/assets/ThemeSwitcher-THUwQwMB.js         0.92 kB │ gzip:   0.53 kB
+dist/assets/Repositories-DtxlPHkB.js          3.54 kB │ gzip:   1.29 kB
+dist/assets/ProfileMenu-qGJq4mTF.js           3.89 kB │ gzip:   1.68 kB
+dist/assets/sheet-DMsjSL7X.js                 7.03 kB │ gzip:   2.45 kB
+dist/assets/entrance-animation-CApQZanP.js    8.31 kB │ gzip:   3.28 kB
+dist/assets/dropdown-menu-BhNFpDvd.js        83.62 kB │ gzip:  28.25 kB
+dist/assets/BackofficeApp-CBWyJfaq.js       366.04 kB │ gzip:  99.57 kB
+dist/assets/index-vE7sovgR.js               485.52 kB │ gzip: 151.68 kB
+
+[32m✓ built in 1.88s[39m
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-vE7sovgR.js | módulo | 149.9 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+
+Diferencia de perf:budget respecto de 1.1: arranque público 150.0 KB -> 149.9 KB gzip (total 151.2 KB igual); el hash del chunk cambia por el cambio de código del panel, no por el arranque.

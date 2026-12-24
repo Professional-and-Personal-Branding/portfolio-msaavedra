@@ -1,5 +1,5 @@
 import { Eye, Globe, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/shared/components/ui/badge';
 import { formatCount } from '@/shared/i18n/plural';
@@ -25,12 +25,16 @@ import { IntegrationsNotice } from '../integrations/IntegrationsNotice';
 import { ApplicationsStrip } from './ApplicationsStrip';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { useAnalytics, useCuratedProfilesAdmin } from '../shared/use-admin-api';
+import { useViewParam } from '../shared/use-view-param';
 import type { ProfileViews } from '../shared/admin-types';
 import { DEFAULT_RANGE_DAYS, formatDay, RANGE_OPTIONS, rangeOfDays } from './ranges';
 
+const RANGE_VALUES: readonly string[] = RANGE_OPTIONS.map((option) => option.value);
+
 /** Dashboard de visitas (spec `admin-analytics-dashboard`). Gráficos propios, sin librería. */
 export function DashboardPage() {
-  const [days, setDays] = useState<string>(DEFAULT_RANGE_DAYS);
+  // Rango en la URL (D7): recargar o compartir el enlace conserva lo que se estaba mirando.
+  const [days, setDays] = useViewParam<string>('dias', RANGE_VALUES, DEFAULT_RANGE_DAYS);
   const range = useMemo(() => rangeOfDays(Number(days)), [days]);
   const analytics = useAnalytics(range.from, range.to);
   const profiles = useCuratedProfilesAdmin();

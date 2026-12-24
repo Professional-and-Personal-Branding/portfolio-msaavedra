@@ -341,6 +341,10 @@ function LanguagesSection() {
     setBase(next);
     setDraft(next);
   };
+  const newLanguage = () => {
+    setError(null);
+    open({ ...EMPTY_LANGUAGE });
+  };
   const discard = useDialogDiscardGuard({
     dirty:
       draft !== null &&
@@ -386,14 +390,7 @@ function LanguagesSection() {
     <section aria-label="Idiomas" className="surface mt-6 flex flex-col gap-3 p-card">
       <header className="flex items-center gap-2">
         <h2 className="flex-1 font-semibold">Idiomas</h2>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setError(null);
-            open({ ...EMPTY_LANGUAGE });
-          }}
-        >
+        <Button variant="outline" size="sm" onClick={newLanguage}>
           <Plus aria-hidden />
           Nuevo idioma
         </Button>
@@ -404,7 +401,16 @@ function LanguagesSection() {
         <ErrorPanel message={languages.error.message} onRetry={() => void languages.refetch()} />
       )}
       {languages.data?.length === 0 && (
-        <EmptyState title="Sin idiomas" description="Agregá los idiomas que hablás y su nivel." />
+        <EmptyState
+          title="Sin idiomas"
+          description="Agregá los idiomas que hablás y su nivel."
+          action={
+            <Button variant="outline" size="sm" onClick={newLanguage}>
+              <Plus aria-hidden />
+              Nuevo idioma
+            </Button>
+          }
+        />
       )}
       {languages.data && languages.data.length > 0 && (
         <ul className="flex flex-col gap-2">

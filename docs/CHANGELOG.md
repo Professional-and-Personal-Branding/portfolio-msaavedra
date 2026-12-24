@@ -1,5 +1,17 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`fix-admin-quick-frictions`)
+
+Siete fricciones del panel que no pedían backend, resueltas solo en el frontend (sin cambios de contrato ni del arranque público).
+
+- **Pantalla inexistente.** Una dirección de `/admin/*` que no es ninguna pantalla muestra «Esta pantalla no existe» con **Ir al Dashboard**, con la barra del panel y sin reescribir la URL. Un perfil que no existe en el constructor dice «Ese perfil no existe» con **Volver a perfiles** (antes un botón **Reintentar** que navegaba); el error real de la lista conserva **Reintentar**.
+- **Skills.** El diálogo de skill trae un selector **Categoría**: moverla envía `categoryId` en el `PATCH` (el alta usa la ruta de la categoría elegida y nunca lo manda). Categoría y skill pasan a React Hook Form + Zod con mensajes en línea (`aria-invalid`, `aria-describedby`, foco al primer error) y «sucio» medido sobre el cuerpo; `LocalizedField` liga su error a los dos controles.
+- **Estado de la vista en la URL.** `?tab=` en el constructor y `?dias=` en el Dashboard (`useViewParam`, con lista blanca, `replace` y sin ensuciar el borrador).
+- **Secciones en español.** La lista de la pestaña Diseño muestra Encabezado, Estadísticas, Experiencia, Skills… y los controles se leen «Mostrar Experiencia».
+- **Menú Cuenta.** Muestra el nombre y el email del administrador y reúne **Cuenta y contraseña** y **Cerrar sesión**; se retira el `span` oculto y el botón suelto.
+- **Estados vacíos con su acción.** Experiencias, Skills, Formación, Proyectos, Portada (idiomas), Perfiles y Postulaciones traen el mismo botón de alta que el encabezado; Postulaciones con un filtro sin resultados ofrece **Ver todas**.
+- **Auditoría y manual.** `a11y:check` suma `admin-404`, `admin-skills-error` y `admin-builder-diseno`; manual con TC-55 y B1, B2, B5, B9, B11 y B14 al día.
+
 ## Update — Noviembre 2026 (`migrate-railway-iac`)
 
 La configuración de Railway pasa de Config as Code a infraestructura como código. Railway deprecó Config as Code: los servicios nuevos no pueden usarlo y los archivos `railway.json` dejan de leerse el 2026-12-01, antes del primer deploy.

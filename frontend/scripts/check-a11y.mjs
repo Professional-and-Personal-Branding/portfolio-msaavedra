@@ -18,6 +18,8 @@
  * `admin-integraciones-error` (change `add-integrations-foundation`) pulsa «Guardar» con la credencial
  * vacía; solo hay formulario si la API tiene un proveedor cuya credencial no viene de una variable de
  * entorno: sin él (p. ej. producción, sin proveedores) la entrada audita la pantalla tal cual está.
+ * `admin-skills-error` (categoría vacía, sin POST), `admin-404` (`/admin/no-existe`) y `admin-builder-diseno`
+ * (`?tab=diseno`, con recorrido de teclado) son de `fix-admin-quick-frictions` (D11).
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
@@ -438,6 +440,30 @@ const ERROR_ENTRIES = {
   // ningún POST a /api/admin/ (se cuenta).
   'admin-experiencias-error': dialogErrorEntry('Nueva experiencia'),
   'admin-postulaciones-error': dialogErrorEntry('Nueva postulación'),
+  // Skills: «Guardar» una categoría vacía muestra el error en línea (change `fix-admin-quick-frictions`, D11).
+  'admin-skills-error': dialogErrorEntry('Nueva categoría'),
+  // Una dirección del panel que no es ninguna pantalla: espera el `h1` del estado de «no existe».
+  'admin-404': {
+    async prepare(page) {
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('h1')].some(
+          (h) => h.textContent?.trim() === 'Esta pantalla no existe',
+        ),
+      );
+      return seen ? [] : ['no apareció el título «Esta pantalla no existe»'];
+    },
+  },
+  // Pestaña Diseño del constructor por URL: espera la lista de secciones con sus nombres en español.
+  'admin-builder-diseno': {
+    async prepare(page) {
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[aria-label="Secciones"] li')].some((li) =>
+          /Encabezado/.test(li.textContent ?? ''),
+        ),
+      );
+      return seen ? [] : ['no apareció la lista de secciones con «Encabezado»'];
+    },
+  },
   'admin-integraciones-error': credentialErrorEntry(),
   // Crear desde una vacante: «Analizar vacante» con la URL vacía valida en el cliente y no sale
   // ningún POST (no hay importación ni red).
@@ -500,7 +526,7 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
   const page = await browser.newPage();
   await page.setViewport(VIEWPORTS[viewportName]);
   const errorEntry = ERROR_ENTRIES[entry.id];
-  await errorEntry?.setup(page);
+  await errorEntry?.setup?.(page);
   page.on('console', (m) => {
     if (m.type() === 'error')
       consoleNotes.push({ page: `${entry.id}.${viewportName}`, text: m.text().slice(0, 200) });
@@ -722,6 +748,8 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-experiencias', '/admin/experiencias'],
     ['admin-experiencias-error', '/admin/experiencias'],
     ['admin-skills', '/admin/skills'],
+    ['admin-skills-error', '/admin/skills'],
+    ['admin-404', '/admin/no-existe'],
     ['admin-formacion', '/admin/formacion'],
     ['admin-proyectos', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
@@ -738,7 +766,12 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-integraciones', '/admin/integraciones'],
     ['admin-integraciones-error', '/admin/integraciones'],
     ...(first?.id ? [['admin-builder', `/admin/perfiles/${first.id}`]] : []),
-  ].map(([id, path]) => ({ id, path, keyboard: id === 'admin' || id === 'admin-builder' }));
+    ...(first?.id ? [['admin-builder-diseno', `/admin/perfiles/${first.id}?tab=diseno`]] : []),
+  ].map(([id, path]) => ({
+    id,
+    path,
+    keyboard: id === 'admin' || id === 'admin-builder' || id === 'admin-builder-diseno',
+  }));
   for (const viewport of Object.keys(VIEWPORTS)) {
     for (const entry of adminPages) await audit(entry, viewport, { keyboard: entry.keyboard });
   }

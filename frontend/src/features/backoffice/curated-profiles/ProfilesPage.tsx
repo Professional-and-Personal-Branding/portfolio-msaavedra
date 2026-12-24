@@ -71,6 +71,12 @@ export function ProfilesPage() {
         <EmptyState
           title="Todavía no hay perfiles curados"
           description="Creá el primero para generar un link a medida de una vacante."
+          action={
+            <Button onClick={() => void navigate('/admin/perfiles/nuevo')}>
+              <Plus aria-hidden />
+              Nuevo perfil
+            </Button>
+          }
         />
       )}
 

@@ -7,14 +7,18 @@ export function EmptyState({
   title,
   description,
   action,
+  headingLevel,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  /** `1` pinta el título como `<h1>` (pantallas sin `PageHeader`); sin ella, un `<p>` como siempre. */
+  headingLevel?: 1;
 }) {
+  const Title = headingLevel === 1 ? 'h1' : 'p';
   return (
     <div className="surface flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <p className="font-semibold">{title}</p>
+      <Title className="font-semibold">{title}</Title>
       {description && <p className="max-w-md text-sm text-text-muted">{description}</p>}
       {action}
     </div>

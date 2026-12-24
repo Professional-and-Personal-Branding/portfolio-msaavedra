@@ -10,6 +10,7 @@ import type {
   CreateExperienceBody,
   CreateShareLinkBody,
   CreateSkillBody,
+  UpdateSkillBody,
   CreateSkillCategoryBody,
   CvConsistency,
   ProfileViews,
@@ -144,18 +145,22 @@ export function useDeleteSkillCategory() {
 export function useSaveSkill() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { id?: string; categoryId: string; body: CreateSkillBody }) =>
+    mutationFn: async (
+      input:
+        | { id: string; patch: UpdateSkillBody }
+        | { id?: undefined; categoryId: string; create: CreateSkillBody },
+    ) =>
       input.id !== undefined
         ? unwrap(
             await api.PATCH('/api/admin/skills/{id}', {
               params: { path: { id: input.id } },
-              body: input.body,
+              body: input.patch,
             }),
           )
         : unwrap(
             await api.POST('/api/admin/skill-categories/{categoryId}/skills', {
               params: { path: { categoryId: input.categoryId } },
-              body: input.body,
+              body: input.create,
             }),
           ),
     onSuccess: () => invalidate(client, adminKeys.skillCategories),

@@ -61,14 +61,15 @@ async function openAccount() {
 }
 
 describe('AccountPage', () => {
-  it('desde la barra se llega a /admin/cuenta y se ven el nombre y el email', async () => {
+  it('desde el menú Cuenta se llega a /admin/cuenta y se ven el nombre y el email', async () => {
     server.use(...adminHandlers);
     const user = userEvent.setup();
     renderWithProviders(<AppRouter />, { route: '/admin' });
     await screen.findByRole('heading', { name: 'Dashboard' });
 
     const header = screen.getByRole('button', { name: 'Abrir menú' }).closest('header')!;
-    const link = within(header).getByRole('link', { name: 'Cuenta' });
+    await user.click(within(header).getByRole('button', { name: 'Cuenta' }));
+    const link = await screen.findByRole('menuitem', { name: 'Cuenta y contraseña' });
     expect(link).toHaveAttribute('href', '/admin/cuenta');
     await user.click(link);
 

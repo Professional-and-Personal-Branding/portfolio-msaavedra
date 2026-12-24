@@ -1,0 +1,69 @@
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+
+> portfolio-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.0 D:/projects/portfolio-msaavedra/wt-backoffice/frontend
+
+
+ Test Files  94 passed (94)
+      Tests  1394 passed (1394)
+   Start at  19:01:40
+   Duration  90.76s (environment 40%, tests 35%, import 14%, setup 9%, transform 2%)
+
+Environment  jsdom was created 94 times · 370.70s total, 40% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+> portfolio-frontend@0.1.0 build
+> tsc -b && vite build
+
+[36mvite v8.2.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 2645 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               3.30 kB │ gzip:   1.36 kB
+dist/assets/index-DwiLLORS.css               69.41 kB │ gzip:  12.59 kB
+dist/assets/star-CUTBndGb.js                  0.50 kB │ gzip:   0.31 kB
+dist/assets/ThemeSwitcher-THUwQwMB.js         0.92 kB │ gzip:   0.53 kB
+dist/assets/Repositories-DtxlPHkB.js          3.54 kB │ gzip:   1.29 kB
+dist/assets/ProfileMenu-qGJq4mTF.js           3.89 kB │ gzip:   1.68 kB
+dist/assets/sheet-DMsjSL7X.js                 7.03 kB │ gzip:   2.45 kB
+dist/assets/entrance-animation-CApQZanP.js    8.31 kB │ gzip:   3.28 kB
+dist/assets/dropdown-menu-BhNFpDvd.js        83.62 kB │ gzip:  28.25 kB
+dist/assets/BackofficeApp-CBWyJfaq.js       366.04 kB │ gzip:  99.57 kB
+dist/assets/index-vE7sovgR.js               485.52 kB │ gzip: 151.68 kB
+
+[32m✓ built in 1.09s[39m
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-vE7sovgR.js | módulo | 149.9 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+
+> portfolio-frontend@0.1.0 manual:check
+> node scripts/check-manual.mjs
+
+manual:check ok: 55 casos alineados, 63 imágenes (4.50 MB), index.html 394 KB, 235 ids.
+
+OpenAPI exportado a openapi.json: 64 rutas, 113 schemas
+openapi.json sin diferencias

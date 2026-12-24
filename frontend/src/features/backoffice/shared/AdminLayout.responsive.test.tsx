@@ -58,14 +58,14 @@ describe('AdminLayout responsive', () => {
   it('las acciones conservan su nombre accesible cuando muestran solo el ícono', async () => {
     const header = await renderHeader();
     const portfolio = within(header).getByRole('link', { name: 'Ver portafolio' });
-    const account = within(header).getByRole('link', { name: 'Cuenta' });
-    const logout = within(header).getByRole('button', { name: 'Cerrar sesión' });
+    const account = within(header).getByRole('button', { name: 'Cuenta' });
 
-    for (const action of [portfolio, account, logout]) {
+    for (const action of [portfolio, account]) {
       expect(action).toHaveAttribute('title', action.getAttribute('aria-label'));
       expect(action.querySelector('span')).toHaveClass('hidden', 'sm:inline', 'lg:hidden');
     }
-    expect(within(header).getByTestId('admin-name')).toHaveClass('hidden');
-    expect(within(header).getByTestId('admin-name')).not.toHaveClass('2xl:inline');
+    // D9: el nombre vive en el menú Cuenta; ya no hay un span oculto ni un botón suelto.
+    expect(within(header).queryByTestId('admin-name')).toBeNull();
+    expect(within(header).queryByRole('button', { name: 'Cerrar sesión' })).toBeNull();
   });
 });

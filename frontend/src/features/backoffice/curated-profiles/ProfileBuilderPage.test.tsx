@@ -12,6 +12,8 @@ import { makeCuratedProfile, makeExperience } from '@/test/fixtures/curated-prof
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { renderWithRouter } from '@/test/render-with-router';
+import { SECTION_IDS } from '@/themes/layouts/sections';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -204,8 +206,10 @@ describe('ProfileBuilderPage', () => {
 
     const sections = screen.getByRole('region', { name: 'Secciones' });
     expect(within(sections).getAllByRole('listitem')).toHaveLength(10);
-    for (const id of ['projects', 'repositories', 'presence']) {
-      expect(within(sections).getByRole('switch', { name: `Mostrar ${id}` })).toBeInTheDocument();
+    for (const label of ['Proyectos', 'Repositorios', 'Presencia']) {
+      expect(
+        within(sections).getByRole('switch', { name: `Mostrar ${label}` }),
+      ).toBeInTheDocument();
     }
   });
 
@@ -218,8 +222,8 @@ describe('ProfileBuilderPage', () => {
     await user.click(screen.getByRole('tab', { name: 'Diseño' }));
 
     const sections = screen.getByRole('region', { name: 'Secciones' });
-    await user.click(within(sections).getByRole('button', { name: 'Subir skills' }));
-    await user.click(within(sections).getByRole('switch', { name: 'Mostrar stats' }));
+    await user.click(within(sections).getByRole('button', { name: 'Subir Skills' }));
+    await user.click(within(sections).getByRole('switch', { name: 'Mostrar Estadísticas' }));
 
     await waitFor(
       () => {
@@ -921,7 +925,8 @@ describe('ProfileBuilderPage — aviso de cambios sin guardar', () => {
     await openBuilder();
 
     await editTitle(user);
-    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cerrar sesión' }));
 
     expect(await screen.findByLabelText(/Contraseña/)).toBeInTheDocument();
     expect(screen.queryByText(DIALOG_TITLE)).not.toBeInTheDocument();
@@ -1488,5 +1493,129 @@ describe('ProfileBuilderPage — repositorios', () => {
     await waitFor(() => expect(notice).toHaveTextContent('Falta 1 traducción en EN'));
     expect(notice).toHaveTextContent('Repositorio');
     expect(notice).toHaveTextContent('reservas-api: Descripción');
+  });
+});
+
+// fix-admin-quick-frictions (D3): perfil inexistente frente a error de la API.
+describe('ProfileBuilderPage — perfil inexistente y error de la API', () => {
+  it('un perfil borrado ofrece Volver a perfiles y no Reintentar', async () => {
+    server.use(...adminHandlers);
+    const user = userEvent.setup();
+    const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-borrado');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ese perfil no existe' }),
+    ).toBeVisible();
+    expect(screen.getByText('Puede que se haya borrado o que el enlace esté mal.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Volver a perfiles' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/perfiles'));
+  });
+
+  it('un 500 de la lista ofrece Reintentar, que vuelve a pedirla', async () => {
+    let calls = 0;
+    server.use(
+      http.get(`${API}/admin/curated-profiles`, () => {
+        calls += 1;
+        return HttpResponse.json(
+          { statusCode: 500, message: 'Error', error: 'x' },
+          { status: 500 },
+        );
+      }),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<AppRouter />, { route: '/admin/perfiles/cp-1' });
+
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }, { timeout: 4000 }));
+    await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
+    expect(screen.queryByText('Ese perfil no existe')).not.toBeInTheDocument();
+  });
+});
+
+// fix-admin-quick-frictions (D8): las secciones se leen en español.
+describe('ProfileBuilderPage — nombres de sección', () => {
+  it('ningún id crudo es visible y los controles llevan el nombre', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+
+    const sections = screen.getByRole('region', { name: 'Secciones' });
+    for (const id of SECTION_IDS) {
+      if (id === 'projects' || id === 'skills' || id === 'contact') continue; // coinciden con el nombre ignorando mayúsculas
+      expect(within(sections).queryByText(id)).not.toBeInTheDocument();
+    }
+    expect(within(sections).getByText('Encabezado')).toBeInTheDocument();
+    expect(within(sections).getByText('Estadísticas')).toBeInTheDocument();
+    expect(within(sections).getByRole('button', { name: 'Subir Experiencia' })).toBeInTheDocument();
+    expect(within(sections).getByRole('button', { name: 'Bajar Experiencia' })).toBeInTheDocument();
+    expect(
+      within(sections).getByRole('switch', { name: 'Mostrar Experiencia' }),
+    ).toBeInTheDocument();
+  });
+});
+
+// fix-admin-quick-frictions (D6): la pestaña vive en la URL.
+describe('ProfileBuilderPage — ?tab=', () => {
+  it('recargar en Diseño abre Diseño y pulsar otra pestaña escribe la URL con replace', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?tab=diseno');
+    await screen.findByTestId('preview-counts');
+
+    expect(screen.getByRole('tab', { name: 'Diseño' })).toHaveAttribute('data-state', 'active');
+    const entries = router.state.historyAction;
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    expect(router.state.location.search).toBe('?tab=publicacion');
+    expect(router.state.historyAction).not.toBe('PUSH');
+    expect(entries).toBeDefined();
+  });
+
+  it('un valor desconocido abre Identidad sin reescribir la URL', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?tab=otra');
+    await screen.findByTestId('preview-counts');
+
+    expect(screen.getByRole('tab', { name: 'Identidad' })).toHaveAttribute('data-state', 'active');
+    expect(router.state.location.search).toBe('?tab=otra');
+  });
+
+  it('cambiar de pestaña con cambios sin guardar no avisa ni pide un preview nuevo', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(trackPreviews(bodies), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.type(screen.getByLabelText(/Slug/), ' x');
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const before = bodies.length;
+
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(bodies.length).toBe(before);
+  });
+
+  it('crear un perfil conserva la pestaña vigente en la URL', async () => {
+    server.use(
+      trackPreviews([]),
+      http.post(`${API}/admin/curated-profiles`, () =>
+        HttpResponse.json(makeAdminCuratedProfile({ id: 'cp-nuevo' }), { status: 201 }),
+      ),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    const router = renderWithRouter(<AppRouter />, '/admin/perfiles/nuevo?tab=diseno');
+    await screen.findByRole('tab', { name: 'Diseño' });
+    await user.click(screen.getByRole('tab', { name: 'Identidad' }));
+    await user.type(screen.getByLabelText(/Slug/), 'nuevo-perfil');
+    await user.type(screen.getByRole('textbox', { name: 'Título (es)' }), 'Nuevo');
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    await user.click(screen.getByRole('button', { name: /Guardar/ }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/perfiles/cp-nuevo'));
+    expect(router.state.location.search).toBe('?tab=diseno');
   });
 });

@@ -1,0 +1,61 @@
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+
+> portfolio-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.0 D:/projects/portfolio-msaavedra/wt-backoffice/frontend
+
+
+ Test Files  88 passed (88)
+      Tests  1330 passed (1330)
+   Start at  18:24:50
+   Duration  66.56s (tests 60%, environment 22%, import 10%, setup 5%, transform 3%)
+
+    Isolate  88 workers spawned · ~1.47s startup each (spawn + environment, per file)
+             at least ~4.16s faster with isolate: false — reuses workers across files instead of one per file
+
+
+> portfolio-frontend@0.1.0 build
+> tsc -b && vite build
+
+[36mvite v8.2.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 2641 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               3.30 kB │ gzip:   1.37 kB
+dist/assets/index-BdI677GH.css               69.41 kB │ gzip:  12.60 kB
+dist/assets/star-68IOXCS-.js                  0.50 kB │ gzip:   0.31 kB
+dist/assets/ThemeSwitcher-7ih-JcgA.js         0.92 kB │ gzip:   0.53 kB
+dist/assets/Repositories-DspKYmsd.js          3.54 kB │ gzip:   1.29 kB
+dist/assets/ProfileMenu-IYDV3vCD.js           3.89 kB │ gzip:   1.68 kB
+dist/assets/sheet-yYF7_9Lk.js                 7.02 kB │ gzip:   2.48 kB
+dist/assets/entrance-animation-BcK1P7w0.js    8.31 kB │ gzip:   3.28 kB
+dist/assets/dropdown-menu-C9tkr6TY.js        16.13 kB │ gzip:   5.23 kB
+dist/assets/dist-hgSf6Rb6.js                 67.65 kB │ gzip:  23.81 kB
+dist/assets/BackofficeApp-7G3Jc_Xd.js       357.75 kB │ gzip:  97.33 kB
+dist/assets/index-Bra2BDw4.js               485.55 kB │ gzip: 151.70 kB
+
+[32m✓ built in 1.03s[39m
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-Bra2BDw4.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+

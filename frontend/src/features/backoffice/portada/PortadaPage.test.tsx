@@ -406,3 +406,21 @@ describe('PortadaPage — aviso al descartar un idioma', () => {
     expect(patched).toBe(false);
   });
 });
+
+// fix-admin-quick-frictions (D10): sin idiomas, el estado vacío ofrece Nuevo idioma.
+describe('PortadaPage — idiomas vacíos', () => {
+  it('el botón del estado vacío abre el mismo diálogo que el del encabezado', async () => {
+    server.use(
+      http.get(`${API}/admin/languages`, () => HttpResponse.json([])),
+      ...handlers({ previews: [], puts: [] }),
+    );
+    const user = userEvent.setup();
+    await openPage();
+
+    await screen.findByText('Sin idiomas');
+    const buttons = screen.getAllByRole('button', { name: 'Nuevo idioma' });
+    expect(buttons).toHaveLength(2);
+    await user.click(buttons[1]!);
+    expect(await screen.findByRole('dialog', { name: 'Nuevo idioma' })).toBeInTheDocument();
+  });
+});
