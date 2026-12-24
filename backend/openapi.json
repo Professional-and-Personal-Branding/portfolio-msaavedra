@@ -155,11 +155,11 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
+            "description": "El administrador y `expiresAt`: el `exp` del token presentado. Consultar no prolonga la sesión (no hay renovación sin la contraseña).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminResponse"
+                  "$ref": "#/components/schemas/CurrentAdminResponse"
                 }
               }
             }
@@ -6215,6 +6215,35 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ]
+      },
+      "CurrentAdminResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "clx0admin"
+          },
+          "email": {
+            "type": "string",
+            "example": "admin@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "Manuel Saavedra"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vencimiento de la sesión: el `exp` del token presentado, en ISO 8601 UTC",
+            "example": "2026-12-24T09:20:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "expiresAt"
         ]
       },
       "AvailabilityResponse": {
