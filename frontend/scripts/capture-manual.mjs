@@ -211,7 +211,12 @@ const MANIFEST = [
     ruta: '/admin/perfiles',
     sesion: true,
     esperar: 'ejemplo-backend',
-    pasos: [['click', 'aria/Duplicar ejemplo-backend'], ['esperarTexto', 'Duplicar perfil curado'], ['esperar', 500]],
+    pasos: [
+      ['click', 'aria/Más acciones de ejemplo-backend'],
+      ['click', 'aria/Duplicar[role="menuitem"]'],
+      ['esperarTexto', 'Duplicar perfil curado'],
+      ['esperar', 500],
+    ],
   },
   {
     id: 'tc32-faltantes',
@@ -329,9 +334,37 @@ const MANIFEST = [
     ruta: '/admin/experiencias',
     sesion: true,
     esperar: 'Cobalto Ejemplo',
+    // Con el menú «Más» y el bloque de impacto ya calculado (change `add-safe-delete-with-impact`).
     pasos: [
-      ['click', 'aria/Borrar Cobalto Ejemplo'],
+      ['click', 'aria/Más acciones de Cobalto Ejemplo'],
+      ['click', 'aria/Borrar[role="menuitem"]'],
       ['esperarTexto', 'Borrar experiencia'],
+      ['esperarTexto', 'También deja de verse donde entraba por sus tags'],
+      ['esperar', 500],
+    ],
+  },
+  // Menú «Más» de una fila de Perfiles abierto (change `add-safe-delete-with-impact`, TC-61). Sin escrituras.
+  {
+    id: 'tc61-menu-mas',
+    ruta: '/admin/perfiles',
+    sesion: true,
+    esperar: 'ejemplo-backend',
+    pasos: [
+      ['click', 'aria/Más acciones de ejemplo-backend'],
+      ['esperarTexto', 'Duplicar'],
+      ['esperar', 500],
+    ],
+  },
+  // Borrado de un proyecto incluido a mano, con el impacto y «Ocultar en su lugar»; nunca confirma (TC-61).
+  {
+    id: 'tc61-borrar-con-impacto',
+    ruta: '/admin/proyectos',
+    sesion: true,
+    esperar: 'Herramienta Interna de Métricas',
+    pasos: [
+      ['click', 'aria/Más acciones de Herramienta Interna de Métricas'],
+      ['click', 'aria/Borrar[role="menuitem"]'],
+      ['esperarTexto', 'incluye este proyecto a mano'],
       ['esperar', 500],
     ],
   },
