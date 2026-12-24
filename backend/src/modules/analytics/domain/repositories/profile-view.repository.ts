@@ -70,6 +70,12 @@ export interface ShareLinkOpens {
   readonly lastOpenedAt: Date | null;
 }
 
+/** Visitas `HUMAN` de un perfil en una ventana (clave: el id del perfil, no el slug). */
+export interface ProfileHumanViews {
+  readonly curatedProfileId: string;
+  readonly views: number;
+}
+
 export interface ProfileViewRepository {
   /** Crea la visita y, solo si es `HUMAN`, incrementa `views` del perfil de forma atómica. */
   record(view: NewProfileView): Promise<void>;
@@ -91,4 +97,9 @@ export interface ProfileViewRepository {
    * sin aperturas pueden faltar en el resultado.
    */
   countOpensByShareLink(shareLinkIds: readonly string[]): Promise<ShareLinkOpens[]>;
+  /**
+   * Visitas `HUMAN` con `viewedAt >= since`, por perfil (un `groupBy`). Los perfiles sin visitas
+   * pueden faltar en el resultado.
+   */
+  countHumanViewsByProfileSince(since: Date): Promise<ProfileHumanViews[]>;
 }

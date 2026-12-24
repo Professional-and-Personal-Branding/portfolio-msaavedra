@@ -1,7 +1,9 @@
 import { Locale } from '../../../shared/domain/i18n';
 import { computeYearsOfExperience } from '../../profile/domain/services/compute-years-of-experience';
 import { CV_ENTITY_TYPES, CV_SEVERITIES, CvIssue, CvSeverity } from '../domain/cv-issue';
+import { CvActivitySnapshot } from '../domain/cv-activity';
 import { CvSnapshot } from '../domain/cv-snapshot';
+import { noRecentViewsRule } from '../domain/rules/no-recent-views.rule';
 import { runCvRules } from '../domain/run-cv-rules';
 import { cvEntityLabel, cvIssueMessage } from './cv-issue-messages';
 import { CvConsistencyReport, CvIssueOutput } from './cv-consistency.output';
@@ -24,14 +26,20 @@ function compareOutputs(a: CvIssueOutput, b: CvIssueOutput): number {
 /**
  * Reporte de consistencia a partir de una instantánea (D9, D10 y D13): corre las reglas, resuelve
  * mensaje y etiqueta en el idioma pedido y ordena. Función pura: la comparten el caso de uso
- * (instantánea de la base) y `cv:lint` (instantánea del archivo del seed).
+ * (instantánea de la base) y `cv:lint` (instantánea del archivo del seed). Con `activity`, suma los
+ * hallazgos de las reglas de actividad (D10 de `add-application-follow-up`); sin ella, el reporte
+ * es el de siempre, como en `cv:lint`, que no tiene visitas.
  */
 export function buildCvReport(
   snapshot: CvSnapshot,
   asOf: string,
   locale: Locale,
+  activity?: CvActivitySnapshot,
 ): CvConsistencyReport {
-  const found: CvIssue[] = runCvRules(snapshot, { asOf });
+  const found: CvIssue[] = [
+    ...runCvRules(snapshot, { asOf }),
+    ...(activity === undefined ? [] : noRecentViewsRule(activity)),
+  ];
   const issues: CvIssueOutput[] = found
     .map((issue) => ({
       code: issue.code,

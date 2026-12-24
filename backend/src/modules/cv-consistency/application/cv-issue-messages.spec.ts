@@ -1,6 +1,7 @@
 import { SUPPORTED_LOCALES } from '../../../shared/domain/i18n';
 import { CV_ISSUE_CODES, CvIssue } from '../domain/cv-issue';
 import { AS_OF, cleanSnapshot, SEEDED_MUTATIONS } from '../domain/cv-rules.seeded.fixture';
+import { noRecentViewsRule } from '../domain/rules/no-recent-views.rule';
 import { runCvRules } from '../domain/run-cv-rules';
 import {
   CV_ISSUE_TEMPLATES,
@@ -10,7 +11,23 @@ import {
   templateVariables,
 } from './cv-issue-messages';
 
+const COLD_PROFILE = {
+  id: 'cp-1',
+  visibility: 'PUBLIC',
+  listed: true,
+  archived: false,
+  isHome: false,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  humanViewsInWindow: 0,
+} as const;
+
 const emitted = (code: (typeof CV_ISSUE_CODES)[number]): CvIssue => {
+  if (code === 'curated.no-recent-views') {
+    return noRecentViewsRule({
+      now: new Date('2026-12-24T00:00:00Z'),
+      curatedProfiles: [COLD_PROFILE],
+    })[0];
+  }
   const found = runCvRules(SEEDED_MUTATIONS[code].mutate(cleanSnapshot()), { asOf: AS_OF }).find(
     (i) => i.code === code,
   );
@@ -59,6 +76,12 @@ describe('cv-issue-messages', () => {
     expect(msg('url.not-https')).toBe('url usa http; conviene https.');
     expect(msg('curated.no-experiences')).toBe(
       'Con sus criterios actuales no muestra ninguna experiencia.',
+    );
+    expect(msg('curated.no-recent-views')).toBe(
+      'Es público y figura en los listados, pero nadie lo visitó en 30 días: considerá archivarlo.',
+    );
+    expect(cvIssueMessage(emitted('curated.no-recent-views'), 'en')).toBe(
+      'It is public and listed, but nobody visited it in 30 days: consider archiving it.',
     );
     expect(msg('curated.orphan-reference')).toBe(
       'excludeIds incluye el id no-existe, que no corresponde a ninguna experiencia, skill ni proyecto.',

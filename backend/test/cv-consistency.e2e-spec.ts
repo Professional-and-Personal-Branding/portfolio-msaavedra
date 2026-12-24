@@ -112,4 +112,94 @@ describe('Revisión de consistencia del CV (e2e)', () => {
     await get('?locale=en').expect(200);
     expect(await counts()).toEqual(before);
   });
+
+  describe('curated.no-recent-views (D9 y D10 de add-application-follow-up)', () => {
+    const SLUG = 'cv-e2e-frio';
+    const DAY_MS = 86_400_000;
+    let profileId: string;
+
+    const coldIssues = async (): Promise<Issue[]> => {
+      const res = await get().expect(200);
+      return (res.body as Report).issues.filter((i) => i.code === 'curated.no-recent-views');
+    };
+    const addView = (kind: 'HUMAN' | 'OWNER' | 'BOT', daysAgo = 1) =>
+      prisma.profileView.create({
+        data: {
+          curatedProfileId: profileId,
+          kind,
+          viewedAt: new Date(Date.now() - daysAgo * DAY_MS),
+          userAgent: 'cv-e2e-frio',
+        },
+      });
+
+    beforeAll(async () => {
+      await prisma.curatedProfile.deleteMany({ where: { slug: SLUG } });
+      const res = await http()
+        .post('/api/admin/curated-profiles')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          slug: SLUG,
+          title: { es: SLUG, en: SLUG },
+          headline: { es: 'Titular', en: 'Headline' },
+          filterTags: [],
+        })
+        .expect(201);
+      profileId = (res.body as { id: string }).id;
+    });
+
+    afterAll(async () => {
+      await prisma.profileView.deleteMany({ where: { curatedProfileId: profileId } });
+      await prisma.curatedProfile.deleteMany({ where: { slug: SLUG } });
+    });
+
+    afterEach(async () => {
+      await prisma.profileView.deleteMany({ where: { curatedProfileId: profileId } });
+    });
+
+    it('un perfil recién creado no es frío', async () => {
+      expect((await coldIssues()).map((i) => i.entityId)).not.toContain(profileId);
+    });
+
+    it('con 40 días y sin visitas da la sugerencia; con una visita HUMAN reciente, no', async () => {
+      await prisma.curatedProfile.update({
+        where: { id: profileId },
+        data: { createdAt: new Date(Date.now() - 40 * DAY_MS) },
+      });
+      const found = (await coldIssues()).find((i) => i.entityId === profileId);
+      expect(found).toMatchObject({
+        severity: 'info',
+        entityType: 'curatedProfile',
+        entityLabel: SLUG,
+        field: null,
+        params: { days: 30 },
+      });
+      await addView('HUMAN');
+      expect((await coldIssues()).map((i) => i.entityId)).not.toContain(profileId);
+    });
+
+    it('con solo visitas OWNER y BOT sigue siendo frío; una HUMAN vieja tampoco cuenta', async () => {
+      await addView('OWNER');
+      await addView('BOT');
+      await addView('HUMAN', 45);
+      expect((await coldIssues()).map((i) => i.entityId)).toContain(profileId);
+    });
+
+    it('la home nunca es fría, aunque sea vieja y sin visitas', async () => {
+      const home = await prisma.curatedProfile.findUnique({ where: { slug: 'all' } });
+      if (home === null) return;
+      const original = home.createdAt;
+      await prisma.curatedProfile.update({
+        where: { id: home.id },
+        data: { createdAt: new Date(Date.now() - 400 * DAY_MS) },
+      });
+      try {
+        expect((await coldIssues()).map((i) => i.entityId)).not.toContain(home.id);
+      } finally {
+        await prisma.curatedProfile.update({
+          where: { id: home.id },
+          data: { createdAt: original },
+        });
+      }
+    });
+  });
 });
