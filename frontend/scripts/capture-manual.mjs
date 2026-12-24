@@ -443,6 +443,35 @@ const MANIFEST = [
     esperar: 'Para hacer hoy',
     pasos: [['esperarTexto', 'Atlas Demo'], ['esperar', 500]],
   },
+  // Autocompletado de tags (change `add-tag-autocomplete`, TC-64): el diálogo de una experiencia con «Jav»
+  // escrito en Tags y la lista abierta, y con «kafka-streams» y la opción de tag nuevo. Nunca guarda.
+  {
+    id: 'tc64-tags-sugerencias',
+    ruta: '/admin/experiencias',
+    sesion: true,
+    esperar: 'Cobalto Ejemplo',
+    pasos: [
+      ['click', 'aria/Nueva experiencia[role="button"]'],
+      ['esperarTexto', 'Logros (en)'],
+      ['esperar', 1500],
+      ['type', '[role="dialog"] input[role="combobox"]', 'Jav'],
+      ['esperar', 800],
+    ],
+  },
+  {
+    id: 'tc64-tag-nuevo',
+    ruta: '/admin/experiencias',
+    sesion: true,
+    esperar: 'Cobalto Ejemplo',
+    pasos: [
+      ['click', 'aria/Nueva experiencia[role="button"]'],
+      ['esperarTexto', 'Logros (en)'],
+      ['esperar', 1500],
+      ['type', '[role="dialog"] input[role="combobox"]', 'kafka-streams'],
+      ['esperarTexto', 'tag nuevo: no lo usa ningún perfil'],
+      ['esperar', 500],
+    ],
+  },
   // Crear desde una vacante (change `add-job-posting-intake`, B17 y TC-51): el análisis de la
   // vacante pegada ficticia que el script importa de forma idempotente (sin red).
   {
