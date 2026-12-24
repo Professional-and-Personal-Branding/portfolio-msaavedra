@@ -462,6 +462,21 @@ const MANIFEST = [
     esperar: 'Para hacer hoy',
     pasos: [['esperarTexto', 'Atlas Demo'], ['esperar', 500]],
   },
+  // Versión enviada (change `add-sent-profile-snapshot`, TC-68): el diálogo de *Atlas Demo* sin cambios desde el envío.
+  // Abre Editar y luego «Ver qué cambió»; nunca guarda.
+  {
+    id: 'tc68-version-enviada',
+    ruta: '/admin/postulaciones?estado=todas',
+    sesion: true,
+    esperar: 'Atlas Demo',
+    pasos: [
+      ['click', 'aria/Editar Atlas Demo'],
+      ['esperarTexto', 'Ver qué cambió'],
+      ['click', 'aria/Ver qué cambió[role="button"]'],
+      ['esperarTexto', 'No cambió nada desde que lo enviaste.'],
+      ['esperar', 500],
+    ],
+  },
   // Autocompletado de tags (change `add-tag-autocomplete`, TC-64): el diálogo de una experiencia con «Jav»
   // escrito en Tags y la lista abierta, y con «kafka-streams» y la opción de tag nuevo. Nunca guarda.
   {
@@ -856,6 +871,8 @@ const EXAMPLE_APPLICATIONS = [
     status: 'APPLIED',
     portal: 'get-on-board',
     nextActionAt: 'hoy',
+    // Con perfil (change `add-sent-profile-snapshot`, D15): al crearla en `APPLIED` la API captura la versión enviada.
+    withProfile: true,
   },
   { company: 'Nimbus Ejemplo', role: 'Ingeniero de plataforma', status: 'REJECTED' },
 ];
@@ -882,10 +899,17 @@ async function ensureExampleApplications(page, profileId) {
       const link =
         links.find((item) => item.label === example.label) ??
         (await post(`/api/admin/curated-profiles/${id}/share-links`, example));
-      for (const { withLink, nextActionAt, ...application } of applications) {
+      for (const { withLink, withProfile, nextActionAt, ...application } of applications) {
         const day = nextActionAt === 'hoy' ? today : nextActionAt;
         const found = existing.find((item) => item.company === application.company);
         if (found) {
+          // Una *Atlas Demo* anterior al change no tiene versión enviada y la captura mostraría otra cosa:
+          // se corta en lugar de escribir (recrear la base de ejemplo descartable).
+          if (withProfile && !found.sentSnapshot) {
+            throw new Error(
+              `«${found.company}» ya existe sin versión enviada: recreá la base de ejemplo descartable y volvé a sembrarla`,
+            );
+          }
           // Un solo PATCH para que la imagen sea reproducible: la fecha de la captura es hoy.
           if (day && found.nextActionAt !== day) {
             await json(`/api/admin/applications/${found.id}`, {
@@ -900,6 +924,7 @@ async function ensureExampleApplications(page, profileId) {
           ...application,
           ...(day ? { nextActionAt: day } : {}),
           ...(withLink ? { curatedProfileId: id, shareLinkId: link.id } : {}),
+          ...(withProfile ? { curatedProfileId: id } : {}),
         });
       }
     },
