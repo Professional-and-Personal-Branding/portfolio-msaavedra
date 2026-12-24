@@ -347,12 +347,16 @@ model Application {
   curatedProfileId String?
   shareLink        ShareLink?        @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
   shareLinkId      String?           @unique // un enlace, una postulación
+  jobPosting       JobPosting?       @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
+  jobPostingId     String?           // vacante de la que salió (solo la fija el registro)
+  registrationKey  String?           @unique // UUID del diálogo que la registró (idempotencia)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
   @@index([status])
   @@index([updatedAt])
   @@index([curatedProfileId])
+  @@index([jobPostingId])
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -491,7 +495,7 @@ enum WorkplaceType {
   ONSITE
 }
 
-/// Vacante normalizada que el owner importó desde el panel. Sin relaciones con otras tablas.
+/// Vacante normalizada que el owner importó desde el panel. Las postulaciones pueden referirla (`SetNull` al borrarla).
 /// La respuesta remota nunca se guarda: solo estos campos; `description` se borra a los 90 días.
 model JobPosting {
   id                   String               @id @default(cuid())
@@ -514,6 +518,7 @@ model JobPosting {
   textPurgeAt          DateTime
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
+  applications         Application[]
 
   @@index([importedAt])
   @@index([textPurgeAt])
