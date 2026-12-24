@@ -52,6 +52,8 @@ export type Application = Schemas['ApplicationResponse'];
 export type ApplicationStatus = Schemas['ApplicationStatus'];
 export type ApplicationSummary = Schemas['ApplicationSummaryResponse'];
 export type CreateApplicationBody = Schemas['CreateApplicationDto'];
+export type RegisterApplicationBody = Schemas['RegisterApplicationDto'];
+export type RegisterApplicationResult = Schemas['RegisterApplicationResponse'];
 export type UpdateApplicationBody = Schemas['UpdateApplicationDto'];
 
 // add-job-posting-intake: vacantes importadas y borrador de perfil desde una vacante.

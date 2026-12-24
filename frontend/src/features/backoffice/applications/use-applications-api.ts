@@ -5,6 +5,8 @@ import type {
   ApplicationStatus,
   ApplicationSummary,
   CreateApplicationBody,
+  RegisterApplicationBody,
+  RegisterApplicationResult,
   UpdateApplicationBody,
 } from '../shared/admin-types';
 import { adminKeys, invalidate, type FreshReadOptions } from '../shared/use-admin-api';
@@ -53,6 +55,20 @@ export function useSaveApplication() {
             }),
           )
         : unwrap(await api.POST('/api/admin/applications', { body: input.body })),
+    onSuccess: () => invalidate(client, adminKeys.applications),
+  });
+}
+
+/**
+ * Registro en un paso (D1): sin reintentos automáticos; un 401 no se reenvía (change 5) y al
+ * volver a pulsar sale la misma `registrationKey`, así que el servidor no duplica nada.
+ */
+export function useRegisterApplication() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: RegisterApplicationBody): Promise<RegisterApplicationResult> =>
+      unwrap(await api.POST('/api/admin/applications/register', { body })),
+    retry: false,
     onSuccess: () => invalidate(client, adminKeys.applications),
   });
 }
