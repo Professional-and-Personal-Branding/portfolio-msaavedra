@@ -109,6 +109,39 @@ describe('MissingTranslationsNotice — Proponer traducción', () => {
     expect(screen.queryByRole('button', BUTTON)).toBeNull();
   });
 
+  it('los faltantes del perfil curado viajan con su id guardado y no con «preview»', async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get(`${API}/admin/translations/estimate`, ({ request }) => {
+        urls.push(request.url);
+        return HttpResponse.json(makeEstimate());
+      }),
+    );
+    server.use(usageHandler(makeAiUsage()), ...adminHandlers);
+    renderWithProviders(
+      <MissingTranslationsNotice
+        data={{
+          ...data,
+          missingTranslations: [
+            { entity: 'curatedProfile', id: 'preview', field: 'description' },
+            { entity: 'experience', id: 'exp-1', field: 'summary' },
+          ],
+        }}
+        locale="en"
+        pending={false}
+        curatedProfileId="cp-9"
+        isDirty={false}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', BUTTON, WAIT));
+    await screen.findByRole('dialog', undefined, WAIT);
+    await waitFor(() => expect(urls).toHaveLength(1), WAIT);
+    expect(new URL(urls[0] ?? '').searchParams.get('items')).toBe(
+      'curatedProfile:cp-9:description,experience:exp-1:summary',
+    );
+  });
+
   it('el botón abre el diálogo y pide la estimación con los faltantes en el orden del aviso', async () => {
     const urls: string[] = [];
     server.use(

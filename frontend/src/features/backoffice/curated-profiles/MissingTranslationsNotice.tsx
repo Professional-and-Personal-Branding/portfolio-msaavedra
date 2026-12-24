@@ -10,6 +10,7 @@ import { stateText } from '../integrations/ai-text';
 import { useAiUsage } from '../integrations/use-ai-usage-api';
 import { MAX_TRANSLATION_ITEMS, TRANSLATION_TEXT } from './translation-assist-text';
 import { TranslationAssistDialog } from './TranslationAssistDialog';
+import type { TranslationItemRef } from './use-translation-assist-api';
 
 const ENTITY_LABELS: Record<MissingTranslation['entity'], string> = {
   curatedProfile: 'Perfil curado',
@@ -153,8 +154,16 @@ export function MissingTranslationsNotice({
   const reasons = [isDirty ? TRANSLATION_TEXT.dirty : null, blockedText].filter(
     (reason): reason is string => reason !== null,
   );
+  // El preview nombra al perfil curado como `preview`: para el servidor es el id guardado (D14). Sin id
+  // (un perfil nuevo, sin guardar) sus campos no se proponen.
   const orderedItems = groups.flatMap((group) =>
-    group.items.map(({ entity, id, field }) => ({ entity, id, field })),
+    group.items.flatMap<TranslationItemRef>(({ entity, id, field }) =>
+      entity !== 'curatedProfile'
+        ? [{ entity, id, field }]
+        : curatedProfileId
+          ? [{ entity, id: curatedProfileId, field }]
+          : [],
+    ),
   );
 
   return (
