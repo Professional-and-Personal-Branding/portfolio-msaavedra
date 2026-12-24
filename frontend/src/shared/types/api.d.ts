@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: 17de7cbc60cc7f26872c4bbf91c9f606b75d231df68ac79ce49242390ce0aedb
+// openapi-sha256: 9ed8cf83eb8bd7d6e8c0d6c624c129563b5d38e23f7c24acdb2e8199ade82c1a
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -122,6 +122,26 @@ export interface paths {
         get: operations["AdminApplicationController_export"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/applications/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar una postulación en un paso
+         * @description Crea la postulación en `DRAFT` y, con `createShareLink`, emite un enlace de seguimiento `MANUAL` del perfil y lo asocia. Idempotente por `registrationKey`: una clave ya registrada devuelve esa postulación con 200 y `created: false`, sin crear ni emitir nada más.
+         */
+        post: operations["AdminApplicationController_register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1656,6 +1676,11 @@ export interface components {
         };
         /** @enum {string} */
         AiUsageState: "DISABLED" | "OK" | "NEAR_LIMIT" | "EXHAUSTED" | "PROVIDER_BLOCKED";
+        ApplicationJobPostingResponse: {
+            id: string;
+            /** @example Backend Senior */
+            title: string;
+        };
         ApplicationResponse: {
             /**
              * @description AAAA-MM-DD
@@ -1668,6 +1693,8 @@ export interface components {
             createdAt: string;
             curatedProfileId: string | null;
             id: string;
+            /** @description Vacante de la que salió el registro; nula en el alta manual o si se borró */
+            jobPosting: components["schemas"]["ApplicationJobPostingResponse"] | null;
             jobUrl: string | null;
             /** @description Estados a los que puede pasar desde el actual (vacío si es final) */
             nextStatuses: components["schemas"]["ApplicationStatus"][];
@@ -2797,6 +2824,40 @@ export interface components {
             technologies: string[];
             url: string | null;
         };
+        RegisterApplicationDto: {
+            /**
+             * @description Empresa (1 a 120 caracteres tras recortar)
+             * @example Globex
+             */
+            company: string;
+            /** @description Emitir un enlace de seguimiento `MANUAL` del perfil y asociarlo */
+            createShareLink: boolean;
+            /** @description Id del perfil curado; obligatorio con `createShareLink` */
+            curatedProfileId?: string | null;
+            /** @description Id de la vacante importada de la que sale la postulación */
+            jobPostingId?: string | null;
+            /** @description URL absoluta http o https de la vacante (hasta 2048) */
+            jobUrl?: string | null;
+            /** @description Notas libres (hasta 5000) */
+            notes?: string | null;
+            /** @description Portal (`[a-z0-9-]`, hasta 32 caracteres); también es el del enlace emitido */
+            portal?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID v4 que genera el diálogo al abrirse: una clave ya registrada devuelve esa postulación (200)
+             */
+            registrationKey: string;
+            /**
+             * @description Puesto (1 a 160 caracteres)
+             * @example Backend Senior
+             */
+            role: string;
+        };
+        RegisterApplicationResponse: {
+            application: components["schemas"]["ApplicationResponse"];
+            /** @description `true` si creó la postulación (201); `false` si repitió una registración (200) */
+            created: boolean;
+        };
         ReorderDto: {
             /** @description Ids de todos los ítems de la lista, en el orden nuevo (sin repetidos). */
             ids: string[];
@@ -3634,6 +3695,66 @@ export interface operations {
             };
             /** @description Sin sesión de administrador */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminApplicationController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterApplicationDto"];
+            };
+        };
+        responses: {
+            /** @description La clave ya estaba registrada (`created: false`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterApplicationResponse"];
+                };
+            };
+            /** @description Registró una nueva */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterApplicationResponse"];
+                };
+            };
+            /** @description Campo inválido o desconocido, `createShareLink` sin perfil, perfil o vacante inexistente */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No se pudo generar un código de enlace libre */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
