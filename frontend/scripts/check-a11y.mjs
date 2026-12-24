@@ -33,6 +33,9 @@
  * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
  * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
  * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
+ * `admin-builder-salud` (`?tab=publicacion` del perfil `ejemplo-dirigido`, con el panel «Antes de publicar» y el `<details>` de
+ * faltantes abiertos, sin escrituras) es de `add-curated-profile-health` (D16): su `setup` agrega el tag
+ * `a11y-sin-coincidencias` a ese perfil, solo si no lo tiene, para que haya un hallazgo de tag sin coincidencias.
  * `admin-skills-sin-resultados` («Ningún resultado» con **Limpiar filtros** y cero escrituras) son de
  * `add-admin-list-toolbar` (D10).
  * `admin-builder-movil` (`?vista=movil`, con axe también dentro del `iframe` «Vista previa en móvil») y
@@ -542,6 +545,36 @@ const ERROR_ENTRIES = {
   // elige «Vista previa» (el editor ocupa la pantalla), espera el `h1` dentro del `iframe` e
   // inyecta axe también en el marco, para que `axe.run(document)` lo recorra. Si el marco no
   // muestra un `h1` en 5 s, o axe no llega a analizar nodos de su documento, es un problema.
+  // Pestaña Publicación con «Antes de publicar» (change `add-curated-profile-health`, D16): espera el
+  // panel con al menos un hallazgo de tag sin coincidencias y su enlace «Abrir», abre el `<details>` de
+  // faltantes si existe (para que axe lo recorra abierto) y exige cero escrituras a /api/admin/.
+  'admin-builder-salud': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const seen = await waitFor(page, () => {
+        const panel = [...document.querySelectorAll('section')].find(
+          (s) => s.getAttribute('aria-labelledby') === 'antes-de-publicar',
+        );
+        return Boolean(
+          panel &&
+          /no coincide con ninguna/i.test(panel.textContent ?? '') &&
+          panel.querySelector('a'),
+        );
+      });
+      const problems = seen
+        ? []
+        : ['no apareció «Antes de publicar» con el hallazgo del tag sin coincidencias y su enlace'];
+      await page.evaluate(() => {
+        for (const details of document.querySelectorAll(
+          'section[aria-labelledby="antes-de-publicar"] details',
+        ))
+          details.open = true;
+      });
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
   'admin-builder-movil': {
     async prepare(page) {
       await showPreviewColumn(page);
@@ -792,6 +825,17 @@ const ERROR_ENTRIES = {
       // Espera a que termine el fundido de entrada: axe medido a mitad de la animación ve el contraste a medias.
       await new Promise((resolve) => setTimeout(resolve, 600));
       return seen ? [] : [`no apareció el tooltip «${label}» al dar foco`];
+    },
+  },
+  // Listado de Perfiles con su semáforo de salud (change `add-curated-profile-health`, D16): espera
+  // al menos un enlace «Salud de …» en 5 s; si no aparece, la entrada cuenta como problema.
+  'admin-perfiles': {
+    async prepare(page) {
+      const seen = await waitFor(
+        page,
+        () => [...document.querySelectorAll('a[aria-label^="Salud de "]')].length > 0,
+      );
+      return seen ? [] : ['no apareció ningún semáforo de salud («Salud de …») en el listado'];
     },
   },
   // Perfiles agrupados por tipo de rol (change `add-admin-list-toolbar`, D10): espera al menos un `h2`
@@ -1190,6 +1234,38 @@ async function seedJobPosting(page) {
   });
 }
 
+/** Tag sin coincidencias que la auditoría agrega a `ejemplo-dirigido` para tener un hallazgo a la vista. */
+const HEALTH_AUDIT_TAG = 'a11y-sin-coincidencias';
+/** Perfil de los datos de ejemplo con el que se audita la salud: el que lleva el hallazgo. */
+const HEALTH_AUDIT_SLUG = 'ejemplo-dirigido';
+
+/**
+ * Idempotente (D16 de `add-curated-profile-health`): le agrega a `ejemplo-dirigido` el `filterTag`
+ * `a11y-sin-coincidencias` solo si no lo tiene, para que «Antes de publicar» muestre un hallazgo
+ * `curated.unmatched-filter-tag` con enlace a Selección. Se corre antes de abrir ninguna página
+ * auditada (la entrada `admin-builder-salud` exige cero escrituras). Si el perfil no existe en esta
+ * base (datos que no son los de ejemplo), no hace nada. Devuelve los problemas de preparación.
+ */
+async function seedHealthFilterTag(page, profiles) {
+  const target = profiles.find((p) => p.slug === HEALTH_AUDIT_SLUG);
+  if (!target) return [];
+  if ((target.filterTags ?? []).includes(HEALTH_AUDIT_TAG)) return [];
+  const ok = await page.evaluate(
+    async (id, tags) => {
+      const response = await fetch(`/api/admin/curated-profiles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ filterTags: tags }),
+      });
+      return response.ok;
+    },
+    target.id,
+    [...(target.filterTags ?? []), HEALTH_AUDIT_TAG],
+  );
+  return ok ? [] : [`no se pudo agregar el tag «${HEALTH_AUDIT_TAG}» a «${HEALTH_AUDIT_SLUG}»`];
+}
+
 let adminAudited = false;
 const setupProblems = [];
 if (ADMIN_EMAIL && ADMIN_PASSWORD) {
@@ -1221,6 +1297,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   const first = (Array.isArray(profiles) ? profiles : (profiles.items ?? []))[0];
   await seedApplications(session, first?.id);
   const profileList = Array.isArray(profiles) ? profiles : (profiles.items ?? []);
+  setupProblems.push(...(await seedHealthFilterTag(session, profileList)));
   const visitProblems = await seedShareLinkVisits(
     session,
     profileList.find((p) => p.slug === 'all')?.id,
@@ -1228,6 +1305,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   setupProblems.push(...visitProblems);
   const postingId = await seedJobPosting(session);
   const baseProfile = profileList.find((p) => p.slug === PROFILE);
+  const healthProfile = profileList.find((p) => p.slug === HEALTH_AUDIT_SLUG);
   await session.close();
   const adminPages = [
     ['admin', '/admin'],
@@ -1272,6 +1350,9 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-integraciones-error', '/admin/integraciones'],
     ...(first?.id ? [['admin-builder', `/admin/perfiles/${first.id}`]] : []),
     ...(first?.id ? [['admin-builder-diseno', `/admin/perfiles/${first.id}?tab=diseno`]] : []),
+    ...(healthProfile?.id
+      ? [['admin-builder-salud', `/admin/perfiles/${healthProfile.id}?tab=publicacion`]]
+      : []),
     ...(first?.id ? [['admin-builder-movil', `/admin/perfiles/${first.id}?vista=movil`]] : []),
     ...(first?.id
       ? [['admin-builder-impresion', `/admin/perfiles/${first.id}?vista=impresion&papel=carta`]]
