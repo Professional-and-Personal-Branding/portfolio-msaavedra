@@ -1,0 +1,1 @@
+git diff origin/main en backend, setup.ts, providers.tsx, package.json y themes: vacío. Base portfolio_ui_kit_check borrada; puertos 3301/5174 liberados.

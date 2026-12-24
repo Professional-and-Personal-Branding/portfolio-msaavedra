@@ -1,0 +1,2 @@
+Rama feat/add-admin-ui-kit sobre feat/fix-admin-quick-frictions. perf:budget de referencia: 151,2 KB gzip (index 149,9).
+30 size="icon…" en producción del panel y 18 ConfirmDialog sin tono, como describe el Context.

@@ -1,5 +1,16 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-admin-ui-kit`)
+
+Kit compartido del panel sobre los tokens actuales, solo en el frontend (sin cambios de contrato, tokens ni del arranque público).
+
+- **`IconButton`.** Exige `label` (nombre accesible) y lo muestra en un globo al recibir foco o el puntero; reemplaza los 30 botones de solo ícono del panel. Un test de código fuente impide volver a escribir un `<Button size="icon…">`.
+- **`StatusBadge`.** Insignia con ícono y texto y un tono cerrado (`muted`, `brand`, `brand-2`, `success`, `danger`) en Postulaciones (siete estados), Integraciones, IA, enlaces de seguimiento y «Actual» en Experiencias.
+- **`ConfirmDialog` con tono.** `tone` es obligatorio: las 18 confirmaciones declaran `destructive` (ícono de advertencia y botón rojo) o `neutral` (Duplicar, Archivar y Probar la conexión). El foco inicial sigue en **Cancelar**.
+- **`StickyActionBar`.** Barra fija al pie con «Cambios sin guardar» y **Guardar**; Portada la adopta y los avisos suben para no taparla.
+- **`ListToolbar`.** Búsqueda y filtros presentacional y controlada, sin cablear: la usa el change `add-admin-list-toolbar`.
+- **Auditoría y manual.** `a11y:check` suma `admin-confirm-destructive` y `admin-icon-tooltip`; manual con TC-56 y B3, B4, B5, B15 y B18 al día.
+
 ## Update — Diciembre 2026 (`fix-admin-quick-frictions`)
 
 Siete fricciones del panel que no pedían backend, resueltas solo en el frontend (sin cambios de contrato ni del arranque público).

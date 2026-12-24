@@ -1,0 +1,2 @@
+frontend: lint ok, typecheck ok, test 101 archivos / 1434 tests ok, build ok, perf:budget 151,2 KB (sin cambio), manual:check ok (56 casos, 64 imágenes 4,56 MB, index.html 401 KB).
+backend sin cambios (git diff vacío), openapi.json y api.d.ts sin tocar.
