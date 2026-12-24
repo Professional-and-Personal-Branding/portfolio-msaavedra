@@ -22,6 +22,19 @@ export interface DateRange {
   readonly to: Date;
 }
 
+/** Alcance de una lectura del agregado: un rango y, opcionalmente, un solo perfil. */
+export interface ViewScope extends DateRange {
+  /** Solo las visitas de este perfil; ausente = todos. */
+  readonly curatedProfileId?: string;
+}
+
+/** Perfil curado mínimo para validar el filtro del agregado. */
+export interface ProfileRef {
+  readonly id: string;
+  readonly slug: string;
+  readonly archived: boolean;
+}
+
 /** Cantidad de visitas de un tipo en un rango. */
 export interface KindCount {
   readonly kind: ViewKind;
@@ -32,7 +45,7 @@ export interface KindCount {
 export interface ProfileViewAggregate {
   readonly total: number;
   /** Ordenado por vistas descendente. */
-  readonly byProfile: readonly { slug: string; views: number }[];
+  readonly byProfile: readonly { profileId: string; slug: string; views: number }[];
   readonly byLocale: readonly { locale: string; views: number }[];
   /** `day` en formato YYYY-MM-DD, ascendente. */
   readonly byDay: readonly { day: string; views: number }[];
@@ -79,19 +92,19 @@ export interface ProfileHumanViews {
 export interface ProfileViewRepository {
   /** Crea la visita y, solo si es `HUMAN`, incrementa `views` del perfil de forma atómica. */
   record(view: NewProfileView): Promise<void>;
-  /** Total y desgloses de las visitas `HUMAN` del rango. */
-  aggregate(range: DateRange): Promise<ProfileViewAggregate>;
+  /** Total y desgloses de las visitas `HUMAN` del alcance (rango y, si viene, perfil). */
+  aggregate(scope: ViewScope): Promise<ProfileViewAggregate>;
   /** Visitas `HUMAN` del rango agrupadas por `referrer` crudo. */
-  countByReferrer(range: DateRange): Promise<ReferrerCount[]>;
+  countByReferrer(scope: ViewScope): Promise<ReferrerCount[]>;
   /** Todas las visitas del rango agrupadas por tipo; los tipos sin filas pueden faltar. */
-  countByKind(range: DateRange): Promise<KindCount[]>;
+  countByKind(scope: ViewScope): Promise<KindCount[]>;
   /**
    * Visitas `HUMAN` del rango con `shareLinkId`, por enlace (con su código, etiqueta, slug, portal y
    * si está revocado); visitas descendente y, a igualdad, por etiqueta.
    */
-  countByShareLink(range: DateRange): Promise<ShareLinkCount[]>;
+  countByShareLink(scope: ViewScope): Promise<ShareLinkCount[]>;
   /** Visitas `HUMAN` del rango con `source`, descendente. */
-  countBySource(range: DateRange): Promise<SourceCount[]>;
+  countBySource(scope: ViewScope): Promise<SourceCount[]>;
   /**
    * Aperturas `HUMAN`, primera y última apertura de cada enlace pedido, en toda su historia. Los enlaces
    * sin aperturas pueden faltar en el resultado.
@@ -102,4 +115,8 @@ export interface ProfileViewRepository {
    * pueden faltar en el resultado.
    */
   countHumanViewsByProfileSince(since: Date): Promise<ProfileHumanViews[]>;
+  /** Cantidad de visitas `HUMAN` del alcance (solo el total, sin desgloses). */
+  countHuman(scope: ViewScope): Promise<number>;
+  /** El perfil curado con ese id (archivado o no), o `null` si no existe. */
+  findProfileRef(id: string): Promise<ProfileRef | null>;
 }

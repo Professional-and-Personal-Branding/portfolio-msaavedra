@@ -320,6 +320,8 @@ function build(deps: Deps = {}) {
     countBySource: jest.fn(),
     countOpensByShareLink: jest.fn(),
     countHumanViewsByProfileSince: jest.fn(),
+    countHuman: jest.fn(),
+    findProfileRef: jest.fn(),
   };
   const findByCode = deps.findByCode ?? jest.fn().mockResolvedValue(null);
   const shareLinks: ShareLinkRepository = {
