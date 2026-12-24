@@ -28,9 +28,13 @@ function trackPreviews(bodies: Record<string, unknown>[]) {
   });
 }
 
+// La vista previa depende de un POST con debounce: en un runner cargado puede tardar
+// más que el segundo por defecto de findBy*, y eso daba fallos intermitentes en el CI.
+const PREVIEW_WAIT = { timeout: 5000 };
+
 const openBuilder = async (route = '/admin/perfiles/cp-1') => {
   renderWithProviders(<AppRouter />, { route });
-  await screen.findByTestId('preview-counts');
+  await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 };
 
 describe('ProfileBuilderPage', () => {
@@ -829,7 +833,7 @@ describe('ProfileBuilderPage — aviso de cambios sin guardar', () => {
     server.use(trackPreviews(bodies), ...adminHandlers);
 
     renderWithProviders(<AppRouter />, { route: '/admin/perfiles/nuevo' });
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
     expect(bodies[0]).not.toHaveProperty('slug');
@@ -1619,7 +1623,7 @@ describe('ProfileBuilderPage — ?tab=', () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const user = userEvent.setup();
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?tab=diseno');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(screen.getByRole('tab', { name: 'Diseño' })).toHaveAttribute('data-state', 'active');
     const entries = router.state.historyAction;
@@ -1632,7 +1636,7 @@ describe('ProfileBuilderPage — ?tab=', () => {
   it('un valor desconocido abre Identidad sin reescribir la URL', async () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?tab=otra');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(screen.getByRole('tab', { name: 'Identidad' })).toHaveAttribute('data-state', 'active');
     expect(router.state.location.search).toBe('?tab=otra');
@@ -1928,7 +1932,7 @@ describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
   it('recargar en Móvil abre el modo Móvil con el marco titulado', async () => {
     server.use(trackPreviews([]), ...adminHandlers);
     renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?vista=movil');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(mode('Móvil')).toBeChecked();
     const frame = await screen.findByTitle(FRAME);
@@ -1947,7 +1951,7 @@ describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
   it('un valor desconocido abre Escritorio y Carta/A4 por defecto sin reescribir la URL', async () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?vista=tablet&papel=a3');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(mode('Escritorio')).toBeChecked();
     expect(screen.queryByTitle(FRAME)).not.toBeInTheDocument();
@@ -1958,7 +1962,7 @@ describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const user = userEvent.setup();
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
     await user.type(title(), ' X');
     await new Promise((resolve) => setTimeout(resolve, 700));
     const writes = watchWrites();
