@@ -1,5 +1,14 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-tag-autocomplete`)
+
+Autocompletado de tags en el panel, solo en el frontend (sin cambios de contrato, de base, de dependencias ni de tokens; el arranque público no cambia: 151,2 KB gzip).
+
+- **Vocabulario.** `buildTagVocabulary`, `suggestTags`, `findExistingTag` y `describeTagEvidence` (puros, en `shared/tags/`) arman, con las cinco listas que el panel ya pide, los tags de experiencias, skills, proyectos, repositorios y de los `filterTags` de los perfiles no archivados, con cuántos ítems (y cuántos visibles) y perfiles los usan. `tagUniverse` se mudó ahí y se re-exporta desde `profile-draft.ts`.
+- **Campo.** `TagComboboxField`: combobox de la APG (`aria-expanded`, `aria-activedescendant`, lista de hasta 8 en el mismo árbol, sin dependencias) para **Tags** de experiencias, skills, proyectos y repositorios y **Tags de filtrado** del constructor. Lo escrito que ya existe salvo mayúsculas se agrega con la forma existente; las marcas «tag nuevo: no lo usa ningún perfil», «ningún perfil lo filtra», «ningún ítem lo usa» y «solo en ítems ocultos» son texto visible dentro del nombre accesible. Si una lista falla, el campo agrega lo escrito, sin sugerencias.
+- **Escape.** `DialogContent` evita el descarte cuando el origen es un combobox expandido: el primer Escape cierra la lista y el segundo, el diálogo. Ctrl/Cmd+S sigue guardando con la lista abierta.
+- **Auditoría y manual.** `a11y:check` suma `admin-tags-combobox` (lista abierta, `aria-activedescendant`, recorrido de Escape, cero escrituras; falla si se quita el `preventDefault` de `DialogContent`); manual con TC-64, B4, B5, B7 y B10 al día y las capturas `tc64-tags-sugerencias` y `tc64-tag-nuevo` nuevas.
+
 ## Update — Diciembre 2026 (`add-application-follow-up`)
 
 Seguimiento de postulaciones: próxima acción, postulaciones estancadas y «Para hacer hoy». Suma campos al contrato (`nextActionAt` y `stale` en `ApplicationResponse`, `nextActionAt` en el alta y la edición, el código `curated.no-recent-views` en `CvIssueCode`) y una migración aditiva (`add_application_next_action`); no agrega rutas.
