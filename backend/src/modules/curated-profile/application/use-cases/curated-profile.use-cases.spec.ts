@@ -329,6 +329,7 @@ function build(deps: Deps = {}) {
     create: jest.fn(),
     save: jest.fn(),
     findActiveLinkedIn: jest.fn(),
+    countActiveByProfile: jest.fn(),
   };
   const isAdminSession = deps.isAdminSession ?? jest.fn().mockResolvedValue(false);
   const sessions = { isAdminSession };

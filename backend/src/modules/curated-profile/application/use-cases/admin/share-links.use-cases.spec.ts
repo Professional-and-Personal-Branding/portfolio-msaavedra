@@ -88,6 +88,7 @@ function build(profiles: CuratedProfileProps[] = [PROFILE], codes: string[] = ['
           .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null,
       ),
     ),
+    countActiveByProfile: jest.fn(() => Promise.resolve([])),
   };
   const profileRepo = {
     findById: jest.fn((id: string) => Promise.resolve(profileStore.get(id) ?? null)),
