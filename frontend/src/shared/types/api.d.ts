@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: fb95e14df3dd6b531167e203aff6f273eeeea8a7f896238701414d6db844838c
+// openapi-sha256: ef898356139d9eb9190a584e6302e6c70670670fb1ec1e661b50be738073767e
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -234,6 +234,46 @@ export interface paths {
          * @description Corre las reglas de consistencia sobre todo el contenido (ocho consultas fijas, sin escrituras) y devuelve los hallazgos con el mensaje y la etiqueta resueltos en el idioma pedido. `error`: la API del panel lo rechazaría o rompe el render; `warning`: probable descuido; `info`: suele ser legítimo. Los mismos hallazgos salen de `npm run cv:lint` sobre el archivo del seed.
          */
         get: operations["AdminCvConsistencyController_run"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/consistency/curated-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salud de todos los perfiles curados
+         * @description Nivel (`ok`, `warning`, `error` o `archived`) y conteos por severidad de cada perfil, archivados incluidos, en el orden de `GET /api/admin/curated-profiles`. Una cantidad fija de consultas, sin escrituras.
+         */
+        get: operations["AdminCuratedProfileHealthController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/consistency/curated-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salud de un perfil curado «Antes de publicar»
+         * @description Los hallazgos de la revisión que tocan lo que el perfil muestra, más los chequeos de secciones (`section.single-item`, `section.empty`), los faltantes de traducción por idioma, los enlaces activos y las visitas humanas de 30 días calendario UTC. Refleja lo guardado; no bloquea nada.
+         */
+        get: operations["AdminCuratedProfileHealthController_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2193,6 +2233,79 @@ export interface components {
             /** @description ISO 8601 */
             updatedAt: string | null;
         };
+        /**
+         * @description Los códigos de Revisión más `section.single-item` y `section.empty`, que solo existen acá
+         * @enum {string}
+         */
+        CuratedProfileHealthCheckCode: "profile.years-mismatch" | "date.invalid-format" | "date.end-before-start" | "date.ongoing-with-end" | "experience.multiple-current" | "i18n.missing-translation" | "i18n.highlights-count-mismatch" | "url.invalid" | "url.not-https" | "certification.expired" | "curated.orphan-reference" | "curated.conflicting-reference" | "curated.unmatched-filter-tag" | "curated.no-experiences" | "curated.no-recent-views" | "section.single-item" | "section.empty";
+        CuratedProfileHealthCheckResponse: {
+            /**
+             * @description Los códigos de Revisión más `section.single-item` y `section.empty`, que solo existen acá
+             * @example curated.unmatched-filter-tag
+             */
+            code: components["schemas"]["CuratedProfileHealthCheckCode"];
+            /** @description Id exacto del ítem */
+            entityId: string;
+            /**
+             * @description Nombre legible del ítem
+             * @example ejemplo-dirigido
+             */
+            entityLabel: string;
+            entityType: components["schemas"]["CvEntityType"];
+            /** @example filterTags */
+            field: string | null;
+            /** @description Resuelto en el idioma pedido */
+            message: string;
+            /**
+             * @example {
+             *       "tag": "cobol"
+             *     }
+             */
+            params: {
+                [key: string]: string | number;
+            };
+            severity: components["schemas"]["CvSeverity"];
+        };
+        /**
+         * @description `error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa
+         * @enum {string}
+         */
+        CuratedProfileHealthLevel: "ok" | "warning" | "error" | "archived";
+        CuratedProfileHealthResponse: {
+            /** @description Enlaces de seguimiento no revocados */
+            activeShareLinks: number;
+            /**
+             * @description Mes de referencia (UTC)
+             * @example 2026-12
+             */
+            asOf: string;
+            /** @description En el orden de Revisión: severidad, tipo de entidad, etiqueta y código */
+            checks: components["schemas"]["CuratedProfileHealthCheckResponse"][];
+            /** @description Visitas humanas en 30 días calendario UTC con hoy incluido (la ventana del Dashboard) */
+            humanViews30d: number;
+            id: string;
+            /** @description `error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa */
+            level: components["schemas"]["CuratedProfileHealthLevel"];
+            /** @example ejemplo-dirigido */
+            slug: string;
+            summary: components["schemas"]["CvSeveritySummaryResponse"];
+            /** @description Los `i18n.missing-translation` de `checks`, por idioma */
+            translations: components["schemas"]["CuratedProfileHealthTranslationsResponse"];
+        };
+        CuratedProfileHealthSummaryResponse: {
+            id: string;
+            /** @description `error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa */
+            level: components["schemas"]["CuratedProfileHealthLevel"];
+            /** @example ejemplo-dirigido */
+            slug: string;
+            summary: components["schemas"]["CvSeveritySummaryResponse"];
+        };
+        CuratedProfileHealthTranslationsResponse: {
+            /** @description Textos que faltan en inglés */
+            en: number;
+            /** @description Textos que faltan en español */
+            es: number;
+        };
         CuratedProfileResponse: {
             certifications: components["schemas"]["CertificationResponse"][];
             /** @description Resuelto al locale. */
@@ -4069,6 +4182,82 @@ export interface operations {
             };
             /** @description Sin sesión de administrador */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminCuratedProfileHealthController_list: {
+        parameters: {
+            query?: {
+                /** @description Alias de `locale`. */
+                lang?: "es" | "en";
+                /** @description Idioma de la respuesta (prioridad sobre `lang` y `Accept-Language`). */
+                locale?: "es" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuratedProfileHealthSummaryResponse"][];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminCuratedProfileHealthController_get: {
+        parameters: {
+            query?: {
+                /** @description Alias de `locale`. */
+                lang?: "es" | "en";
+                /** @description Idioma de la respuesta (prioridad sobre `lang` y `Accept-Language`). */
+                locale?: "es" | "en";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuratedProfileHealthResponse"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -6214,6 +6214,159 @@
         ]
       }
     },
+    "/api/admin/consistency/curated-profiles": {
+      "get": {
+        "description": "Nivel (`ok`, `warning`, `error` o `archived`) y conteos por severidad de cada perfil, archivados incluidos, en el orden de `GET /api/admin/curated-profiles`. Una cantidad fija de consultas, sin escrituras.",
+        "operationId": "AdminCuratedProfileHealthController_list",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "description": "Idioma de la respuesta (prioridad sobre `lang` y `Accept-Language`).",
+            "schema": {
+              "example": "es",
+              "type": "string",
+              "enum": [
+                "es",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "description": "Alias de `locale`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "es",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CuratedProfileHealthSummaryResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de administrador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Salud de todos los perfiles curados",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/consistency/curated-profiles/{id}": {
+      "get": {
+        "description": "Los hallazgos de la revisión que tocan lo que el perfil muestra, más los chequeos de secciones (`section.single-item`, `section.empty`), los faltantes de traducción por idioma, los enlaces activos y las visitas humanas de 30 días calendario UTC. Refleja lo guardado; no bloquea nada.",
+        "operationId": "AdminCuratedProfileHealthController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "description": "Idioma de la respuesta (prioridad sobre `lang` y `Accept-Language`).",
+            "schema": {
+              "example": "es",
+              "type": "string",
+              "enum": [
+                "es",
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "description": "Alias de `locale`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "es",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CuratedProfileHealthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de administrador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Salud de un perfil curado «Antes de publicar»",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/integrations": {
       "get": {
         "description": "Solo aparecen los proveedores de `INTEGRATIONS_ENABLED`. Nunca incluye secretos: de la credencial solo se informa el origen.",
@@ -11172,6 +11325,219 @@
           "experience",
           "summary",
           "issues"
+        ]
+      },
+      "CuratedProfileHealthLevel": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "warning",
+          "error",
+          "archived"
+        ],
+        "description": "`error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa"
+      },
+      "CuratedProfileHealthSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "example": "ejemplo-dirigido"
+          },
+          "level": {
+            "description": "`error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CuratedProfileHealthLevel"
+              }
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CvSeveritySummaryResponse"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "level",
+          "summary"
+        ]
+      },
+      "CuratedProfileHealthCheckCode": {
+        "type": "string",
+        "enum": [
+          "profile.years-mismatch",
+          "date.invalid-format",
+          "date.end-before-start",
+          "date.ongoing-with-end",
+          "experience.multiple-current",
+          "i18n.missing-translation",
+          "i18n.highlights-count-mismatch",
+          "url.invalid",
+          "url.not-https",
+          "certification.expired",
+          "curated.orphan-reference",
+          "curated.conflicting-reference",
+          "curated.unmatched-filter-tag",
+          "curated.no-experiences",
+          "curated.no-recent-views",
+          "section.single-item",
+          "section.empty"
+        ],
+        "description": "Los códigos de Revisión más `section.single-item` y `section.empty`, que solo existen acá"
+      },
+      "CuratedProfileHealthCheckResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "description": "Los códigos de Revisión más `section.single-item` y `section.empty`, que solo existen acá",
+            "example": "curated.unmatched-filter-tag",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CuratedProfileHealthCheckCode"
+              }
+            ]
+          },
+          "severity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CvSeverity"
+              }
+            ]
+          },
+          "entityType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CvEntityType"
+              }
+            ]
+          },
+          "entityId": {
+            "type": "string",
+            "description": "Id exacto del ítem"
+          },
+          "entityLabel": {
+            "type": "string",
+            "example": "ejemplo-dirigido",
+            "description": "Nombre legible del ítem"
+          },
+          "field": {
+            "type": "string",
+            "nullable": true,
+            "example": "filterTags"
+          },
+          "message": {
+            "type": "string",
+            "description": "Resuelto en el idioma pedido"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "example": {
+              "tag": "cobol"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "entityType",
+          "entityId",
+          "entityLabel",
+          "field",
+          "message",
+          "params"
+        ]
+      },
+      "CuratedProfileHealthTranslationsResponse": {
+        "type": "object",
+        "properties": {
+          "es": {
+            "type": "number",
+            "description": "Textos que faltan en español"
+          },
+          "en": {
+            "type": "number",
+            "description": "Textos que faltan en inglés"
+          }
+        },
+        "required": [
+          "es",
+          "en"
+        ]
+      },
+      "CuratedProfileHealthResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "example": "ejemplo-dirigido"
+          },
+          "level": {
+            "description": "`error`/`warning`: el peor hallazgo que no sea una sugerencia; `ok`: solo sugerencias o nada; `archived`: no resuelve y no se revisa",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CuratedProfileHealthLevel"
+              }
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CvSeveritySummaryResponse"
+          },
+          "asOf": {
+            "type": "string",
+            "example": "2026-12",
+            "description": "Mes de referencia (UTC)"
+          },
+          "checks": {
+            "description": "En el orden de Revisión: severidad, tipo de entidad, etiqueta y código",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CuratedProfileHealthCheckResponse"
+            }
+          },
+          "translations": {
+            "description": "Los `i18n.missing-translation` de `checks`, por idioma",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CuratedProfileHealthTranslationsResponse"
+              }
+            ]
+          },
+          "activeShareLinks": {
+            "type": "number",
+            "description": "Enlaces de seguimiento no revocados"
+          },
+          "humanViews30d": {
+            "type": "number",
+            "description": "Visitas humanas en 30 días calendario UTC con hoy incluido (la ventana del Dashboard)"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "level",
+          "summary",
+          "asOf",
+          "checks",
+          "translations",
+          "activeShareLinks",
+          "humanViews30d"
         ]
       },
       "SyncRunOutcome": {
