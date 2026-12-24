@@ -58,7 +58,8 @@
  * Para que `admin-postulaciones` audite una lista con filas, antes de recorrer el panel crea (por
  * la API, una sola vez) cinco postulaciones de prueba «Auditoría a11y …» en la base descartable;
  * y para `admin-desde-vacante-analisis` importa, por la API y sin red, una vacante PEGADA ficticia
- * («Auditoría a11y — vacante») que el análisis muestra con su cobertura.
+ * («Auditoría a11y — vacante») que el análisis muestra con su cobertura y con el grupo «Punto de
+ * partida» (espera un perfil base sugerido y no pulsa **Crear borrador**).
  * Para que `admin-dashboard-tablas` audite las tablas «Por enlace» y «Por portal» con filas (change
  * `polish-pre-deploy-cleanup`, D8) crea, una sola vez, un enlace de seguimiento con etiqueta larga en
  * el perfil `all` y registra desde Node, sin la cookie del panel y con un User-Agent de navegador
@@ -1040,6 +1041,30 @@ ERROR_ENTRIES['admin-builder-actividad'] = {
     const problems = ready
       ? []
       : ['no apareció «Actividad · últimos 30 días» con filas de aperturas por enlace'];
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
+ * Análisis de una vacante con el grupo «Punto de partida» (change `add-intake-smart-defaults`, D14):
+ * espera el `fieldset` con **Empezar de cero** y al menos un perfil base sugerido (5 s). Con los datos
+ * de ejemplo y la vacante ficticia, `ejemplo-backend` es el primero. No pulsa **Crear borrador** y exige
+ * cero escrituras a `/api/admin/`.
+ */
+ERROR_ENTRIES['admin-desde-vacante-analisis'] = {
+  setup: countAdminWrites,
+  async prepare(page) {
+    const ready = await waitFor(page, () => {
+      const group = [...document.querySelectorAll('fieldset')].find(
+        (f) => f.querySelector('legend')?.textContent?.trim() === 'Punto de partida',
+      );
+      return Boolean(group && group.querySelectorAll('input[type="radio"]').length >= 2);
+    });
+    const problems = ready
+      ? []
+      : ['no apareció el grupo «Punto de partida» con un perfil base sugerido'];
     if (page.adminWrites !== 0)
       problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
     return problems;

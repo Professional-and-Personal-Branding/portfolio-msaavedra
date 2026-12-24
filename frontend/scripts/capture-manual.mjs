@@ -515,8 +515,11 @@ const MANIFEST = [
     pasos: [
       ['click', 'aria/Abrir Ingeniero Backend Senior (vacante de ejemplo)[role="button"]'],
       ['esperarTexto', 'requisitos detectados'],
+      ['esperarTexto', 'Punto de partida'],
+      ['esperarTexto', 'Comparte'],
       ['esperar', 600],
     ],
+    recorte: { fullPage: true, altoMax: 1500 },
   },
   { id: 'tc27-proyectos', ruta: '/admin/proyectos', sesion: true, esperar: 'Plataforma de Reservas' },
   {
