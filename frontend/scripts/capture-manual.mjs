@@ -224,6 +224,21 @@ const MANIFEST = [
       ['esperarTexto', 'Falta 1 traducción en EN'],
       ['esperar', 600],
     ],  },
+  {
+    // Change add-builder-action-bar-and-preview-modes (D11): modos Móvil e Impresión de la vista previa.
+    id: 'tc58-vista-movil',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}?vista=movil',
+    sesion: true,
+    esperar: 'Slug',
+    pasos: [['esperarMarco', 'Alex Rivera'], ['esperar', 600]],
+  },
+  {
+    id: 'tc58-vista-impresion',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}?vista=impresion&papel=a4',
+    sesion: true,
+    esperar: 'Slug',
+    pasos: [['esperarTexto', 'Fin de la página 1'], ['esperar', 500]],
+  },
   { id: 'tc19a-experiencias', ruta: '/admin/experiencias', sesion: true, esperar: 'Cobalto Ejemplo' },
   {
     id: 'tc19b-formulario',
@@ -794,6 +809,16 @@ async function runStep(page, step) {
   else if (kind === 'tecla') await page.keyboard.press(a);
   else if (kind === 'esperar') await sleep(a);
   else if (kind === 'esperarTexto') await waitForText(page, ...step.slice(1));
+  else if (kind === 'esperarMarco') {
+    // Espera un texto dentro del documento del `iframe` «Vista previa en móvil».
+    await page.waitForFunction(
+      (text) =>
+        document.querySelector('iframe[title="Vista previa en móvil"]')?.contentDocument?.body
+          ?.innerText.includes(text),
+      {},
+      a,
+    );
+  }
   else if (kind === 'verEnlaces') {
     // Desplaza hasta el bloque de enlaces de seguimiento para que entre en la captura.
     await page.evaluate(() => {
