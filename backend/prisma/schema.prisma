@@ -357,6 +357,9 @@ model Application {
   jobPosting       JobPosting?       @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
   jobPostingId     String?           // vacante de la que salió (solo la fija el registro)
   registrationKey  String?           @unique // UUID del diálogo que la registró (idempotencia)
+  sentSnapshot         Json?     // sobre de la versión enviada (JSON Resume + idioma + perfil); null si no hay o se purgó
+  sentSnapshotAt       DateTime? // cuándo se capturó
+  sentSnapshotPurgedAt DateTime? // cuándo se purgó el documento (retención de 180 días)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
