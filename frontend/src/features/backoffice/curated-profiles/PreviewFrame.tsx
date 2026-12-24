@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Locale } from '@/shared/i18n/locale';
-import { describeFrameDocument, syncStyles } from './frame-styles';
+import { describeFrameDocument, ensureStandardsMode, syncStyles } from './frame-styles';
 import { fitScale, MOBILE_HEIGHT_PX, MOBILE_WIDTH_PX } from './preview-modes';
 import { useElementSize } from './use-element-size';
 
@@ -28,7 +28,11 @@ export function PreviewFrame({ locale, children }: PreviewFrameProps) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
 
   // Algunos navegadores reemplazan el `about:blank` inicial y disparan `load`: se vuelve a leer.
-  const attach = useCallback(() => setBody(frameRef.current?.contentDocument?.body ?? null), []);
+  const attach = useCallback(() => {
+    const doc = frameRef.current?.contentDocument;
+    if (doc) ensureStandardsMode(doc);
+    setBody(doc?.body ?? null);
+  }, []);
   const setFrame = useCallback(
     (node: HTMLIFrameElement | null) => {
       frameRef.current = node;

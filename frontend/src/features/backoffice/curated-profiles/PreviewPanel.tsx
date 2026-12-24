@@ -1,5 +1,5 @@
 import { RefreshCw } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import type { Locale } from '@/shared/i18n/locale';
 import { formatCount } from '@/shared/i18n/plural';
@@ -64,6 +64,13 @@ export function PreviewPanel({
   onPaperChange,
 }: PreviewPanelProps) {
   const panelId = useId();
+  // Dentro del marco móvil `inView` no dispara (observa contra la ventana del panel) y las
+  // secciones quedarían ocultas: sin animaciones de entrada (D7 y Riesgos de `design.md`).
+  // No toca el borrador: solo el árbol del marco.
+  const frameTokens = useMemo(
+    () => ({ ...tokens, effects: { ...tokens.effects, animations: false } }),
+    [tokens],
+  );
   return (
     <section aria-label="Vista previa" className="flex flex-col gap-3">
       <header className="flex flex-wrap items-center gap-2">
@@ -125,7 +132,7 @@ export function PreviewPanel({
           ) : mode === 'movil' ? (
             <div data-testid="preview-canvas" data-mode={mode} className={CANVAS_CLASS}>
               <PreviewFrame locale={locale}>
-                <ThemeProvider profileTokens={tokens}>
+                <ThemeProvider profileTokens={frameTokens}>
                   <ProfileLayout
                     name={layout}
                     data={data}

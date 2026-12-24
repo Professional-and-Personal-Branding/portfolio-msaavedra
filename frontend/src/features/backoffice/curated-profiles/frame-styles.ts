@@ -57,3 +57,15 @@ export function describeFrameDocument(doc: Document, title: string, lang: string
   doc.title = title;
   doc.documentElement.lang = lang;
 }
+
+/**
+ * El `about:blank` de un `iframe` sin `src` nace en modo quirks (sin doctype): ahí las alturas de
+ * `html` y `body` se calculan distinto y el documento no se desplaza como en un teléfono. Se
+ * reescribe con un doctype para dejarlo en modo estándar, igual que el sitio público.
+ */
+export function ensureStandardsMode(doc: Document): void {
+  if (doc.compatMode !== 'BackCompat') return;
+  doc.open();
+  doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>');
+  doc.close();
+}
