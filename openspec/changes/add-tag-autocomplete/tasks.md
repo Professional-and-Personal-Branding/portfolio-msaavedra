@@ -54,7 +54,7 @@
 
 ## 8. Cierre
 
-- [ ] 8.1 Verificación final en `frontend/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run perf:budget` y `npm run manual:check`. Verificar: todo verde; salida en `verification/8.1-final.txt`; `git diff --stat` sin archivos en `backend/`, `api.d.ts`, `package.json`, `package-lock.json` ni `frontend/src/test/setup.ts`.
-- [ ] 8.2 `npx --no-install openspec validate add-tag-autocomplete --strict` y `npx --no-install openspec validate --all --strict`. Verificar: el change valida; las fallas de `--all` son solo las conocidas (requisitos de más de 500 caracteres en specs archivadas) y ninguna nueva.
-- [ ] 8.3 Borrar `portfolio_tag_autocomplete_check` (`DROP DATABASE`, confirmando antes con `prisma:status` que no es `portfolio`). Verificar: `\l` sin la base; `portfolio` intacta.
+- [x] 8.1 Verificación final en `frontend/`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run perf:budget` y `npm run manual:check`. Verificar: todo verde; salida en `verification/8.1-final.txt`; `git diff --stat` sin archivos en `backend/`, `api.d.ts`, `package.json`, `package-lock.json` ni `frontend/src/test/setup.ts`.
+- [x] 8.2 `npx --no-install openspec validate add-tag-autocomplete --strict` y `npx --no-install openspec validate --all --strict`. Verificar: el change valida; las fallas de `--all` son solo las conocidas (requisitos de más de 500 caracteres en specs archivadas) y ninguna nueva.
+- [x] 8.3 Borrar `portfolio_tag_autocomplete_check` (`DROP DATABASE`, confirmando antes con `prisma:status` que no es `portfolio`). Verificar: `\l` sin la base; `portfolio` intacta.
 - [ ] 8.4 Al archivar: línea del roadmap en `CLAUDE.md` con lo que entró y la fecha. Verificar: `openspec archive add-tag-autocomplete` sin avisos «Archive would refuse».
