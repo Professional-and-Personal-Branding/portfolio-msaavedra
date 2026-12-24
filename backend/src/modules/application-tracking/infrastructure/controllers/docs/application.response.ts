@@ -38,6 +38,18 @@ export class ApplicationResponse implements ApplicationOutput {
   appliedAt!: string | null;
   @ApiProperty({ description: 'ISO 8601 del último cambio efectivo de estado' })
   statusChangedAt!: string;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    example: '2026-12-26',
+    description: 'AAAA-MM-DD: próxima acción del owner; nula en los estados cerrados',
+  })
+  nextActionAt!: string | null;
+  @ApiProperty({
+    description:
+      'Proceso activo sin cambios de estado desde hace 7 (Por postular), 14 (Postulada), 10 (En entrevistas) o 5 (Oferta) días',
+  })
+  stale!: boolean;
   @ApiProperty({ nullable: true, type: String }) curatedProfileId!: string | null;
   @ApiProperty({ nullable: true, type: String, example: 'ejemplo-backend' })
   profileSlug!: string | null;

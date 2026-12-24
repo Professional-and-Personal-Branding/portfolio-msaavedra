@@ -18,6 +18,8 @@ function output(over: Partial<ApplicationOutput> = {}): ApplicationOutput {
     status: 'INTERVIEWING',
     appliedAt: '2026-11-01',
     statusChangedAt: '2026-11-05T10:00:00.000Z',
+    nextActionAt: null,
+    stale: false,
     curatedProfileId: 'cp1',
     profileSlug: 'ejemplo-backend',
     shareLink: {

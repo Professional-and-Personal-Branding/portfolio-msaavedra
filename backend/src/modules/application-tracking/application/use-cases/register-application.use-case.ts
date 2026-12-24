@@ -182,7 +182,7 @@ export class RegisterApplicationUseCase {
     row: ApplicationWithRefs,
     created: boolean,
   ): Promise<Result<RegisterApplicationOutput, RegisterError>> {
-    const [application] = await buildApplicationOutputs(this.views, [row]);
+    const [application] = await buildApplicationOutputs(this.views, [row], this.clock.now());
     return ok({ created, application });
   }
 }

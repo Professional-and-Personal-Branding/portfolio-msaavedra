@@ -1,11 +1,13 @@
 import { ShareLinkOpens } from '../../../analytics/domain/repositories/profile-view.repository';
 import { ApplicationWithRefs } from '../../domain/repositories/application.repository';
+import { isStale } from '../../domain/services/is-stale';
 import { ApplicationOutput } from '../dto/application.output';
 
 /** Postulación + referencias + aperturas de su enlace (si tiene) → salida del panel. */
 export function toApplicationOutput(
   row: ApplicationWithRefs,
   opens: ShareLinkOpens | undefined,
+  now: Date,
 ): ApplicationOutput {
   const { application, profileSlug, shareLink, jobPosting } = row;
   return {
@@ -18,6 +20,8 @@ export function toApplicationOutput(
     status: application.status,
     appliedAt: application.appliedAt,
     statusChangedAt: application.statusChangedAt.toISOString(),
+    nextActionAt: application.nextActionAt,
+    stale: isStale(application.status, application.statusChangedAt, now),
     curatedProfileId: application.curatedProfileId,
     profileSlug,
     shareLink: shareLink

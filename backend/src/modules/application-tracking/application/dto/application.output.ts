@@ -32,6 +32,10 @@ export interface ApplicationOutput {
   appliedAt: string | null;
   /** ISO 8601. */
   statusChangedAt: string;
+  /** `AAAA-MM-DD`; nula si no hay próxima acción y siempre en los estados cerrados (D2). */
+  nextActionAt: string | null;
+  /** Proceso activo sin cambios de estado por más del umbral de su etapa (D3). */
+  stale: boolean;
   curatedProfileId: string | null;
   profileSlug: string | null;
   shareLink: ApplicationShareLinkOutput | null;

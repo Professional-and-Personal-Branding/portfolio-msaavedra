@@ -83,6 +83,17 @@ export class CreateApplicationDto {
   @Matches(DAY, { message: 'appliedAt debe tener el formato AAAA-MM-DD' })
   appliedAt?: string | null;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      '`AAAA-MM-DD`: próxima acción. Solo en estados activos y hasta 365 días adelante; el pasado se admite.',
+    example: '2026-12-26',
+  })
+  @IsOptional()
+  @Matches(DAY, { message: 'nextActionAt debe tener el formato AAAA-MM-DD' })
+  nextActionAt?: string | null;
+
   @ApiPropertyOptional({ type: String, nullable: true, description: 'Id del perfil curado' })
   @IsOptional()
   @IsString()
@@ -220,6 +231,16 @@ export class UpdateApplicationDto {
   @IsOptional()
   @Matches(DAY, { message: 'appliedAt debe tener el formato AAAA-MM-DD' })
   appliedAt?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      '`AAAA-MM-DD`: próxima acción; `null` la quita. Un estado cerrado con fecha da 400.',
+  })
+  @IsOptional()
+  @Matches(DAY, { message: 'nextActionAt debe tener el formato AAAA-MM-DD' })
+  nextActionAt?: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()

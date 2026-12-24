@@ -49,6 +49,7 @@ function props(over: Partial<ApplicationProps> = {}): ApplicationProps {
     status: 'APPLIED',
     appliedAt: '2026-11-01',
     statusChangedAt: T0,
+    nextActionAt: null,
     curatedProfileId: null,
     shareLinkId: null,
     createdAt: T0,
@@ -132,8 +133,12 @@ function build(
     applications,
     references,
     views,
-    list: new ListApplicationsUseCase(applications, views as unknown as ProfileViewRepository),
-    get: new GetApplicationUseCase(applications, views as unknown as ProfileViewRepository),
+    list: new ListApplicationsUseCase(
+      applications,
+      views as unknown as ProfileViewRepository,
+      clock,
+    ),
+    get: new GetApplicationUseCase(applications, views as unknown as ProfileViewRepository, clock),
     create: new CreateApplicationUseCase(
       applications,
       references,
@@ -367,6 +372,58 @@ describe('UpdateApplicationUseCase (D9)', () => {
     await t.update.execute({ id: 'a1', notes: 'x' });
     expect(t.references.findProfile).not.toHaveBeenCalled();
     expect(t.references.findShareLink).not.toHaveBeenCalled();
+  });
+});
+
+describe('UpdateApplicationUseCase — próxima acción (D2, D3)', () => {
+  it('PATCH { status: WITHDRAWN, nextActionAt } → ValidationError sin llamar a update', async () => {
+    const t = build([row({ status: 'APPLIED' })]);
+    const result = await t.update.execute({
+      id: 'a1',
+      status: 'WITHDRAWN',
+      nextActionAt: '2026-11-30',
+    });
+    expect(!result.ok && result.error).toBeInstanceOf(ValidationError);
+    expect(t.applications.update).not.toHaveBeenCalled();
+  });
+
+  it('PATCH { status: REJECTED } guarda con nextActionAt null', async () => {
+    const t = build([row({ status: 'INTERVIEWING', nextActionAt: '2026-11-25' })]);
+    const result = await t.update.execute({ id: 'a1', status: 'REJECTED' });
+    expect(result.ok && result.value.nextActionAt).toBeNull();
+    expect(t.applications.update.mock.calls[0][0].nextActionAt).toBeNull();
+  });
+
+  it('PATCH { nextActionAt } fija la fecha sin tocar statusChangedAt', async () => {
+    const t = build([row({ status: 'APPLIED' })]);
+    const result = await t.update.execute({ id: 'a1', nextActionAt: '2026-11-23' });
+    expect(result.ok && result.value.nextActionAt).toBe('2026-11-23');
+    expect(t.applications.update.mock.calls[0][0].statusChangedAt).toEqual(T0);
+  });
+
+  it('una fecha lejana o inválida → ValidationError sin escribir', async () => {
+    const t = build([row({ status: 'APPLIED' })]);
+    expect((await t.update.execute({ id: 'a1', nextActionAt: '2028-01-10' })).ok).toBe(false);
+    expect((await t.update.execute({ id: 'a1', nextActionAt: '2026-02-30' })).ok).toBe(false);
+    expect(t.applications.update).not.toHaveBeenCalled();
+  });
+
+  it('stale con el reloj fijo: APPLIED desde hace 19 días está estancada y cambiar de estado la reinicia', async () => {
+    const t = build([row({ status: 'APPLIED' })]);
+    const listed = await t.list.execute({});
+    expect(listed[0].stale).toBe(true);
+    const moved = await t.update.execute({ id: 'a1', status: 'INTERVIEWING' });
+    expect(moved.ok && moved.value.stale).toBe(false);
+  });
+});
+
+describe('CreateApplicationUseCase — próxima acción', () => {
+  it('guarda nextActionAt y rechaza una cerrada con fecha', async () => {
+    const t = build();
+    const ok1 = await t.create.execute({ ...NEW, status: 'APPLIED', nextActionAt: '2026-11-25' });
+    expect(ok1.ok && ok1.value.nextActionAt).toBe('2026-11-25');
+    const bad = await t.create.execute({ ...NEW, status: 'ACCEPTED', nextActionAt: '2026-11-25' });
+    expect(bad.ok).toBe(false);
   });
 });
 

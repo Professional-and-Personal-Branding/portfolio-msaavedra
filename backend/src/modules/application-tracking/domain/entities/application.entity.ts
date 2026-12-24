@@ -1,8 +1,13 @@
 import { ValidationError } from '../../../../shared/domain/errors';
 import { fail, ok, Result } from '../../../../shared/domain/result';
-import { APPLICATION_TRANSITIONS, ApplicationStatus } from '../application-status';
+import {
+  APPLICATION_TRANSITIONS,
+  ApplicationStatus,
+  isClosedApplicationStatus,
+} from '../application-status';
 import { InvalidApplicationTransitionError } from '../errors/invalid-application-transition.error';
 import { utcDay, validateAppliedAt } from '../services/applied-at';
+import { validateNextActionAt } from '../services/next-action-at';
 import {
   ApplicationFields,
   ApplicationFieldsInput,
@@ -15,6 +20,8 @@ export interface ApplicationProps extends ApplicationFields {
   /** `AAAA-MM-DD`; nula solo en `DRAFT`. */
   readonly appliedAt: string | null;
   readonly statusChangedAt: Date;
+  /** `AAAA-MM-DD`; nula en los estados cerrados (D2). */
+  readonly nextActionAt: string | null;
   readonly curatedProfileId: string | null;
   readonly shareLinkId: string | null;
   readonly createdAt: Date;
@@ -26,6 +33,7 @@ export interface NewApplicationProps extends ApplicationFields {
   readonly status: ApplicationStatus;
   readonly appliedAt: string | null;
   readonly statusChangedAt: Date;
+  readonly nextActionAt: string | null;
   readonly curatedProfileId: string | null;
   readonly shareLinkId: string | null;
 }
@@ -33,11 +41,13 @@ export interface NewApplicationProps extends ApplicationFields {
 export interface NewApplicationInput extends ApplicationFieldsInput {
   readonly status?: ApplicationStatus;
   readonly appliedAt?: string | null;
+  readonly nextActionAt?: string | null;
   readonly curatedProfileId?: string | null;
   readonly shareLinkId?: string | null;
 }
 
 const DRAFT_WITH_DATE = 'Una postulación «Por postular» no tiene fecha de postulación';
+const CLOSED_WITH_NEXT_ACTION = 'Una postulación cerrada no tiene próxima acción';
 
 /**
  * Valida una postulación nueva (D2, D4). Se puede crear en cualquier estado; con `DRAFT` la fecha
@@ -64,11 +74,21 @@ export function buildNewApplication(
     if (!day.ok) return day;
     appliedAt = day.value;
   }
+  let nextActionAt: string | null = null;
+  if (input.nextActionAt !== undefined && input.nextActionAt !== null) {
+    if (isClosedApplicationStatus(status)) {
+      return fail(new ValidationError(CLOSED_WITH_NEXT_ACTION, ['nextActionAt']));
+    }
+    const day = validateNextActionAt(input.nextActionAt, now);
+    if (!day.ok) return day;
+    nextActionAt = day.value;
+  }
   return ok({
     ...fields.value,
     status,
     appliedAt,
     statusChangedAt: now,
+    nextActionAt,
     curatedProfileId: input.curatedProfileId ?? null,
     shareLinkId: input.shareLinkId ?? null,
   });
@@ -109,6 +129,9 @@ export class Application {
   get statusChangedAt(): Date {
     return this.props.statusChangedAt;
   }
+  get nextActionAt(): string | null {
+    return this.props.nextActionAt;
+  }
   get curatedProfileId(): string | null {
     return this.props.curatedProfileId;
   }
@@ -129,7 +152,9 @@ export class Application {
 
   /**
    * Cambia de estado. El mismo estado es un no-op (conserva `statusChangedAt`). Al salir de
-   * `DRAFT` sin fecha, la postulación se fecha con el día UTC del reloj; reabrir no la toca.
+   * `DRAFT` sin fecha, la postulación se fecha con el día UTC del reloj; reabrir no la toca. Pasar
+   * a un estado cerrado vacía la próxima acción en la misma instancia (D2); los demás cambios la
+   * conservan.
    */
   transitionTo(
     next: ApplicationStatus,
@@ -146,6 +171,7 @@ export class Application {
         status: next,
         statusChangedAt: now,
         appliedAt: leavesDraft ? utcDay(now) : this.props.appliedAt,
+        nextActionAt: isClosedApplicationStatus(next) ? null : this.props.nextActionAt,
       }),
     );
   }
@@ -171,6 +197,19 @@ export class Application {
     const day = validateAppliedAt(raw, now);
     if (!day.ok) return day;
     return ok(new Application({ ...this.props, appliedAt: day.value }));
+  }
+
+  /**
+   * Próxima acción explícita (D2): con un estado cerrado solo admite `null`. El pasado se admite.
+   */
+  withNextActionAt(raw: string | null, now: Date): Result<Application, ValidationError> {
+    if (raw === null) return ok(new Application({ ...this.props, nextActionAt: null }));
+    if (isClosedApplicationStatus(this.props.status)) {
+      return fail(new ValidationError(CLOSED_WITH_NEXT_ACTION, ['nextActionAt']));
+    }
+    const day = validateNextActionAt(raw, now);
+    if (!day.ok) return day;
+    return ok(new Application({ ...this.props, nextActionAt: day.value }));
   }
 
   /** Reemplaza el vínculo (la coherencia con el perfil la verifica el caso de uso). */

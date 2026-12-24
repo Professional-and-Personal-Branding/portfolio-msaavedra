@@ -28,6 +28,10 @@ function dayToDate(day: string | null): Date | null {
   return day === null ? null : new Date(`${day}T00:00:00.000Z`);
 }
 
+function dateToDay(date: Date | null): string | null {
+  return date === null ? null : date.toISOString().slice(0, 10);
+}
+
 function toApplication(row: ApplicationRow): Application {
   return new Application({
     id: row.id,
@@ -37,8 +41,9 @@ function toApplication(row: ApplicationRow): Application {
     portal: row.portal,
     notes: row.notes,
     status: row.status,
-    appliedAt: row.appliedAt === null ? null : row.appliedAt.toISOString().slice(0, 10),
+    appliedAt: dateToDay(row.appliedAt),
     statusChangedAt: row.statusChangedAt,
+    nextActionAt: dateToDay(row.nextActionAt),
     curatedProfileId: row.curatedProfileId,
     shareLinkId: row.shareLinkId,
     createdAt: row.createdAt,
@@ -122,6 +127,7 @@ export class PrismaApplicationRepository implements ApplicationRepository {
           status: props.status,
           appliedAt: dayToDate(props.appliedAt),
           statusChangedAt: props.statusChangedAt,
+          nextActionAt: dayToDate(props.nextActionAt),
           curatedProfileId: props.curatedProfileId,
           shareLinkId: props.shareLinkId,
           ...(registration
@@ -161,6 +167,7 @@ export class PrismaApplicationRepository implements ApplicationRepository {
           status: application.status,
           appliedAt: dayToDate(application.appliedAt),
           statusChangedAt: application.statusChangedAt,
+          nextActionAt: dayToDate(application.nextActionAt),
           curatedProfileId: application.curatedProfileId,
           shareLinkId: application.shareLinkId,
         },
