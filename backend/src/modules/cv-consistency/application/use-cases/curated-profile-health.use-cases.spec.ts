@@ -28,6 +28,8 @@ const curated = (id: string, over: { filterTags?: string[]; archivedAt?: Date } 
     sectionsHidden: [],
     visibility: 'PRIVATE',
     accessToken: AccessToken.none(),
+    sourceJobPostingId: null,
+
     views: 0,
     archivedAt: over.archivedAt ?? null,
     createdAt: new Date('2026-01-01T00:00:00Z'),

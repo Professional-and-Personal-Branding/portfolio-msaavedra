@@ -39,6 +39,8 @@ const PROFILE: CuratedProfileProps = {
   sectionsHidden: [],
   visibility: 'PUBLIC',
   accessToken: AccessToken.none(),
+  sourceJobPostingId: null,
+
   views: 0,
 };
 

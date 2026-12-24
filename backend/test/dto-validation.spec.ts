@@ -9,6 +9,10 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { CreateCuratedProfileDto } from '../src/modules/curated-profile/infrastructure/controllers/dto/curated-profile.dto';
+import {
+  BaseProfileCandidatesQueryDto,
+  CreateCuratedProfileFromJobPostingDto,
+} from '../src/modules/curated-profile/infrastructure/controllers/dto/from-job-posting.dto';
 import { CreateExperienceDto } from '../src/modules/experience/infrastructure/controllers/dto/create-experience.dto';
 import {
   CreateSkillCategoryDto,
@@ -88,5 +92,36 @@ describe.each(DTOS)('$nombre (defecto D-02)', ({ dto, obligatorios, valido }) =>
 
   it('el cuerpo completo válido no reporta errores (control)', () => {
     expect(errorProps(dto, valido)).toEqual([]);
+  });
+});
+
+describe('perfiles base desde una vacante (add-intake-smart-defaults)', () => {
+  const valido = { jobPostingId: 'jp1', filterTags: ['java'] };
+
+  it('el cuerpo del borrador sin baseProfileId es válido', () => {
+    expect(errorProps(CreateCuratedProfileFromJobPostingDto, valido)).toEqual([]);
+  });
+
+  it('baseProfileId vacío, o de más de 64, falla; uno válido pasa', () => {
+    expect(
+      errorProps(CreateCuratedProfileFromJobPostingDto, { ...valido, baseProfileId: '' }),
+    ).toEqual(['baseProfileId']);
+    expect(
+      errorProps(CreateCuratedProfileFromJobPostingDto, {
+        ...valido,
+        baseProfileId: 'x'.repeat(65),
+      }),
+    ).toEqual(['baseProfileId']);
+    expect(
+      errorProps(CreateCuratedProfileFromJobPostingDto, { ...valido, baseProfileId: 'cp1' }),
+    ).toEqual([]);
+  });
+
+  it('la query de candidatos exige jobPostingId', () => {
+    expect(errorProps(BaseProfileCandidatesQueryDto, {})).toEqual(['jobPostingId']);
+    expect(errorProps(BaseProfileCandidatesQueryDto, { jobPostingId: '' })).toEqual([
+      'jobPostingId',
+    ]);
+    expect(errorProps(BaseProfileCandidatesQueryDto, { jobPostingId: 'jp1' })).toEqual([]);
   });
 });

@@ -93,6 +93,7 @@ const curated = (id: string, over: Partial<{ sectionsOrder: string[] }> = {}): C
     sectionsHidden: [],
     visibility: 'PUBLIC',
     accessToken: AccessToken.none(),
+    sourceJobPostingId: null,
     views: 0,
   });
 

@@ -134,6 +134,8 @@ function curated(overrides: Partial<CuratedProfileProps> = {}): CuratedProfile {
     sectionsHidden: [],
     visibility: 'PUBLIC',
     accessToken: AccessToken.none(),
+    sourceJobPostingId: null,
+
     views: 0,
     ...overrides,
   });

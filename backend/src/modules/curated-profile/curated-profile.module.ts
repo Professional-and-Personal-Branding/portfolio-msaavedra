@@ -21,6 +21,7 @@ import {
   UpdateCuratedProfileUseCase,
 } from './application/use-cases/admin/curated-profile-admin.use-cases';
 import { CreateCuratedProfileFromJobPostingUseCase } from './application/use-cases/admin/create-curated-profile-from-job-posting.use-case';
+import { SuggestBaseProfilesForJobPostingUseCase } from './application/use-cases/admin/suggest-base-profiles.use-case';
 import {
   ArchiveCuratedProfileUseCase,
   DuplicateCuratedProfileUseCase,
@@ -103,6 +104,7 @@ import { CryptoShareCodeGenerator } from './infrastructure/security/crypto-share
     GetCuratedProfileAdminUseCase,
     CreateCuratedProfileUseCase,
     CreateCuratedProfileFromJobPostingUseCase,
+    SuggestBaseProfilesForJobPostingUseCase,
     UpdateCuratedProfileUseCase,
     DeleteCuratedProfileUseCase,
     PreviewCuratedProfileUseCase,

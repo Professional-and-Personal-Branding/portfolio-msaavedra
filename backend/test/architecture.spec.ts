@@ -174,7 +174,11 @@ describe('Regla de dependencia (Clean Architecture)', () => {
 
   const JOB_POSTING_PORTS = /(^|\/)job-posting\/application\/ports\//;
   const JOB_POSTING_MODULE = /(^|\/)job-posting\/job-posting\.module$/;
-  const FROM_POSTING_USE_CASE = 'create-curated-profile-from-job-posting.use-case.ts';
+  /** Los únicos casos de uso de `curated-profile` que leen la vacante por el puerto (D12). */
+  const JOB_POSTING_CONSUMERS = [
+    'create-curated-profile-from-job-posting.use-case.ts',
+    'suggest-base-profiles.use-case.ts',
+  ];
 
   /** Regla 3: `curated-profile` solo importa de `job-posting/` los puertos (y el módulo, desde su módulo). */
   const curatedProfileImportsMoreThanPorts = (files: string[]): string[] =>
@@ -189,13 +193,13 @@ describe('Regla de dependencia (Clean Architecture)', () => {
         .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
     );
 
-  /** Regla 4: fuera de su módulo y del caso de uso del borrador, nadie de `curated-profile` importa `job-posting/`. */
+  /** Regla 4: fuera de su módulo y de los dos casos de uso consumidores, nadie de `curated-profile` importa `job-posting/`. */
   const curatedProfileImportsJobPostingOutsideAllowed = (files: string[]): string[] =>
     violations(
       files.filter(
         (file) =>
           path.basename(file) !== 'curated-profile.module.ts' &&
-          path.basename(file) !== FROM_POSTING_USE_CASE,
+          !JOB_POSTING_CONSUMERS.includes(path.basename(file)),
       ),
       [/(^|\/)job-posting(\/|$)/],
     );
@@ -217,7 +221,7 @@ describe('Regla de dependencia (Clean Architecture)', () => {
     expect(curatedProfileImportsMoreThanPorts(curatedProfileFiles())).toEqual([]);
   });
 
-  it('solo el módulo y el caso de uso del borrador de curated-profile importan job-posting (regla 4)', () => {
+  it('solo el módulo y los dos casos de uso consumidores de curated-profile importan job-posting (regla 4)', () => {
     expect(curatedProfileImportsJobPostingOutsideAllowed(curatedProfileFiles())).toEqual([]);
   });
 
@@ -272,13 +276,22 @@ describe('Regla de dependencia (Clean Architecture)', () => {
       expect(found).toEqual([]);
     });
 
-    it('la regla 4 detecta un import de job-posting fuera de los dos archivos permitidos', () => {
+    it('la regla 4 detecta un import de job-posting fuera de los archivos permitidos', () => {
       const found = withProbe(
         '__arch_probe_jp4__.ts',
         "import { X } from '../src/modules/job-posting/application/ports/job-posting.reader';\nexport const x = X;\n",
         curatedProfileImportsJobPostingOutsideAllowed,
       );
       expect(found).toHaveLength(1);
+    });
+
+    it('la regla 4 acepta el caso de uso de los perfiles base sugeridos', () => {
+      const found = withProbe(
+        'suggest-base-profiles.use-case.ts',
+        "import { X } from '../src/modules/job-posting/application/ports/job-posting.reader';\nexport const x = X;\n",
+        curatedProfileImportsJobPostingOutsideAllowed,
+      );
+      expect(found).toEqual([]);
     });
   });
 

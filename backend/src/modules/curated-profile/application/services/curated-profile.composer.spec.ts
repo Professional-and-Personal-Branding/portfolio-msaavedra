@@ -88,6 +88,7 @@ function curated(): CuratedProfile {
     sectionsHidden: ['skills'],
     visibility: 'PUBLIC',
     accessToken: AccessToken.none(),
+    sourceJobPostingId: null,
     views: 0,
   });
 }
