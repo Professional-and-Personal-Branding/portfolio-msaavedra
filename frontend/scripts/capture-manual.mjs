@@ -347,6 +347,19 @@ const MANIFEST = [
   },
   { id: 'tc26-formacion', ruta: '/admin/formacion', sesion: true, esperar: 'Universidad Ejemplo' },
   {
+    // Change add-inline-visibility-and-reorder (D12): el modo mover abierto en una certificación; nunca se guarda.
+    id: 'tc60-mover-item',
+    ruta: '/admin/formacion',
+    sesion: true,
+    esperar: 'Universidad Ejemplo',
+    pasos: [
+      ['click', 'aria/Mover Arquitecto de Soluciones en la Nube'],
+      ['tecla', 'ArrowDown'],
+      ['esperarTexto', 'posición 2 de'],
+      ['esperar', 500],
+    ],
+  },
+  {
     id: 'bo-formacion-certificacion',
     ruta: '/admin/formacion',
     sesion: true,

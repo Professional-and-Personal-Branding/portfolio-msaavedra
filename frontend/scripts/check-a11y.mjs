@@ -20,6 +20,8 @@
  * entorno: sin él (p. ej. producción, sin proveedores) la entrada audita la pantalla tal cual está.
  * `admin-skills-error` (categoría vacía, sin POST), `admin-404` (`/admin/no-existe`) y `admin-builder-diseno`
  * (`?tab=diseno`, con recorrido de teclado) son de `fix-admin-quick-frictions` (D11).
+ * `admin-mover-item` (modo mover de una certificación con el teclado, cero escrituras) es de
+ * `add-inline-visibility-and-reorder` (D10).
  * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
  * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
  * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
@@ -624,6 +626,44 @@ const ERROR_ENTRIES = {
       return problems;
     },
   },
+  // Modo mover de una fila (change `add-inline-visibility-and-reorder`, D10): da foco a «Mover …» de la
+  // primera certificación, Enter, Flecha abajo y espera el anuncio «posición 2 de» en 5 s; axe corre con
+  // el modo mover activo (nunca se guarda) y se exige cero escrituras a /api/admin/ (nunca se guarda).
+  'admin-mover-item': {
+    async setup(page) {
+      page.adminWrites = 0;
+      page.on('request', (request) => {
+        if (
+          ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+          request.url().includes('/api/admin/')
+        )
+          page.adminWrites++;
+      });
+    },
+    async prepare(page) {
+      const focused = await page.evaluate(() => {
+        const region = [...document.querySelectorAll('section')].find(
+          (s) => s.getAttribute('aria-label') === 'Certificaciones',
+        );
+        const button = region?.querySelector('button[aria-label^="Mover "]');
+        button?.focus();
+        return Boolean(button);
+      });
+      if (!focused) return ['no hay ningún botón «Mover …» en Certificaciones'];
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('ArrowDown');
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="status"]')].some((n) =>
+          /posición 2 de/.test(n.textContent ?? ''),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const problems = seen ? [] : ['no se anunció «posición 2 de …» al mover con el teclado'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
   // Crear desde una vacante: «Analizar vacante» con la URL vacía valida en el cliente y no sale
   // ningún POST (no hay importación ni red).
   'admin-desde-vacante-error': {
@@ -977,6 +1017,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-skills-sin-resultados', '/admin/skills?q=zzzz-sin-resultados'],
     ['admin-404', '/admin/no-existe'],
     ['admin-formacion', '/admin/formacion'],
+    ['admin-mover-item', '/admin/formacion'],
     ['admin-proyectos', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
     // Franja de sesión por vencer y diálogo de reautenticación (change `add-admin-session-reauth`, D10).
