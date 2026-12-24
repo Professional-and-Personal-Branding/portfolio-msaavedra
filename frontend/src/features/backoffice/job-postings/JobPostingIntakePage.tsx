@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ExternalLink, Loader2, Trash2 } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -362,17 +362,25 @@ function PostingSummary({ posting }: { posting: JobPosting }) {
           </h2>
           <p className="text-sm text-text-muted">{meta.join(' · ')}</p>
         </div>
-        {posting.applyUrl && (
-          <a
-            href={posting.applyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-sm text-brand-ink hover:underline"
-          >
-            Ver la vacante
-            <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {posting.applyUrl && (
+            <a
+              href={posting.applyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm text-brand-ink hover:underline"
+            >
+              Ver la vacante
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          )}
+          {/* Navega a Postulaciones con la vacante precargada: abrir el diálogo no escribe nada. */}
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/admin/postulaciones?nueva=1&vacante=${encodeURIComponent(posting.id)}`}>
+              Registrar postulación
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {posting.description !== null && (
@@ -633,7 +641,7 @@ function ImportedPostingsTable({
                           </IconButton>
                         }
                         title="¿Borrar la vacante?"
-                        description="Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella no cambian."
+                        description="Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella no cambian y sus postulaciones se conservan, sin el vínculo."
                         onConfirm={() =>
                           remove.mutate(posting.id, {
                             onSuccess: () => {

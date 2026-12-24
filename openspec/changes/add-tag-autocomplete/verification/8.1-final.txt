@@ -1,0 +1,31 @@
+# 8.1 final
+## lint
+> eslint .
+
+## typecheck
+> tsc -b
+
+## test
+ Test Files  145 passed (145)
+      Tests  1899 passed (1899)
+## build
+dist/assets/index-BzCcs_hA.js               485.69 kB │ gzip: 151.74 kB
+
+[32m✓ built in 390ms[39m
+## perf:budget
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+## manual:check
+manual:check ok: 64 casos alineados, 76 imágenes (5.47 MB), index.html 485 KB, 259 ids.
+## api:types
+Tipos generados en D:\projects\portfolio-msaavedra\wt-backoffice\frontend\src\shared\types\api.d.ts
+## backend
+> eslint "{src,test,scripts}/**/*.ts"
+
+> tsc --noEmit -p tsconfig.json
+
+Test Suites: 199 passed, 199 total
+Tests:       2667 passed, 2667 total
+OpenAPI exportado a openapi.json: 73 rutas, 118 schemas

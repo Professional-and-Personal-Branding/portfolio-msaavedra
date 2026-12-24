@@ -1,0 +1,29 @@
+{
+  "asOf": "2026-12",
+  "experience": {
+    "declaredYears": 10,
+    "derivedMonths": 103
+  },
+  "summary": {
+    "error": 0,
+    "warning": 1,
+    "info": 0
+  },
+  "issues": [
+    {
+      "code": "profile.years-mismatch",
+      "severity": "warning",
+      "entityType": "profile",
+      "entityId": "profile",
+      "entityLabel": "Manuel Joaquín Saavedra Severiche",
+      "field": "yearsOfExperience",
+      "message": "Declarás 10 años de experiencia, pero las experiencias cargadas suman 8 años y 7 meses.",
+      "params": {
+        "declared": 10,
+        "months": 103,
+        "years": 8,
+        "remainderMonths": 7
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# 4.6 y 8.1 frontend/ (rama feat/add-safe-delete-with-impact)
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+--- typecheck
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+--- test
+ Test Files  133 passed (133)
+      Tests  1766 passed (1766)
+--- build
+dist/assets/BackofficeApp-zbmXTaYx.js       424.78 kB │ gzip: 119.14 kB
+dist/assets/index-C5K4BjwM.js               485.69 kB │ gzip: 151.75 kB
+
+[32m✓ built in 329ms[39m
+--- budget
+| /assets/index-C5K4BjwM.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+--- manual
+
+manual:check ok: 61 casos alineados, 72 imágenes (5.20 MB), index.html 457 KB, 252 ids.
+--- api
+
+Tipos generados en D:\projects\portfolio-msaavedra\wt-backoffice\frontend\src\shared\types\api.d.ts
+
+# backend/ (sin cambios en backend; se corre por completitud)
+> portfolio-backend@0.1.0 lint
+> eslint "{src,test,scripts}/**/*.ts"
+
+> tsc --noEmit -p tsconfig.json
+
+Test Suites: 191 passed, 191 total
+Tests:       2577 passed, 2577 total

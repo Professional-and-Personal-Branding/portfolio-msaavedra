@@ -1,0 +1,3 @@
+npm run test:e2e contra portfolio_health_e2e (migrada y sembrada con docs/cv-data.json, 17 migraciones)
+Test Suites: 38 passed, 38 total
+Tests:       602 passed, 602 total
