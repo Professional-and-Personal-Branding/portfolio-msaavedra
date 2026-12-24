@@ -22,6 +22,9 @@
  * (`?tab=diseno`, con recorrido de teclado) son de `fix-admin-quick-frictions` (D11).
  * `admin-mover-item` (modo mover de una certificación con el teclado, cero escrituras) es de
  * `add-inline-visibility-and-reorder` (D10).
+ * `admin-menu-mas` (el menú «Más» de la primera fila de Perfiles abierto con el teclado) y `admin-borrar-con-impacto`
+ * (el diálogo de borrado del primer proyecto, con el impacto calculado), las dos con cero escrituras, son de
+ * `add-safe-delete-with-impact` (D10), que también pasa `admin-confirm-destructive` por el menú «Más».
  * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
  * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
  * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
@@ -427,6 +430,44 @@ function credentialErrorEntry() {
   };
 }
 
+/** Cuenta las escrituras (`POST`, `PATCH`, `PUT`, `DELETE`) a `/api/admin/` en `page.adminWrites`. */
+async function countAdminWrites(page) {
+  page.adminWrites = 0;
+  page.on('request', (request) => {
+    if (
+      ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+      request.url().includes('/api/admin/')
+    )
+      page.adminWrites++;
+  });
+}
+
+/**
+ * Abre el menú «Más acciones de …» de la primera fila con el teclado y elige un ítem por su texto
+ * (add-safe-delete-with-impact, D10). Devuelve el problema, o `null` si pudo elegirlo.
+ */
+async function openRowMenuItem(page, itemText) {
+  const focused = await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((b) =>
+      (b.getAttribute('aria-label') ?? '').startsWith('Más acciones de '),
+    );
+    button?.focus();
+    return Boolean(button);
+  });
+  if (!focused) return 'no hay ningún botón «Más acciones de …»';
+  await page.keyboard.press('Enter');
+  if (!(await waitFor(page, () => Boolean(document.querySelector('[role="menu"]')))))
+    return 'no se abrió el menú «Más» en 5 s';
+  const chosen = await page.evaluate((text) => {
+    const item = [...document.querySelectorAll('[role="menuitem"]')].find(
+      (i) => i.textContent?.trim() === text,
+    );
+    item?.click();
+    return Boolean(item);
+  }, itemText);
+  return chosen ? null : `el menú no tiene el ítem «${itemText}»`;
+}
+
 /**
  * Entradas con un mensaje de error a la vista (change `fix-error-contrast-and-date-modified`, D4):
  * `setup(page)` corre antes de navegar y `prepare(page)` después de `settle` y antes de axe;
@@ -531,8 +572,9 @@ const ERROR_ENTRIES = {
     },
   },
   'admin-integraciones-error': credentialErrorEntry(),
-  // Confirmación destructiva abierta (change `add-admin-ui-kit`, D9): pulsa el primer «Borrar …» de
-  // Experiencias, espera el diálogo «Borrar experiencia» y exige cero DELETE (nunca se confirma).
+  // Confirmación destructiva abierta (change `add-admin-ui-kit`, D9; con el menú «Más» desde
+  // `add-safe-delete-with-impact`, D10): abre «Más acciones de …» de la primera experiencia, elige
+  // **Borrar**, espera el diálogo «Borrar experiencia» y exige cero DELETE (nunca se confirma).
   'admin-confirm-destructive': {
     async setup(page) {
       page.adminDeletes = 0;
@@ -542,14 +584,8 @@ const ERROR_ENTRIES = {
       });
     },
     async prepare(page) {
-      const clicked = await page.evaluate(() => {
-        const button = [...document.querySelectorAll('button')].find((b) =>
-          (b.getAttribute('aria-label') ?? '').startsWith('Borrar '),
-        );
-        button?.click();
-        return Boolean(button);
-      });
-      if (!clicked) return ['no hay ningún botón «Borrar …»'];
+      const opened = await openRowMenuItem(page, 'Borrar');
+      if (opened) return [opened];
       const seen = await waitFor(page, () =>
         [...document.querySelectorAll('[role="alertdialog"]')].some((d) =>
           /Borrar experiencia/.test(d.textContent ?? ''),
@@ -559,6 +595,54 @@ const ERROR_ENTRIES = {
       const problems = seen ? [] : ['no se abrió la confirmación «Borrar experiencia»'];
       if (page.adminDeletes !== 0)
         problems.push(`salieron ${page.adminDeletes} DELETE a /api/admin/`);
+      return problems;
+    },
+  },
+  // Menú «Más» abierto con el teclado (change `add-safe-delete-with-impact`, D10): da foco al primer
+  // «Más acciones de …» de Perfiles, Enter y espera `[role="menu"]` en 5 s; axe corre con el menú abierto y
+  // se exige cero escrituras a /api/admin/ (nunca se elige una acción).
+  'admin-menu-mas': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const focused = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('button')].find((b) =>
+          (b.getAttribute('aria-label') ?? '').startsWith('Más acciones de '),
+        );
+        button?.focus();
+        return Boolean(button);
+      });
+      if (!focused) return ['no hay ningún botón «Más acciones de …»'];
+      await page.keyboard.press('Enter');
+      const seen = await waitFor(page, () => Boolean(document.querySelector('[role="menu"]')));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['no se abrió el menú «Más» en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
+  // Borrado con impacto (change `add-safe-delete-with-impact`, D10): abre «Más» del primer proyecto,
+  // elige **Borrar** y espera el diálogo «Borrar proyecto» con el impacto ya calculado (sin
+  // «Buscando…») en 5 s; cero escrituras a /api/admin/ (nunca se confirma ni se oculta).
+  'admin-borrar-con-impacto': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const opened = await openRowMenuItem(page, 'Borrar');
+      if (opened) return [opened];
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="alertdialog"]')].some(
+          (d) =>
+            /Borrar proyecto/.test(d.textContent ?? '') &&
+            /Ningún perfil curado elige este proyecto a mano|perfil(es)? curados? (incluye|excluye|incluyen|excluyen) este proyecto/.test(
+              d.textContent ?? '',
+            ) &&
+            !/Buscando qué perfiles curados/.test(d.textContent ?? ''),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['el diálogo «Borrar proyecto» no mostró el impacto en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
       return problems;
     },
   },
@@ -1019,10 +1103,12 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-formacion', '/admin/formacion'],
     ['admin-mover-item', '/admin/formacion'],
     ['admin-proyectos', '/admin/proyectos'],
+    ['admin-borrar-con-impacto', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
     // Franja de sesión por vencer y diálogo de reautenticación (change `add-admin-session-reauth`, D10).
     ['admin-sesion-por-vencer', '/admin/cuenta'],
     ['admin-perfiles', '/admin/perfiles'],
+    ['admin-menu-mas', '/admin/perfiles'],
     ['admin-perfiles-agrupados', '/admin/perfiles?agrupar=rol&estado=todos'],
     ['admin-icon-tooltip', '/admin/perfiles'],
     ['admin-postulaciones', '/admin/postulaciones?estado=todas'],
