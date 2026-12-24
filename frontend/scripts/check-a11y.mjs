@@ -50,6 +50,12 @@
  * `admin-version-enviada` (change `add-sent-profile-snapshot`, D14) abre **Editar** de la postulación `APPLIED` de prueba
  * (creada con perfil, así que la API capturó su versión enviada), pulsa **Ver qué cambió**, espera «Enviada el» y
  * audita con el diálogo «Versión enviada» abierto; exige 0 escrituras a `/api/admin/`.
+ * `admin-builder-traduccion` (change `add-ai-translation-assist`, D19) abre `?tab=publicacion` de `all`, pasa la vista previa a EN,
+ * pulsa «Proponer traducción» y «Proponer» y audita con el diálogo abierto y la propuesta a la vista (un `winner`
+ * y al menos un empate como `radiogroup`); después recorre el diálogo con Tab y flechas y cierra con Escape. Solo corre con
+ * la IA encendida y el proveedor `fake` (`GET /api/admin/ai/usage`): si no, la salida dice «admin-builder-traduccion
+ * omitida: la IA está apagada o no es fake». Su preparación crea, una sola vez, la experiencia «Auditoría a11y — traducción»
+ * sin el inglés del resumen ni de los logros; las escrituras permitidas son la vista previa y la propuesta (nunca un `PATCH` ni un `PUT`).
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * `admin-dashboard-perfil` (`/admin?perfil=<id de all>`, con la franja «Mostrando solo all» y las filas de «Por enlace») y
@@ -592,6 +598,148 @@ const ERROR_ENTRIES = {
       });
       if (page.adminWrites !== 0)
         problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
+  // Traducción asistida (change `add-ai-translation-assist`, D19): vista previa en EN, «Proponer traducción» →
+  // «Proponer», diálogo con la propuesta (un `winner` y un empate como `radiogroup`). Solo se permiten dos
+  // POST: la vista previa y la propuesta; ningún PATCH ni PUT. `finish` recorre el diálogo con el teclado.
+  'admin-builder-traduccion': {
+    async setup(page) {
+      page.adminWrites = 0;
+      page.on('request', (request) => {
+        const url = request.url();
+        if (
+          ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+          url.includes('/api/admin/') &&
+          !url.includes('/api/admin/curated-profiles/preview') &&
+          !url.includes('/api/admin/translations/proposals')
+        )
+          page.adminWrites++;
+      });
+    },
+    async prepare(page) {
+      const click = async (find) => {
+        const point = await page.evaluate(find);
+        if (!point) return false;
+        await page.mouse.click(point.x, point.y);
+        return true;
+      };
+      const localeTab = await waitFor(page, () =>
+        [...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]')].some(
+          (tab) => tab.textContent?.trim() === 'en',
+        ),
+      );
+      if (!localeTab) return ['no apareció la pestaña «en» de la vista previa'];
+      await showPreviewColumn(page);
+      await page.evaluate(() => {
+        const tab = [...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]')].find(
+          (t) => t.textContent?.trim() === 'en',
+        );
+        tab?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
+      await click(() => {
+        const tab = [...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]')].find(
+          (t) => t.textContent?.trim() === 'en',
+        );
+        if (!tab) return null;
+        const box = tab.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
+      // El aviso vive en la columna del editor: en móvil se vuelve a ella antes de buscar el botón.
+      await page.evaluate(() => {
+        if (window.innerWidth >= 1280) return;
+        [...document.querySelectorAll('label')]
+          .find((l) => l.textContent?.trim() === 'Editar')
+          ?.click();
+      });
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const enabled = await waitFor(page, () =>
+        [...document.querySelectorAll('button')].some(
+          (b) => b.textContent?.trim() === 'Proponer traducción' && !b.disabled,
+        ),
+      );
+      if (!enabled) return ['no apareció «Proponer traducción» habilitado con la vista previa en EN'];
+      await page.evaluate(() => {
+        [...document.querySelectorAll('button')]
+          .find((b) => b.textContent?.trim() === 'Proponer traducción')
+          ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await click(() => {
+        const button = [...document.querySelectorAll('button')].find(
+          (b) => b.textContent?.trim() === 'Proponer traducción',
+        );
+        if (!button) return null;
+        const box = button.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
+      const estimated = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="dialog"]')].some((d) =>
+          /Hasta [\d,]+ USD por 2 muestras|Sin costo: estas propuestas ya están guardadas/.test(
+            d.textContent ?? '',
+          ),
+        ),
+      );
+      if (!estimated) return ['el diálogo no mostró el costo estimado («Hasta … USD por 2 muestras» o «Sin costo»)'];
+      await click(() => {
+        const button = [...document.querySelectorAll('[role="dialog"] button')].find(
+          (b) => b.textContent?.trim() === 'Proponer' && !b.disabled,
+        );
+        if (!button) return null;
+        const box = button.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
+      const proposed = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="dialog"] button')].some((b) =>
+          (b.textContent ?? '').startsWith('Aplicar:'),
+        ),
+      );
+      if (!proposed) return ['no apareció la propuesta con sus botones «Aplicar»'];
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = [];
+      const shape = await page.evaluate(() => ({
+        groups: document.querySelectorAll('[role="dialog"] [role="radiogroup"]').length,
+        fields: document.querySelectorAll('[role="dialog"] textarea').length,
+      }));
+      if (shape.groups < 1) problems.push('la propuesta no tiene ningún empate como radiogroup');
+      if (shape.fields < 1) problems.push('la propuesta no tiene ningún campo editable (winner)');
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+    // Teclado en el diálogo: el foco queda atrapado, las flechas cambian la muestra elegida y Escape cierra
+    // devolviendo el foco a «Proponer traducción».
+    async finish(page) {
+      const problems = [];
+      const insideDialog = () => document.activeElement?.closest('[role="dialog"]') !== null;
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab');
+        if (!(await page.evaluate(insideDialog))) {
+          problems.push('el foco salió del diálogo con Tab');
+          break;
+        }
+      }
+      const focusedRadio = await page.evaluate(() => {
+        const radio = document.querySelector('[role="dialog"] [role="radiogroup"] input[type="radio"]');
+        radio?.focus();
+        return Boolean(radio);
+      });
+      if (focusedRadio) {
+        await page.keyboard.press('ArrowDown');
+        const arrows = await page.evaluate(() => {
+          const radios = [...document.querySelectorAll('[role="dialog"] [role="radiogroup"] input[type="radio"]')];
+          return radios.slice(0, 2).map((r) => r.checked);
+        });
+        if (!arrows.includes(true)) problems.push('las flechas no cambiaron la muestra elegida');
+      } else problems.push('no hay radios en el diálogo para recorrer con flechas');
+      await page.keyboard.press('Escape');
+      const closed = await waitFor(page, () => document.querySelector('[role="dialog"]') === null);
+      if (!closed) problems.push('Escape no cerró el diálogo');
+      const returned = await page.evaluate(
+        () => document.activeElement?.textContent?.trim() === 'Proponer traducción',
+      );
+      if (!returned) problems.push('el foco no volvió a «Proponer traducción»');
       return problems;
     },
   },
@@ -1406,6 +1554,41 @@ async function seedHealthFilterTag(page, profiles) {
   return ok ? [] : [`no se pudo agregar el tag «${HEALTH_AUDIT_TAG}» a «${HEALTH_AUDIT_SLUG}»`];
 }
 
+
+/**
+ * Fixture de la traducción asistida (change `add-ai-translation-assist`, D19): solo con la IA encendida y el
+ * proveedor `fake`. Crea, una vez, la experiencia «Auditoría a11y — traducción» con el resumen y los logros sin
+ * inglés (dos faltantes en EN del perfil `all`). Devuelve `false` si la IA está apagada o no es `fake`.
+ */
+async function seedTranslationFixture(page) {
+  return page.evaluate(async () => {
+    const get = async (path) => {
+      const response = await fetch(path, { credentials: 'same-origin' });
+      return response.ok ? response.json() : null;
+    };
+    const usage = await get('/api/admin/ai/usage');
+    if (!usage || usage.enabled !== true || usage.provider !== 'fake') return false;
+    const experiences = (await get('/api/admin/experiences')) ?? [];
+    if (experiences.some((e) => e.company === 'Auditoría a11y — traducción')) return true;
+    const response = await fetch('/api/admin/experiences', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        company: 'Auditoría a11y — traducción',
+        role: { es: 'Líder técnica', en: 'Tech lead' },
+        startDate: '2024-01',
+        location: 'Remoto',
+        summary: { es: 'Lideré un equipo de 6 personas desde 2019 con CI/CD.' },
+        highlights: { es: ['Reduje el costo un 30 %', 'Migré a Kubernetes'] },
+        technologies: ['Kubernetes'],
+        tags: ['auditoria-traduccion'],
+      }),
+    });
+    return response.ok;
+  });
+}
+
 let adminAudited = false;
 const setupProblems = [];
 if (ADMIN_EMAIL && ADMIN_PASSWORD) {
@@ -1444,6 +1627,10 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   );
   setupProblems.push(...visitProblems);
   const postingId = await seedJobPosting(session);
+  const translationAi = await seedTranslationFixture(session);
+  if (!translationAi) {
+    console.log('admin-builder-traduccion omitida: la IA está apagada o no es fake');
+  }
   const baseProfile = profileList.find((p) => p.slug === PROFILE);
   const homeProfile = profileList.find((p) => p.slug === 'all');
   const healthProfile = profileList.find((p) => p.slug === HEALTH_AUDIT_SLUG);
@@ -1501,6 +1688,10 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     // Bloque «Actividad» del perfil `all` (change `add-dashboard-profile-filter`, D11).
     ...(homeProfile?.id
       ? [['admin-builder-actividad', `/admin/perfiles/${homeProfile.id}?tab=publicacion`]]
+      : []),
+    // Traducción asistida con el proveedor `fake` (change `add-ai-translation-assist`, D19).
+    ...(translationAi && homeProfile?.id
+      ? [['admin-builder-traduccion', `/admin/perfiles/${homeProfile.id}?tab=publicacion`]]
       : []),
     ...(first?.id ? [['admin-builder-movil', `/admin/perfiles/${first.id}?vista=movil`]] : []),
     ...(first?.id

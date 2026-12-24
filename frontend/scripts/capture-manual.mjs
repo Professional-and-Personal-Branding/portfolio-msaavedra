@@ -35,7 +35,9 @@
  * reimporta la misma fila); y, para `bo-integraciones-ia` (change `add-ai-foundation`), UNA corrida de la tarea de humo
  * (`POST /api/admin/ai/smoke`, solo si todavía no hay ninguna), que exige el proveedor `fake` (sin red ni clave: el script se
  * niega con el proveedor real); y, para `tc65-antes-de-publicar` (change `add-curated-profile-health`, D17), UN
- * `PATCH { filterTags }` de `ejemplo-dirigido` que le agrega el tag `cobol`, solo si todavía no lo tiene. El script no
+ * `PATCH { filterTags }` de `ejemplo-dirigido` que le agrega el tag `cobol`, solo si todavía no lo tiene; y, para `tc69-propuesta`
+ * (change `add-ai-translation-assist`, D19), UN `POST /api/admin/translations/proposals` al pulsar **Proponer** (exige el proveedor `fake`:
+ * sin red ni clave; `tc69-costo` no escribe nada y no pulsa **Proponer**). El script no
  * hace ningún otro POST, PATCH ni DELETE, y
  * nunca escribe una contraseña real en un campo: la captura del error de credenciales usa un
  * email inexistente y un valor de relleno que no pertenece a nadie, y la de Cuenta (`bo-cuenta`)
@@ -250,6 +252,41 @@ const MANIFEST = [
       ['esperarTexto', 'Falta 1 traducción en EN'],
       ['esperar', 600],
     ],  },
+  // Traducción asistida (change `add-ai-translation-assist`, TC-69): el diálogo con el costo estimado antes de pedir
+  // nada (sin escribir) y, después de **Proponer**, la propuesta de `ejemplo-borrador` (la muestra 2 pierde la cifra 404 y gana la 1). Exigen la
+  // API con `AI_ENABLED=true` y `AI_PROVIDER=fake`.
+  {
+    id: 'tc69-costo',
+    ruta: '/admin/perfiles/{id:ejemplo-borrador}',
+    sesion: true,
+    preparar: 'ia-fake',
+    esperar: 'Slug',
+    pasos: [
+      ['click', 'aria/Publicación[role="tab"]'],
+      ['click', '[aria-label="Idioma de la vista previa"] [role="tab"]:nth-child(2)'],
+      ['esperarTexto', 'Falta 1 traducción en EN'],
+      ['click', 'aria/Proponer traducción[role="button"]'],
+      ['esperarTexto', 'por 2 muestras', 'Sin costo'],
+      ['esperar', 600],
+    ],
+  },
+  {
+    id: 'tc69-propuesta',
+    ruta: '/admin/perfiles/{id:ejemplo-borrador}',
+    sesion: true,
+    preparar: 'ia-fake',
+    esperar: 'Slug',
+    pasos: [
+      ['click', 'aria/Publicación[role="tab"]'],
+      ['click', '[aria-label="Idioma de la vista previa"] [role="tab"]:nth-child(2)'],
+      ['esperarTexto', 'Falta 1 traducción en EN'],
+      ['click', 'aria/Proponer traducción[role="button"]'],
+      ['esperarTexto', 'por 2 muestras', 'Sin costo'],
+      ['click', 'aria/Proponer[role="button"]'],
+      ['esperarTexto', 'Aplicar: Perfil curado · Descripción'],
+      ['esperar', 600],
+    ],
+  },
   {
     // Change add-builder-action-bar-and-preview-modes (D11): modos Móvil e Impresión de la vista previa.
     id: 'tc58-vista-movil',
@@ -989,6 +1026,21 @@ async function ensureExampleAiRun(page) {
   if (outcome !== 'listo') throw new Error(`No pude crear la corrida de humo de ejemplo: ${outcome}`);
 }
 
+/** Para `tc69-*` (change `add-ai-translation-assist`): solo lee el uso y se niega sin la IA encendida o con el proveedor real. */
+async function ensureAiFake(page) {
+  const outcome = await page.evaluate(async () => {
+    const usage = await (await fetch('/api/admin/ai/usage', { credentials: 'same-origin' })).json();
+    if (!usage.enabled) return 'apagada';
+    return usage.provider === 'fake' ? 'listo' : 'proveedor-real';
+  });
+  if (outcome === 'apagada') {
+    throw new Error('La API tiene la IA apagada: arrancala con AI_ENABLED=true y AI_PROVIDER=fake.');
+  }
+  if (outcome === 'proveedor-real') {
+    throw new Error('La API usa el proveedor real: la captura solo corre con AI_PROVIDER=fake (no hace llamadas facturables).');
+  }
+}
+
 async function ensureExampleIntegration(page) {
   const outcome = await page.evaluate(async () => {
     const json = async (path, init) => {
@@ -1135,6 +1187,7 @@ for (const entry of selected) {
       await ensureExampleIntegration(page);
       await page.reload({ waitUntil: 'networkidle0' });
     }
+    if (entry.preparar === 'ia-fake') await ensureAiFake(page);
     if (entry.preparar === 'ia-de-ejemplo') {
       await ensureExampleAiRun(page);
       await page.reload({ waitUntil: 'networkidle0' });
