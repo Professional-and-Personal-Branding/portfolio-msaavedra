@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: abdbd67f879ea1f3611f4f52c60a5b0c1e9d124d2b01636fa0db08fe455b1f01
+// openapi-sha256: 715630c7aec9d31deea26da14f694fedaaa8751f3bf8cf8f60522477d0083299
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -1176,6 +1176,46 @@ export interface paths {
         get: operations["AdminThemeController_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/translations/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimar el costo de proponer traducciones al inglés
+         * @description Devuelve los ítems que siguen sin inglés, los omitidos con su motivo, las muestras en caché y el peor caso en USD (suma de las reservas de las muestras sin caché) contra lo que queda del tope del mes. No reserva, no crea corridas ni llama a `messages`: solo cuenta tokens. Límite: 20 por minuto.
+         */
+        get: operations["AdminTranslationController_estimate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/translations/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proponer el inglés de los campos que faltan
+         * @description Lee lo guardado y corre la tarea `translation.propose-en` dos veces (muestras 1 y 2, cada una con su reserva del peor caso). Por ítem, un juez determinístico (cifras, términos y largo) elige la ganadora o marca un empate. No escribe contenido: aplicar es una acción del owner por los `PATCH` y el `PUT` existentes. Con `regenerate` ignora la caché. Límite: 5 por minuto.
+         */
+        post: operations["AdminTranslationController_propose"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3309,6 +3349,139 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @enum {string} */
+        TranslatableEntity: "curatedProfile" | "profile" | "language" | "experience" | "skillCategory" | "project" | "repository" | "education" | "certification" | "socialLink";
+        TranslationCandidateResponse: {
+            checks: components["schemas"]["TranslationChecksResponse"];
+            /** @enum {number} */
+            sample: 1 | 2;
+            /** @description La que el juez elige; en un empate, las dos */
+            selected: boolean;
+            value: string | string[];
+        };
+        TranslationCheckResponse: {
+            /** @description Lo del original que la propuesta perdió (cifras o términos), o el motivo de la forma (`count`, `length`) */
+            detail: string[];
+            /** @description Cifras que la propuesta agrega y el original no tiene */
+            extra: string[];
+            ok: boolean;
+        };
+        TranslationChecksResponse: {
+            figures: components["schemas"]["TranslationCheckResponse"];
+            present: components["schemas"]["TranslationCheckResponse"];
+            shape: components["schemas"]["TranslationCheckResponse"];
+            terms: components["schemas"]["TranslationCheckResponse"];
+        };
+        TranslationEstimateResponse: {
+            /** @description Cuántas de las dos muestras ya están en caché (0, 1 o 2) */
+            cachedSamples: number;
+            /** @description `maxUsd` entra en `remainingUsd` */
+            fits: boolean;
+            items: components["schemas"]["TranslationItemRefResponse"][];
+            /**
+             * @description Suma de las reservas del peor caso de las muestras sin caché, en USD
+             * @example 0.0102
+             */
+            maxUsd: number;
+            /** @description Lo que queda del tope de IA del mes, en USD */
+            remainingUsd: number;
+            /**
+             * @description Siempre dos muestras por propuesta
+             * @enum {number}
+             */
+            samples: 2;
+            skipped: components["schemas"]["TranslationSkippedItemResponse"][];
+            targetLocale: components["schemas"]["TranslationTargetLocale"];
+        };
+        TranslationItemDto: {
+            entity: components["schemas"]["TranslatableEntity"];
+            /**
+             * @description Campo bilingüe del catálogo de faltantes (`summary`, `highlights`, `availability.modality`…)
+             * @example summary
+             */
+            field: string;
+            /** @description Id de la entidad, tal como lo trae `missingTranslations` del preview */
+            id: string;
+        };
+        TranslationItemRefResponse: {
+            entity: components["schemas"]["TranslatableEntity"];
+            /** @example summary */
+            field: string;
+            id: string;
+            /**
+             * @description `list` solo para los logros (`highlights`)
+             * @enum {string}
+             */
+            kind: "text" | "list";
+            /** @example Experiencias · Resumen */
+            label: string;
+            /** @example Cobalto Ejemplo — Tech Lead Backend */
+            name: string;
+        };
+        /** @enum {string} */
+        TranslationOutcome: "none" | "single" | "agree" | "winner" | "tie";
+        TranslationProposalItemResponse: {
+            candidates: components["schemas"]["TranslationCandidateResponse"][];
+            entity: components["schemas"]["TranslatableEntity"];
+            /** @example summary */
+            field: string;
+            id: string;
+            /**
+             * @description `list` solo para los logros (`highlights`)
+             * @enum {string}
+             */
+            kind: "text" | "list";
+            /** @example Experiencias · Resumen */
+            label: string;
+            /** @example Cobalto Ejemplo — Tech Lead Backend */
+            name: string;
+            outcome: components["schemas"]["TranslationOutcome"];
+            /** @description El original en español, tal como está guardado */
+            source: string | string[];
+        };
+        TranslationProposalRequest: {
+            /** @description Los faltantes a proponer: solo la referencia, el texto lo lee el servidor */
+            items: components["schemas"]["TranslationItemDto"][];
+            /** @description «Regenerar»: las dos muestras ignoran la caché y vuelven a llamar */
+            regenerate?: boolean;
+            targetLocale: components["schemas"]["TranslationTargetLocale"];
+        };
+        TranslationProposalResponse: {
+            /** @description Costo real de las dos muestras, en USD (0 si están en caché) */
+            costUsd: number;
+            items: components["schemas"]["TranslationProposalItemResponse"][];
+            samples: components["schemas"]["TranslationSampleRunResponse"][];
+            skipped: components["schemas"]["TranslationSkippedItemResponse"][];
+            targetLocale: components["schemas"]["TranslationTargetLocale"];
+        };
+        TranslationSampleRunResponse: {
+            aiRunId: string | null;
+            cached: boolean;
+            /** @example BudgetExhausted */
+            failureKind: string | null;
+            failureMessage: string | null;
+            /** @enum {number} */
+            sample: 1 | 2;
+            /**
+             * @description Estado de la corrida, o `BLOCKED` si no llegó a correr
+             * @example SUCCEEDED
+             */
+            status: string;
+        };
+        TranslationSkippedItemResponse: {
+            entity: components["schemas"]["TranslatableEntity"];
+            field: string;
+            id: string;
+            /** @description `not-found`: el id no existe; `not-missing`: ya tiene inglés; `no-source`: el español está vacío; `legacy-plain`: dato plano legado */
+            reason: components["schemas"]["TranslationSkipReason"];
+        };
+        /**
+         * @description `not-found`: el id no existe; `not-missing`: ya tiene inglés; `no-source`: el español está vacío; `legacy-plain`: dato plano legado
+         * @enum {string}
+         */
+        TranslationSkipReason: "not-found" | "not-missing" | "no-source" | "legacy-plain";
+        /** @enum {string} */
+        TranslationTargetLocale: "en";
         UpdateApplicationDto: {
             /** @description `AAAA-MM-DD` */
             appliedAt?: string | null;
@@ -7636,6 +7809,142 @@ export interface operations {
             };
             /** @description Sin sesión válida */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminTranslationController_estimate: {
+        parameters: {
+            query: {
+                /** @description De 1 a 25 ítems `entidad:id:campo` separados por coma */
+                items: string;
+                targetLocale: components["schemas"]["TranslationTargetLocale"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationEstimateResponse"];
+                };
+            };
+            /** @description Idioma distinto de `en`, ítems mal formados, fuera del catálogo o más de 25 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description La IA está apagada, se alcanzó el tope, no hay nada para proponer o un texto contiene un dato que no puede salir */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Más de 20 por minuto */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Hay demasiadas consultas de IA en curso */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminTranslationController_propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslationProposalRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslationProposalResponse"];
+                };
+            };
+            /** @description Idioma distinto de `en`, campo fuera del catálogo o fuera de 1 a 25 ítems */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description La IA está apagada, se alcanzó el tope o el spend limit, no hay nada para proponer o un texto contiene un dato que no puede salir */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Más de 5 por minuto */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Hay demasiadas consultas de IA en curso; trae `retry-after` */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -6926,6 +6926,191 @@
           "admin"
         ]
       }
+    },
+    "/api/admin/translations/estimate": {
+      "get": {
+        "description": "Devuelve los ítems que siguen sin inglés, los omitidos con su motivo, las muestras en caché y el peor caso en USD (suma de las reservas de las muestras sin caché) contra lo que queda del tope del mes. No reserva, no crea corridas ni llama a `messages`: solo cuenta tokens. Límite: 20 por minuto.",
+        "operationId": "AdminTranslationController_estimate",
+        "parameters": [
+          {
+            "name": "targetLocale",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/TranslationTargetLocale"
+            }
+          },
+          {
+            "name": "items",
+            "required": true,
+            "in": "query",
+            "description": "De 1 a 25 ítems `entidad:id:campo` separados por coma",
+            "schema": {
+              "example": "experience:cm0abc123:summary,experience:cm0abc123:highlights",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationEstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idioma distinto de `en`, ítems mal formados, fuera del catálogo o más de 25",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de administrador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "La IA está apagada, se alcanzó el tope, no hay nada para proponer o un texto contiene un dato que no puede salir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Más de 20 por minuto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hay demasiadas consultas de IA en curso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Estimar el costo de proponer traducciones al inglés",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/translations/proposals": {
+      "post": {
+        "description": "Lee lo guardado y corre la tarea `translation.propose-en` dos veces (muestras 1 y 2, cada una con su reserva del peor caso). Por ítem, un juez determinístico (cifras, términos y largo) elige la ganadora o marca un empate. No escribe contenido: aplicar es una acción del owner por los `PATCH` y el `PUT` existentes. Con `regenerate` ignora la caché. Límite: 5 por minuto.",
+        "operationId": "AdminTranslationController_propose",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationProposalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationProposalResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idioma distinto de `en`, campo fuera del catálogo o fuera de 1 a 25 ítems",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de administrador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "La IA está apagada, se alcanzó el tope o el spend limit, no hay nada para proponer o un texto contiene un dato que no puede salir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Más de 5 por minuto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hay demasiadas consultas de IA en curso; trae `retry-after`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Proponer el inglés de los campos que faltan",
+        "tags": [
+          "admin"
+        ]
+      }
     }
   },
   "info": {
@@ -12474,6 +12659,478 @@
           "providerBlockReason",
           "pricingVerifiedAt",
           "recentRuns"
+        ]
+      },
+      "TranslationTargetLocale": {
+        "type": "string",
+        "enum": [
+          "en"
+        ]
+      },
+      "TranslatableEntity": {
+        "type": "string",
+        "enum": [
+          "curatedProfile",
+          "profile",
+          "language",
+          "experience",
+          "skillCategory",
+          "project",
+          "repository",
+          "education",
+          "certification",
+          "socialLink"
+        ]
+      },
+      "TranslationItemRefResponse": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslatableEntity"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "example": "summary"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "list"
+            ],
+            "description": "`list` solo para los logros (`highlights`)"
+          },
+          "label": {
+            "type": "string",
+            "example": "Experiencias · Resumen"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cobalto Ejemplo — Tech Lead Backend"
+          }
+        },
+        "required": [
+          "entity",
+          "id",
+          "field",
+          "kind",
+          "label",
+          "name"
+        ]
+      },
+      "TranslationSkipReason": {
+        "type": "string",
+        "enum": [
+          "not-found",
+          "not-missing",
+          "no-source",
+          "legacy-plain"
+        ],
+        "description": "`not-found`: el id no existe; `not-missing`: ya tiene inglés; `no-source`: el español está vacío; `legacy-plain`: dato plano legado"
+      },
+      "TranslationSkippedItemResponse": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslatableEntity"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "`not-found`: el id no existe; `not-missing`: ya tiene inglés; `no-source`: el español está vacío; `legacy-plain`: dato plano legado",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslationSkipReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entity",
+          "id",
+          "field",
+          "reason"
+        ]
+      },
+      "TranslationEstimateResponse": {
+        "type": "object",
+        "properties": {
+          "targetLocale": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslationTargetLocale"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationItemRefResponse"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationSkippedItemResponse"
+            }
+          },
+          "samples": {
+            "type": "number",
+            "enum": [
+              2
+            ],
+            "description": "Siempre dos muestras por propuesta"
+          },
+          "cachedSamples": {
+            "type": "number",
+            "description": "Cuántas de las dos muestras ya están en caché (0, 1 o 2)"
+          },
+          "maxUsd": {
+            "type": "number",
+            "description": "Suma de las reservas del peor caso de las muestras sin caché, en USD",
+            "example": 0.0102
+          },
+          "remainingUsd": {
+            "type": "number",
+            "description": "Lo que queda del tope de IA del mes, en USD"
+          },
+          "fits": {
+            "type": "boolean",
+            "description": "`maxUsd` entra en `remainingUsd`"
+          }
+        },
+        "required": [
+          "targetLocale",
+          "items",
+          "skipped",
+          "samples",
+          "cachedSamples",
+          "maxUsd",
+          "remainingUsd",
+          "fits"
+        ]
+      },
+      "TranslationItemDto": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslatableEntity"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "Id de la entidad, tal como lo trae `missingTranslations` del preview"
+          },
+          "field": {
+            "type": "string",
+            "description": "Campo bilingüe del catálogo de faltantes (`summary`, `highlights`, `availability.modality`…)",
+            "example": "summary"
+          }
+        },
+        "required": [
+          "entity",
+          "id",
+          "field"
+        ]
+      },
+      "TranslationProposalRequest": {
+        "type": "object",
+        "properties": {
+          "targetLocale": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslationTargetLocale"
+              }
+            ]
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 25,
+            "description": "Los faltantes a proponer: solo la referencia, el texto lo lee el servidor",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationItemDto"
+            }
+          },
+          "regenerate": {
+            "type": "boolean",
+            "description": "«Regenerar»: las dos muestras ignoran la caché y vuelven a llamar"
+          }
+        },
+        "required": [
+          "targetLocale",
+          "items"
+        ]
+      },
+      "TranslationSampleRunResponse": {
+        "type": "object",
+        "properties": {
+          "sample": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "aiRunId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "example": "SUCCEEDED",
+            "description": "Estado de la corrida, o `BLOCKED` si no llegó a correr"
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "failureKind": {
+            "type": "string",
+            "nullable": true,
+            "example": "BudgetExhausted"
+          },
+          "failureMessage": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "sample",
+          "aiRunId",
+          "status",
+          "cached",
+          "failureKind",
+          "failureMessage"
+        ]
+      },
+      "TranslationOutcome": {
+        "type": "string",
+        "enum": [
+          "none",
+          "single",
+          "agree",
+          "winner",
+          "tie"
+        ]
+      },
+      "TranslationCheckResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "description": "Lo del original que la propuesta perdió (cifras o términos), o el motivo de la forma (`count`, `length`)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "extra": {
+            "description": "Cifras que la propuesta agrega y el original no tiene",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ok",
+          "detail",
+          "extra"
+        ]
+      },
+      "TranslationChecksResponse": {
+        "type": "object",
+        "properties": {
+          "present": {
+            "$ref": "#/components/schemas/TranslationCheckResponse"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/TranslationCheckResponse"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/TranslationCheckResponse"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/TranslationCheckResponse"
+          }
+        },
+        "required": [
+          "present",
+          "figures",
+          "terms",
+          "shape"
+        ]
+      },
+      "TranslationCandidateResponse": {
+        "type": "object",
+        "properties": {
+          "sample": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "La que el juez elige; en un empate, las dos"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/TranslationChecksResponse"
+          }
+        },
+        "required": [
+          "sample",
+          "value",
+          "selected",
+          "checks"
+        ]
+      },
+      "TranslationProposalItemResponse": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslatableEntity"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "example": "summary"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "list"
+            ],
+            "description": "`list` solo para los logros (`highlights`)"
+          },
+          "label": {
+            "type": "string",
+            "example": "Experiencias · Resumen"
+          },
+          "name": {
+            "type": "string",
+            "example": "Cobalto Ejemplo — Tech Lead Backend"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "El original en español, tal como está guardado"
+          },
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslationOutcome"
+              }
+            ]
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationCandidateResponse"
+            }
+          }
+        },
+        "required": [
+          "entity",
+          "id",
+          "field",
+          "kind",
+          "label",
+          "name",
+          "source",
+          "outcome",
+          "candidates"
+        ]
+      },
+      "TranslationProposalResponse": {
+        "type": "object",
+        "properties": {
+          "targetLocale": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TranslationTargetLocale"
+              }
+            ]
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationSampleRunResponse"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationProposalItemResponse"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranslationSkippedItemResponse"
+            }
+          },
+          "costUsd": {
+            "type": "number",
+            "description": "Costo real de las dos muestras, en USD (0 si están en caché)"
+          }
+        },
+        "required": [
+          "targetLocale",
+          "samples",
+          "items",
+          "skipped",
+          "costUsd"
         ]
       }
     }
