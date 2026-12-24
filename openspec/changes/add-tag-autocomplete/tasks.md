@@ -31,7 +31,7 @@
 
 ## 4. Escape en el diálogo (D9)
 
-- [ ] 4.1 `shared/components/ui/dialog.tsx`: `DialogContent` hace `preventDefault()` en `onEscapeKeyDown` si `event.target` es `[role="combobox"][aria-expanded="true"]` y después llama al `onEscapeKeyDown` recibido. Verificar: `dialog.test.tsx` con *Primer Escape* (la lista se cierra, `onOpenChange` no se llama), *Segundo Escape* (se llama `onOpenChange(false)`), *Otro diálogo sin combobox* (igual que antes) y que un `onEscapeKeyDown` propio sigue recibiendo el evento.
+- [x] 4.1 `shared/components/ui/dialog.tsx`: `DialogContent` hace `preventDefault()` en `onEscapeKeyDown` si `event.target` es `[role="combobox"][aria-expanded="true"]` y después llama al `onEscapeKeyDown` recibido. Verificar: `dialog.test.tsx` con *Primer Escape* (la lista se cierra, `onOpenChange` no se llama), *Segundo Escape* (se llama `onOpenChange(false)`), *Otro diálogo sin combobox* (igual que antes) y que un `onEscapeKeyDown` propio sigue recibiendo el evento.
 
 ## 5. Pantallas
 
