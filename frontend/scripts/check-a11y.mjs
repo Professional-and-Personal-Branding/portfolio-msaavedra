@@ -35,6 +35,10 @@
  * `admin-sesion-por-vencer` (change `add-admin-session-reauth`, D10) responde `GET /api/auth/me` desde el navegador con
  * `expiresAt` a 4 minutos, audita con la franja a la vista, pulsa «Renovar sesión» y audita con el
  * `alertdialog` abierto; sin escribir en los campos y exigiendo 0 `POST /api/auth/login`.
+ * `admin-registrar-postulacion` (change `add-application-from-job-posting`, D15) abre
+ * `/admin/postulaciones?nueva=1&perfil={id}` con el diálogo de alta precargado y la casilla «Crear enlace de
+ * seguimiento» marcada, y lo audita **sin pulsar Registrar**: exige 0 escrituras a `/api/admin/`. El paso «Listo»
+ * no se audita porque exigiría escribir; se recorre en TC-62.
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
@@ -646,6 +650,23 @@ const ERROR_ENTRIES = {
       return problems;
     },
   },
+  // Registrar postulación (change `add-application-from-job-posting`, D15): el diálogo precargado desde
+  // `?nueva=1&perfil=` con la casilla marcada, en 5 s; nunca se pulsa «Registrar» (0 escrituras).
+  'admin-registrar-postulacion': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const seen = await waitFor(page, () => {
+        const dialog = document.querySelector('[role="dialog"]');
+        const box = dialog?.querySelector('#app-create-link');
+        return Boolean(box && box.checked);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['no apareció el diálogo con la casilla marcada en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
   // Tooltip de un botón de solo ícono (change `add-admin-ui-kit`, D9): da foco con el teclado al primer
   // «Editar …» de Perfiles y espera `role="tooltip"` con ese mismo texto en 5 s.
   'admin-icon-tooltip': {
@@ -1088,6 +1109,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   );
   setupProblems.push(...visitProblems);
   const postingId = await seedJobPosting(session);
+  const baseProfile = profileList.find((p) => p.slug === PROFILE);
   await session.close();
   const adminPages = [
     ['admin', '/admin'],
@@ -1113,6 +1135,10 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-icon-tooltip', '/admin/perfiles'],
     ['admin-postulaciones', '/admin/postulaciones?estado=todas'],
     ['admin-postulaciones-error', '/admin/postulaciones'],
+    // El perfil base elegido por `A11Y_CHECK_PROFILE` (D15): precarga el diálogo sin escribir nada.
+    ...(baseProfile?.id
+      ? [['admin-registrar-postulacion', `/admin/postulaciones?nueva=1&perfil=${baseProfile.id}`]]
+      : []),
     ['admin-desde-vacante', '/admin/perfiles/desde-vacante'],
     ...(postingId
       ? [['admin-desde-vacante-analisis', `/admin/perfiles/desde-vacante?vacante=${postingId}`]]
