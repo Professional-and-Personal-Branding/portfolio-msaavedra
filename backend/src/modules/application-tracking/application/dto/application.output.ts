@@ -13,6 +13,12 @@ export interface ApplicationShareLinkOutput {
   lastOpenedAt: string | null;
 }
 
+/** La vacante de la que salió la postulación (change `add-application-from-job-posting`, D7). */
+export interface ApplicationJobPostingOutput {
+  id: string;
+  title: string;
+}
+
 /** Postulación tal como la ve el panel (D2, D6, D8). */
 export interface ApplicationOutput {
   id: string;
@@ -29,6 +35,8 @@ export interface ApplicationOutput {
   curatedProfileId: string | null;
   profileSlug: string | null;
   shareLink: ApplicationShareLinkOutput | null;
+  /** Vacante de origen, o null (alta manual o vacante borrada). */
+  jobPosting: ApplicationJobPostingOutput | null;
   /** Estados a los que puede pasar (D6): el panel arma el selector con estos. */
   nextStatuses: ApplicationStatus[];
   /** ISO 8601. */

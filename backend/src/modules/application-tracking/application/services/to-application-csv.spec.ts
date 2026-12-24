@@ -29,6 +29,7 @@ function output(over: Partial<ApplicationOutput> = {}): ApplicationOutput {
       firstOpenedAt: '2026-11-03T09:00:00.000Z',
       lastOpenedAt: '2026-11-05T09:00:00.000Z',
     },
+    jobPosting: null,
     nextStatuses: ['OFFER', 'REJECTED', 'WITHDRAWN'],
     createdAt: '2026-11-01T08:00:00.000Z',
     updatedAt: '2026-11-05T10:00:00.000Z',

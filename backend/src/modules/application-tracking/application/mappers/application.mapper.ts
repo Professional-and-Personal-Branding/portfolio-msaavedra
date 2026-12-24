@@ -7,7 +7,7 @@ export function toApplicationOutput(
   row: ApplicationWithRefs,
   opens: ShareLinkOpens | undefined,
 ): ApplicationOutput {
-  const { application, profileSlug, shareLink } = row;
+  const { application, profileSlug, shareLink, jobPosting } = row;
   return {
     id: application.id,
     company: application.company,
@@ -31,6 +31,7 @@ export function toApplicationOutput(
           lastOpenedAt: opens?.lastOpenedAt?.toISOString() ?? null,
         }
       : null,
+    jobPosting: jobPosting ? { id: jobPosting.id, title: jobPosting.title } : null,
     nextStatuses: [...application.nextStatuses()],
     createdAt: application.createdAt.toISOString(),
     updatedAt: application.updatedAt.toISOString(),

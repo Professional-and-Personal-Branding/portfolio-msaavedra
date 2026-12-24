@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  ApplicationJobPostingOutput,
   ApplicationOutput,
   ApplicationShareLinkOutput,
   ApplicationSummaryOutput,
@@ -17,6 +18,11 @@ export class ApplicationShareLinkResponse implements ApplicationShareLinkOutput 
   firstOpenedAt!: string | null;
   @ApiProperty({ nullable: true, type: String, description: 'ISO 8601 de la última apertura' })
   lastOpenedAt!: string | null;
+}
+
+export class ApplicationJobPostingResponse implements ApplicationJobPostingOutput {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'Backend Senior' }) title!: string;
 }
 
 export class ApplicationResponse implements ApplicationOutput {
@@ -38,6 +44,12 @@ export class ApplicationResponse implements ApplicationOutput {
   @ApiProperty({ nullable: true, type: () => ApplicationShareLinkResponse })
   shareLink!: ApplicationShareLinkResponse | null;
   @ApiProperty({
+    nullable: true,
+    type: () => ApplicationJobPostingResponse,
+    description: 'Vacante de la que salió el registro; nula en el alta manual o si se borró',
+  })
+  jobPosting!: ApplicationJobPostingResponse | null;
+  @ApiProperty({
     enum: APPLICATION_STATUSES,
     enumName: 'ApplicationStatus',
     isArray: true,
@@ -46,6 +58,14 @@ export class ApplicationResponse implements ApplicationOutput {
   nextStatuses!: ApplicationStatus[];
   @ApiProperty({ description: 'ISO 8601' }) createdAt!: string;
   @ApiProperty({ description: 'ISO 8601' }) updatedAt!: string;
+}
+
+export class RegisterApplicationResponse {
+  @ApiProperty({
+    description: '`true` si creó la postulación (201); `false` si repitió una registración (200)',
+  })
+  created!: boolean;
+  @ApiProperty({ type: () => ApplicationResponse }) application!: ApplicationResponse;
 }
 
 export class ApplicationSummaryResponse implements ApplicationSummaryOutput {

@@ -5,16 +5,19 @@ import { PrismaService } from '../../../../shared/infrastructure/persistence/pri
 import { ApplicationStatus } from '../../domain/application-status';
 import { Application, NewApplicationProps } from '../../domain/entities/application.entity';
 import { ApplicationNotFoundError } from '../../domain/errors/application-not-found.error';
+import { RegistrationKeyTakenError } from '../../domain/errors/registration-key-taken.error';
 import { ShareLinkAlreadyTrackedError } from '../../domain/errors/share-link-already-tracked.error';
 import {
   ApplicationFilter,
+  ApplicationRegistration,
   ApplicationRepository,
   ApplicationWithRefs,
 } from '../../domain/repositories/application.repository';
 
-/** Una consulta trae el `slug` del perfil y lo que la lista muestra del enlace (D8). */
+/** Una consulta trae el `slug` del perfil, lo que la lista muestra del enlace (D8) y la vacante (D3). */
 const WITH_REFS = {
   curatedProfile: { select: { slug: true } },
+  jobPosting: { select: { id: true, title: true } },
   shareLink: { select: { id: true, label: true, code: true, revokedAt: true } },
 } satisfies Prisma.ApplicationInclude;
 
@@ -48,6 +51,7 @@ export function toApplicationWithRefs(row: ApplicationRowWithRefs): ApplicationW
   return {
     application: toApplication(row),
     profileSlug: row.curatedProfile?.slug ?? null,
+    jobPosting: row.jobPosting ? { id: row.jobPosting.id, title: row.jobPosting.title } : null,
     shareLink: row.shareLink
       ? {
           id: row.shareLink.id,
@@ -59,9 +63,19 @@ export function toApplicationWithRefs(row: ApplicationRowWithRefs): ApplicationW
   };
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  // P2002 sobre `shareLinkId`: el único índice único del modelo además de la clave.
+function isUniqueViolation(error: unknown): error is Prisma.PrismaClientKnownRequestError {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+}
+
+/** ¿El índice único que chocó es el de `registrationKey`? (`meta.target` es la lista de campos o el índice.) */
+function isRegistrationKeyViolation(error: Prisma.PrismaClientKnownRequestError): boolean {
+  const target: unknown = error.meta?.target;
+  const names = Array.isArray(target)
+    ? target.map((name: unknown) => String(name))
+    : typeof target === 'string'
+      ? [target]
+      : [];
+  return names.some((name) => name.includes('registrationKey'));
 }
 
 @Injectable()
@@ -83,9 +97,20 @@ export class PrismaApplicationRepository implements ApplicationRepository {
     return row ? toApplicationWithRefs(row) : null;
   }
 
+  async findByRegistrationKey(registrationKey: string): Promise<ApplicationWithRefs | null> {
+    const row = await this.prisma.application.findUnique({
+      where: { registrationKey },
+      include: WITH_REFS,
+    });
+    return row ? toApplicationWithRefs(row) : null;
+  }
+
   async create(
     props: NewApplicationProps,
-  ): Promise<Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError>> {
+    registration?: ApplicationRegistration,
+  ): Promise<
+    Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError | RegistrationKeyTakenError>
+  > {
     try {
       const row = await this.prisma.application.create({
         data: {
@@ -99,12 +124,24 @@ export class PrismaApplicationRepository implements ApplicationRepository {
           statusChangedAt: props.statusChangedAt,
           curatedProfileId: props.curatedProfileId,
           shareLinkId: props.shareLinkId,
+          ...(registration
+            ? {
+                jobPostingId: registration.jobPostingId,
+                registrationKey: registration.registrationKey,
+              }
+            : {}),
         },
         include: WITH_REFS,
       });
       return ok(toApplicationWithRefs(row));
     } catch (error) {
-      if (isUniqueViolation(error)) return fail(new ShareLinkAlreadyTrackedError());
+      if (isUniqueViolation(error)) {
+        return fail(
+          isRegistrationKeyViolation(error)
+            ? new RegistrationKeyTakenError()
+            : new ShareLinkAlreadyTrackedError(),
+        );
+      }
       throw error;
     }
   }

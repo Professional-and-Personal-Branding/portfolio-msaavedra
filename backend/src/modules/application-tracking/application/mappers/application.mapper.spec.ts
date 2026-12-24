@@ -22,6 +22,7 @@ function row(withLink: boolean): ApplicationWithRefs {
       updatedAt: T0,
     }),
     profileSlug: 'ejemplo-backend',
+    jobPosting: null,
     shareLink: withLink ? { id: 'sl1', label: 'Enlace', code: 'abcdefghjk', revoked: true } : null,
   };
 }
@@ -85,5 +86,14 @@ describe('toApplicationOutput', () => {
       }),
     };
     expect(toApplicationOutput(accepted, undefined).nextStatuses).toEqual([]);
+  });
+
+  it('la vacante viaja como { id, title } y sin vacante es null', () => {
+    const withPosting = { ...row(false), jobPosting: { id: 'jp1', title: 'Backend Senior' } };
+    expect(toApplicationOutput(withPosting, undefined).jobPosting).toEqual({
+      id: 'jp1',
+      title: 'Backend Senior',
+    });
+    expect(toApplicationOutput(row(false), undefined).jobPosting).toBeNull();
   });
 });

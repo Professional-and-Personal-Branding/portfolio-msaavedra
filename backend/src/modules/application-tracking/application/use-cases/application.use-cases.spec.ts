@@ -65,6 +65,7 @@ function row(
   return {
     application,
     profileSlug: slug,
+    jobPosting: null,
     shareLink: application.shareLinkId
       ? { id: application.shareLinkId, label: 'Enlace', code: 'abcdefghjk', revoked: false }
       : null,
@@ -100,6 +101,7 @@ function build(
         ok({
           application: new Application({ ...p, id: 'new', createdAt: NOW, updatedAt: NOW }),
           profileSlug: null,
+          jobPosting: null,
           shareLink: p.shareLinkId
             ? { id: p.shareLinkId, label: 'Enlace', code: 'abcdefghjk', revoked: false }
             : null,
@@ -107,8 +109,9 @@ function build(
       ),
     ),
     update: jest.fn((application: Application) =>
-      Promise.resolve(ok({ application, profileSlug: null, shareLink: null })),
+      Promise.resolve(ok({ application, profileSlug: null, jobPosting: null, shareLink: null })),
     ),
+    findByRegistrationKey: jest.fn(() => Promise.resolve(null)),
     delete: jest.fn((id: string) => Promise.resolve(store.delete(id))),
     countByStatus: jest.fn(() => Promise.resolve({})),
     isShareLinkTracked: jest.fn((id: string) => Promise.resolve((opts.tracked ?? []).includes(id))),
@@ -120,6 +123,7 @@ function build(
     findShareLink: jest.fn((id: string) =>
       Promise.resolve((opts.links ?? [LINK]).find((l) => l.id === id) ?? null),
     ),
+    findJobPosting: jest.fn(() => Promise.resolve(null)),
   } satisfies ApplicationReferenceReader;
   const views = {
     countOpensByShareLink: jest.fn((): Promise<ShareLinkOpens[]> => Promise.resolve([])),
