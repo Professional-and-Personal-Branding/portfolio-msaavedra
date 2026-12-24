@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-safe-delete-with-impact`)
+
+Borrado que dice qué se pierde, solo en el frontend (sin cambios de contrato, de base ni de tokens; el arranque público no cambia).
+
+- **Impacto.** `computeDeleteImpact` cruza los ids con `includeIds` y `excludeIds` de `GET /api/admin/curated-profiles` (pedido al abrir el diálogo, sin caché): el diálogo de Experiencias, Skills, Formación, Proyectos y Repositorios dice qué perfiles curados lo incluyen o lo excluyen a mano, las referencias que quedan huérfanas y que deja de verse donde entraba por sus tags. La categoría de Skills muestra la cascada en el botón («Borrar categoría y sus N skills»).
+- **Perfiles.** El diálogo detalla las visitas, los enlaces de seguimiento activos y las postulaciones que quedan sin perfil vinculado (omite lo que vale cero) y ofrece **Archivar en su lugar**.
+- **Alternativas.** **Ocultar en su lugar** (un `PATCH` con solo `visible`) donde el ítem tiene visibilidad.
+- **Menú «Más».** **Borrar** (y **Duplicar** en Perfiles) pasan a un menú **Más acciones de …** no modal; el diálogo se abre al cerrarse el menú y, al borrar, el foco pasa al **Más** de la fila siguiente.
+- **Auditoría y manual.** `a11y:check` suma `admin-menu-mas` y `admin-borrar-con-impacto` (cero escrituras) y abre `admin-confirm-destructive` desde «Más»; manual con TC-61, B4 a B8, TC-21 y TC-56 al día, dos capturas nuevas y ocho regeneradas.
+
 ## Update — Diciembre 2026 (`add-inline-visibility-and-reorder`)
 
 Visibilidad y orden desde la fila en las seis pantallas de contenido del panel. Suma ocho rutas `PUT …/order` al contrato (schema nuevo `ReorderDto`); no toca la base ni los tokens de diseño y el arranque público no cambia.
