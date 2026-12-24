@@ -238,10 +238,16 @@ model CuratedProfile {
   shareLinks     ShareLink[]
   applications   Application[]
 
+  // Vacante desde la que se creó (add-intake-smart-defaults). Solo la fija la creación desde
+  // una vacante; no se edita ni se copia al duplicar. SetNull al borrar la vacante.
+  sourceJobPosting   JobPosting? @relation(fields: [sourceJobPostingId], references: [id], onDelete: SetNull)
+  sourceJobPostingId String?
+
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
   @@index([slug])
+  @@index([sourceJobPostingId])
 }
 
 enum Visibility {
@@ -496,7 +502,7 @@ enum WorkplaceType {
   ONSITE
 }
 
-/// Vacante normalizada que el owner importó desde el panel. Las postulaciones pueden referirla (`SetNull` al borrarla).
+/// Vacante normalizada que el owner importó desde el panel. Las postulaciones y los perfiles curados creados desde ella pueden referirla (`SetNull` al borrarla).
 /// La respuesta remota nunca se guarda: solo estos campos; `description` se borra a los 90 días.
 model JobPosting {
   id                   String               @id @default(cuid())
@@ -520,6 +526,7 @@ model JobPosting {
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
   applications         Application[]
+  curatedProfiles      CuratedProfile[]
 
   @@index([importedAt])
   @@index([textPurgeAt])
