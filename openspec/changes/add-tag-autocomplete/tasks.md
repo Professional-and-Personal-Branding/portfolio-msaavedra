@@ -26,8 +26,8 @@
 
 ## 3. Campo combobox (D1, D2, D3, D7, D8)
 
-- [ ] 3.1 `shared/fields/TagComboboxField.tsx`: atributos ARIA de D2, lista en línea, `role="status"`, teclado y mouse de D3, opción de crear y marcas de D7 (texto visible en la opción y, en `filter`, junto al chip), regla de reuso de D6 y modo sin vocabulario. Verificar: `TagComboboxField.test.tsx` con los escenarios *Elegir con las flechas*, *Enter agrega la opción activa*, *Enter sin opción activa*, *Tab no agrega*, *Elegir con el mouse*, *Cantidad anunciada*, *Reusar el existente*, *Ya elegido*, *Tag nuevo*, *Solo lo filtra un perfil archivado*, *Filtro sin ítems*, *Solo en ítems ocultos*, *Chip sin ítems antes de guardar* y *Una lista falla*; Ctrl+S con la lista abierta no se detiene (el evento llega a `window`); `icon-button-usage.spec.ts` del change 2 verde.
-- [ ] 3.2 `axe-core` (como en `RevisionPage.test.tsx` y `AiUsageBlock.test.tsx`) sobre el campo con la lista abierta, sin violaciones `serious` ni `critical`. Verificar: el test queda en `TagComboboxField.test.tsx` y no requiere cambios en `setup.ts`.
+- [x] 3.1 `shared/fields/TagComboboxField.tsx`: atributos ARIA de D2, lista en línea, `role="status"`, teclado y mouse de D3, opción de crear y marcas de D7 (texto visible en la opción y, en `filter`, junto al chip), regla de reuso de D6 y modo sin vocabulario. Verificar: `TagComboboxField.test.tsx` con los escenarios *Elegir con las flechas*, *Enter agrega la opción activa*, *Enter sin opción activa*, *Tab no agrega*, *Elegir con el mouse*, *Cantidad anunciada*, *Reusar el existente*, *Ya elegido*, *Tag nuevo*, *Solo lo filtra un perfil archivado*, *Filtro sin ítems*, *Solo en ítems ocultos*, *Chip sin ítems antes de guardar* y *Una lista falla*; Ctrl+S con la lista abierta no se detiene (el evento llega a `window`); `icon-button-usage.spec.ts` del change 2 verde.
+- [x] 3.2 `axe-core` (como en `RevisionPage.test.tsx` y `AiUsageBlock.test.tsx`) sobre el campo con la lista abierta, sin violaciones `serious` ni `critical`. Verificar: el test queda en `TagComboboxField.test.tsx` y no requiere cambios en `setup.ts`.
 
 ## 4. Escape en el diálogo (D9)
 
