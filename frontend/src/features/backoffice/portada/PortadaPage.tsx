@@ -1,5 +1,5 @@
 import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Hero } from '@/shared/components/portfolio/Hero';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -26,6 +26,7 @@ import { previewTabId } from '../shared/preview-tab-id';
 import { UnsavedChangesDialog } from '../shared/UnsavedChangesDialog';
 import { UnsavedChangesPrompt } from '../shared/UnsavedChangesPrompt';
 import { useDialogDiscardGuard } from '../shared/use-dialog-discard-guard';
+import { useSaveShortcut } from '../shared/use-save-shortcut';
 import { EMPTY_LANGUAGE, editableText, toLanguageBody, type LanguageDraft } from './language-form';
 import { useUnsavedChangesGuard } from '../shared/use-unsaved-changes-guard';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
@@ -83,6 +84,12 @@ function ProfileEditor({ initialDraft }: { initialDraft: PortadaDraft }) {
   const preview = useProfilePreview(draft, locale, Object.keys(liveErrors).length === 0);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initialDraft);
   const guard = useUnsavedChangesGuard(dirty);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Ctrl/Cmd+S envía el formulario por el mismo camino (y la misma validación) que el botón.
+  useSaveShortcut({
+    enabled: dirty && !replace.isPending,
+    onSave: () => formRef.current?.requestSubmit(),
+  });
 
   const update = <K extends keyof PortadaDraft>(key: K, value: PortadaDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -101,7 +108,12 @@ function ProfileEditor({ initialDraft }: { initialDraft: PortadaDraft }) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <UnsavedChangesDialog guard={guard} />
-      <form onSubmit={submit} noValidate className="surface flex flex-col gap-4 p-card">
+      <form
+        ref={formRef}
+        onSubmit={submit}
+        noValidate
+        className="surface flex flex-col gap-4 p-card"
+      >
         <h2 className="font-semibold">Identidad y contacto</h2>
         <TextField
           id="fullName"
@@ -347,6 +359,9 @@ function LanguagesSection() {
       base !== null &&
       JSON.stringify(toLanguageBody(draft)) !== JSON.stringify(toLanguageBody(base)),
     onClose: () => setDraft(null),
+    saving: save.isPending,
+    // El guardián vive siempre montado: el atajo solo cuenta con el diálogo abierto.
+    open: draft !== null,
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -455,7 +470,12 @@ function LanguagesSection() {
             <DialogDescription>Se muestra en el perfil base de todos los links.</DialogDescription>
           </DialogHeader>
           {draft && (
-            <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+            <form
+              ref={discard.formRef}
+              onSubmit={submit}
+              className="flex flex-col gap-4"
+              noValidate
+            >
               <TextField
                 id="language-name"
                 label="Nombre"

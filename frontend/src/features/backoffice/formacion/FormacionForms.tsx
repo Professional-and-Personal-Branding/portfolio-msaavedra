@@ -54,6 +54,7 @@ export function EducationForm({
   const guard = useDialogDiscardGuard({
     dirty: JSON.stringify(toEducationBody(values)) !== JSON.stringify(toEducationBody(initial)),
     onClose: () => onOpenChange(false),
+    saving,
   });
 
   const set = <K extends keyof EducationFormValues>(key: K, value: EducationFormValues[K]) =>
@@ -69,7 +70,12 @@ export function EducationForm({
 
   return (
     <FormDialog open={open} title={title} guard={guard}>
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        ref={guard.formRef}
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <LocalizedField
           label="Título"
           required
@@ -156,6 +162,7 @@ export function CertificationForm({
     dirty:
       JSON.stringify(toCertificationBody(values)) !== JSON.stringify(toCertificationBody(initial)),
     onClose: () => onOpenChange(false),
+    saving,
   });
 
   const set = <K extends keyof CertificationFormValues>(
@@ -173,7 +180,12 @@ export function CertificationForm({
 
   return (
     <FormDialog open={open} title={title} guard={guard}>
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <form
+        ref={guard.formRef}
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <LocalizedField
           label="Nombre"
           required

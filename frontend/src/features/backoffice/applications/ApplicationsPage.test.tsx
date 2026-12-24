@@ -381,6 +381,24 @@ describe('ApplicationDialog (D11)', () => {
     expect(body).toMatchObject({ status: 'INTERVIEWING', company: 'Globex' });
   });
 
+  it('Ctrl+S edita con los mismos datos que Guardar', async () => {
+    let body: Record<string, unknown> | undefined;
+    const user = userEvent.setup();
+    await openPage([makeApplication({ status: 'APPLIED' })], '/admin/postulaciones', [
+      http.patch(`${API}/admin/applications/:id`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(makeApplication({ status: 'INTERVIEWING' }));
+      }),
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Editar Globex' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar postulación' });
+    await user.selectOptions(within(dialog).getByLabelText('Estado'), 'INTERVIEWING');
+    await user.keyboard('{Control>}s{/Control}');
+
+    await waitFor(() => expect(body).toBeDefined());
+    expect(body).toMatchObject({ status: 'INTERVIEWING', company: 'Globex' });
+  });
+
   it('el aviso de no guardar datos de contacto está bajo las notas', async () => {
     const user = userEvent.setup();
     await openPage([]);

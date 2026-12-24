@@ -44,6 +44,7 @@ export function ProjectForm({
   const guard = useDialogDiscardGuard({
     dirty: JSON.stringify(toProjectBody(values)) !== JSON.stringify(toProjectBody(initial)),
     onClose: () => onOpenChange(false),
+    saving,
   });
 
   const set = <K extends keyof ProjectFormValues>(key: K, value: ProjectFormValues[K]) =>
@@ -68,7 +69,12 @@ export function ProjectForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form
+          ref={guard.formRef}
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <TextField

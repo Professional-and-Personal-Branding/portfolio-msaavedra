@@ -45,6 +45,7 @@ export function SocialLinkForm({
   const guard = useDialogDiscardGuard({
     dirty: isSocialLinkDirty(values, initial),
     onClose: () => onOpenChange(false),
+    saving,
   });
 
   const set = <K extends keyof SocialLinkFormValues>(key: K, value: SocialLinkFormValues[K]) =>
@@ -69,7 +70,12 @@ export function SocialLinkForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form
+          ref={guard.formRef}
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField
               id="link-platform"

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppRouter } from '@/app/router';
@@ -450,6 +450,77 @@ describe('PortadaPage — barra de acciones fija', () => {
     expect(screen.getByText('Cambios sin guardar')).toBeVisible();
     await user.click(save);
 
+    await waitFor(() => expect(log.puts).toHaveLength(1));
+    expect(log.puts[0]).toMatchObject({ location: 'La Paz' });
+  });
+});
+
+// add-builder-action-bar-and-preview-modes (D3, D4): Ctrl/Cmd+S en la Portada y en su diálogo de idioma.
+describe('PortadaPage — Ctrl/Cmd+S', () => {
+  const ctrlS = '{Control>}s{/Control}';
+
+  it('con cambios y el foco en un campo guarda una vez por PUT', async () => {
+    const log = { previews: [] as Body[], puts: [] as Body[] };
+    server.use(...handlers(log));
+    const user = userEvent.setup();
+    await openPage();
+
+    const headline = screen.getByLabelText('Titular (es)');
+    await user.clear(headline);
+    await user.type(headline, 'Tech Lead');
+    await user.keyboard(ctrlS);
+
+    await waitFor(() => expect(log.puts).toHaveLength(1));
+    expect(log.puts[0]?.headline).toMatchObject({ es: 'Tech Lead' });
+    expect(
+      (await screen.findAllByText('Portada guardada: ya se ve en todos los links')).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('sin cambios no llama a la API y cancela el «Guardar como»', async () => {
+    const log = { previews: [] as Body[], puts: [] as Body[] };
+    server.use(...handlers(log));
+    await openPage();
+
+    const notCancelled = fireEvent.keyDown(screen.getByLabelText('Nombre completo *'), {
+      key: 's',
+      metaKey: true,
+      cancelable: true,
+    });
+    expect(notCancelled).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(log.puts).toHaveLength(0);
+  });
+
+  it('el diálogo de un idioma gana: guarda el idioma y no el perfil; al cerrarlo vuelve la pantalla', async () => {
+    const log = { previews: [] as Body[], puts: [] as Body[] };
+    const patches: unknown[] = [];
+    server.use(
+      http.patch(`${API}/admin/languages/:id`, async ({ request }) => {
+        patches.push(await request.json());
+        return HttpResponse.json({});
+      }),
+      ...handlers(log),
+    );
+    const user = userEvent.setup();
+    await openPage();
+    const section = screen.getByRole('region', { name: 'Idiomas' });
+    await within(section).findByText(/Español/);
+
+    const location = screen.getByLabelText('Ubicación *');
+    await user.clear(location);
+    await user.type(location, 'La Paz');
+
+    await user.click(within(section).getByRole('button', { name: 'Editar Español' }));
+    await user.type(await screen.findByLabelText('Nivel (es)'), 'x');
+    await user.keyboard(ctrlS);
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(log.puts).toHaveLength(0);
+
+    await user.click(screen.getByLabelText('Ubicación *'));
+    await user.keyboard(ctrlS);
     await waitFor(() => expect(log.puts).toHaveLength(1));
     expect(log.puts[0]).toMatchObject({ location: 'La Paz' });
   });

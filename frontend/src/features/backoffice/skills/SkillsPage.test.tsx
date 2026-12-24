@@ -558,3 +558,27 @@ describe('SkillsPage — búsqueda', () => {
     expect(await screen.findByRole('region', { name: 'Vacía' })).toBeInTheDocument();
   });
 });
+
+// add-builder-action-bar-and-preview-modes (D4): Ctrl/Cmd+S con la validación del botón.
+describe('SkillsPage — Ctrl/Cmd+S', () => {
+  it('Nueva categoría con solo el inglés: ningún POST y el error en línea del español', async () => {
+    let posted = false;
+    server.use(
+      http.post(`${API}/admin/skill-categories`, () => {
+        posted = true;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    await openPage();
+
+    await user.click(screen.getByRole('button', { name: /Nueva categoría/ }));
+    await user.click(screen.getByRole('tab', { name: 'en' }));
+    await user.type(screen.getByLabelText('Nombre (en)'), 'Cloud');
+    await user.keyboard('{Control>}s{/Control}');
+
+    expect(await screen.findByText('El nombre en español es obligatorio')).toBeVisible();
+    expect(posted).toBe(false);
+  });
+});
