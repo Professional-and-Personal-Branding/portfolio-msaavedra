@@ -149,7 +149,7 @@ El `apply` crea los servicios y Railway despliega `api` y `web` desde `main`.
 **Cómo verificar el deploy** (pestaña Deployments → logs):
 
 1. En el **build**: aparece `prisma generate` (“Generated Prisma Client”) y después `nest build`, sin errores de TypeScript.
-2. En el **pre-deploy**: `prisma migrate deploy` aplica las **18 migraciones**, en este orden: `init`, `curated_profile_lifecycle`, `retire_accent_color`, `localize_language_level`, `classify_profile_views`, `add_share_links`, `add_certification_credential`, `add_admin_session_version`, `add_application_tracking`, `add_integrations_foundation`, `add_job_posting_intake`, `order_repositories_section`, `add_github_code_evidence`, `retire_featured_repository_stars`, `add_ai_foundation`, `add_application_job_posting`, `add_application_next_action` y `add_curated_profile_source_job_posting` (la misma lista que `ls backend/prisma/migrations`). El log termina con «All migrations have been successfully applied». La tabla con lo que hace cada una está en [`DEPLOY-ARCHITECTURE.md` § 10](DEPLOY-ARCHITECTURE.md#10-datos-base-migraciones-y-respaldos).
+2. En el **pre-deploy**: `prisma migrate deploy` aplica las **19 migraciones**, en este orden: `init`, `curated_profile_lifecycle`, `retire_accent_color`, `localize_language_level`, `classify_profile_views`, `add_share_links`, `add_certification_credential`, `add_admin_session_version`, `add_application_tracking`, `add_integrations_foundation`, `add_job_posting_intake`, `order_repositories_section`, `add_github_code_evidence`, `retire_featured_repository_stars`, `add_ai_foundation`, `add_application_job_posting`, `add_application_next_action`, `add_curated_profile_source_job_posting` y `add_application_sent_snapshot` (la misma lista que `ls backend/prisma/migrations`). El log termina con «All migrations have been successfully applied». La tabla con lo que hace cada una está en [`DEPLOY-ARCHITECTURE.md` § 10](DEPLOY-ARCHITECTURE.md#10-datos-base-migraciones-y-respaldos).
 3. El **healthcheck** `/health` pasa y la versión entra. En los logs, JSON con `reqId`, sin contraseñas ni tokens, y la línea «Swagger deshabilitado…» (prueba de que `NODE_ENV=production` llegó).
 
 **Si falla:**
@@ -476,6 +476,7 @@ curl.exe -s $SITIO/tech-lead-dotnet | Select-String 'og:title'    # el título d
 | cuando haga falta | reclasificar visitas | paso 8, con dump previo |
 | mes | purgar el texto de las vacantes vencidas | `npm run job-postings:purge` (simulación) y `-- --apply`, desde la PC con `DATABASE_PUBLIC_URL`; ver abajo |
 | mes, desde mayo de 2027 | purgar la salida de la IA de más de 180 días | `npm run ai-runs:purge` y `-- --apply`, igual; no tiene purga perezosa |
+| mes, con efecto 180 días después del primer cierre posterior al deploy | vaciar la versión enviada de las postulaciones cerradas hace más de 180 días | `npm run sent-snapshots:purge` y `-- --apply`, igual; no tiene purga perezosa |
 
 **Purgas mensuales (sin servicio cron).** El texto de las vacantes ya se purga solo, de forma perezosa, al listar, leer o importar; la corrida mensual a mano cubre lo que nadie abrió. Desde la PC, con Public Access encendido y las variables solo en esa terminal:
 
@@ -486,10 +487,12 @@ $env:NODE_ENV = 'production'
 npm run job-postings:purge             # simulación: «Vacantes que se purgarían (simulación; usá --apply): N»; no escribe
 npm run job-postings:purge -- --apply  # «Vacantes purgadas: N»
 npm run ai-runs:purge                  # desde mayo de 2027: simulación; con -- --apply escribe
+npm run sent-snapshots:purge           # «Versiones enviadas que se purgarían (simulación; usá --apply): N»; con -- --apply escribe
+npm run sent-snapshots:purge -- --apply  # «Versiones enviadas purgadas: N»
 Remove-Item Env:DATABASE_URL, Env:NODE_ENV
 ```
 
-Después, apagar Public Access. Las dos purgas simulan por defecto, como `views:reclassify` e `integrations:rekey`.
+Después, apagar Public Access. Las purgas simulan por defecto, como `views:reclassify` e `integrations:rekey`.
 
 **Rotar secretos.** Cambiar `JWT_SECRET` (`railway variable set "JWT_SECRET=$s" --service api`, con `$s` generado como en el paso 3; `railway.ts` no cambia, porque `preserve()` conserva el valor) y redesplegar `api` cierra **todas** las sesiones: sirve si se sospecha que el secreto se filtró. Cambiar `ANALYTICS_SALT` hace que, desde ese momento, las mismas IP den otro `ipHash`. No rompe nada, pero corta la continuidad de visitantes únicos. Generá los valores nuevos con la función del paso 1 y guardalos en el gestor antes de pegarlos.
 
@@ -636,7 +639,7 @@ Una página para tachar en el día del deploy. Cada fila apunta al paso numerado
 
 | Hecho | Qué | Criterio de verificación |
 |---|---|---|
-| [ ] | [Paso 3](#3-servicio-api--95), «Cómo verificar el deploy»: deploy de `api` (lo lanza el `apply`) | build con `prisma generate`; pre-deploy con las **18 migraciones** y «All migrations have been successfully applied»; healthcheck en verde; en el log, «Swagger deshabilitado…» |
+| [ ] | [Paso 3](#3-servicio-api--95), «Cómo verificar el deploy»: deploy de `api` (lo lanza el `apply`) | build con `prisma generate`; pre-deploy con las **19 migraciones** y «All migrations have been successfully applied»; healthcheck en verde; en el log, «Swagger deshabilitado…» |
 | [ ] | [Paso 5](#5-servicio-web--4--95): deploy de `web` | healthcheck `/` en verde; `/health` por `web` devuelve JSON, no HTML |
 
 ### Fase 5. Datos iniciales y respaldo cero

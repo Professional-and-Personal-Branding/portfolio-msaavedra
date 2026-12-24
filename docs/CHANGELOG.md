@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-sent-profile-snapshot`)
+
+Versión enviada de cada postulación. Suma un campo opcional (`sentLocale`), una ruta de lectura y `sentSnapshot` en la respuesta (aditivos) y **una migración aditiva** (`add_application_sent_snapshot`, la 19); sin dependencias.
+
+- **Captura.** Al entrar en `APPLIED` con un perfil vinculado (alta, edición o reapertura sin versión vigente) se guarda `Application.sentSnapshot`, un sobre `{ v, locale, curatedProfileId, slug, document }` con el JSON Resume del perfil, obtenido por el puerto `CURATED_PROFILE_RESUME_EXPORTER` (sin duplicar la resolución). Idioma: `sentLocale`, el de la vacante (`es` o `en`) o `es`. Una sola versión por postulación: reabrir conserva la primera.
+- **API.** `GET /api/admin/applications/:id/sent-snapshot` devuelve lo enviado y su comparación con el perfil de hoy, por sección y por ítem (`diffSentResume`, en el servidor); `ApplicationResponse.sentSnapshot` trae solo las fechas. `Cache-Control: private, no-store`.
+- **Retención.** 180 días desde el cierre (*Aceptada*, *Rechazada* o *Retirada*): `npm run sent-snapshots:purge` simula por defecto y `-- --apply` vacía el documento con un `UPDATE` que no mueve `updatedAt`.
+- **Panel.** **Idioma de lo enviado** al elegir *Postulada*, la línea de la versión enviada en el diálogo, **Ver versión enviada** en el menú de la fila y el diálogo «Versión enviada — <empresa>» con los cambios por sección y **Descargar lo enviado**.
+- **Auditoría y manual.** `a11y:check` suma `admin-version-enviada` (cero escrituras); manual con TC-68 y B15 al día y la captura `tc68-version-enviada` nueva.
+
 ## Update — Diciembre 2026 (`add-intake-smart-defaults`)
 
 Crear desde una vacante con mejores valores por defecto. Suma una ruta de lectura y un campo opcional al contrato (aditivos) y **una migración aditiva** (`add_curated_profile_source_job_posting`); sin dependencias.
