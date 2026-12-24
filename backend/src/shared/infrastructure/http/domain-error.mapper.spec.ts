@@ -11,6 +11,7 @@ import {
   ConflictError,
   DomainError,
   NotFoundError,
+  ReorderMismatchError,
   RuleViolationError,
   ValidationError,
 } from '../../domain/errors';
@@ -71,6 +72,12 @@ describe('toHttpException', () => {
       message: 'Transición de estado inválida: DRAFT → OFFER',
       error: 'Unprocessable Entity',
     });
+  });
+
+  it('ReorderMismatchError → 422 Unprocessable Entity', () => {
+    const ex = toHttpException(new ReorderMismatchError({ missing: 1, unknown: 0, duplicated: 0 }));
+    expect(ex).toBeInstanceOf(UnprocessableEntityException);
+    expect(ex.getResponse()).toMatchObject({ statusCode: 422, error: 'Unprocessable Entity' });
   });
 
   it('error de dominio no previsto → 500 sin filtrar detalles', () => {

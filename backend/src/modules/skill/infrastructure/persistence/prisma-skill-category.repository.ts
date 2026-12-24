@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { applyOrderInTransaction } from '../../../../shared/infrastructure/persistence/apply-order';
 import { PrismaService } from '../../../../shared/infrastructure/persistence/prisma.service';
 import { NewSkillCategoryProps, SkillCategory } from '../../domain/entities/skill-category.entity';
 import { NewSkillProps, Skill } from '../../domain/entities/skill.entity';
@@ -102,5 +103,17 @@ export class PrismaSkillCategoryRepository implements SkillCategoryRepository {
       if (isNotFound(error)) return false;
       throw error;
     }
+  }
+
+  async applyCategoryOrder(ids: readonly string[]): Promise<boolean> {
+    return applyOrderInTransaction(this.prisma, ids, (tx, id, order) =>
+      tx.skillCategory.updateMany({ where: { id }, data: { order } }),
+    );
+  }
+
+  async applySkillOrder(categoryId: string, ids: readonly string[]): Promise<boolean> {
+    return applyOrderInTransaction(this.prisma, ids, (tx, id, order) =>
+      tx.skill.updateMany({ where: { id, categoryId }, data: { order } }),
+    );
   }
 }

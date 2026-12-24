@@ -1,0 +1,3 @@
+frontend: lint y typecheck sin salida (limpios); npm test: 155 archivos, 2039 tests verdes; npm run build ok.
+perf:budget con los cambios: index-Vm2xtSk7.js 150.0 KB gzip, total 151.2 KB (tope 155).
+perf:budget sin los cambios (git stash): index-Vm2xtSk7.js 150.0 KB, mismo hash: 0 bytes de diferencia en el arranque publico.

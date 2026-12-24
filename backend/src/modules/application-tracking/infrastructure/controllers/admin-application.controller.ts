@@ -44,10 +44,24 @@ import {
   ListApplicationsUseCase,
   UpdateApplicationUseCase,
 } from '../../application/use-cases/application.use-cases';
-import { ApplicationResponse, ApplicationSummaryResponse } from './docs/application.response';
+import {
+  GetSentSnapshotUseCase,
+  SentSnapshotOutput,
+} from '../../application/use-cases/get-sent-snapshot.use-case';
+import {
+  RegisterApplicationOutput,
+  RegisterApplicationUseCase,
+} from '../../application/use-cases/register-application.use-case';
+import {
+  ApplicationResponse,
+  ApplicationSummaryResponse,
+  RegisterApplicationResponse,
+  SentSnapshotResponse,
+} from './docs/application.response';
 import {
   CreateApplicationDto,
   ListApplicationsQuery,
+  RegisterApplicationDto,
   UpdateApplicationDto,
 } from './dto/application.dto';
 
@@ -71,6 +85,8 @@ export class AdminApplicationController {
     private readonly createApplication: CreateApplicationUseCase,
     private readonly updateApplication: UpdateApplicationUseCase,
     private readonly deleteApplication: DeleteApplicationUseCase,
+    private readonly registerApplication: RegisterApplicationUseCase,
+    private readonly getSentSnapshot: GetSentSnapshotUseCase,
   ) {}
 
   @Get()
@@ -137,6 +153,59 @@ export class AdminApplicationController {
   async create(@Body() dto: CreateApplicationDto): Promise<ApplicationOutput> {
     const result = await this.createApplication.execute(dto);
     if (!result.ok) throw toHttpException(result.error);
+    return result.value;
+  }
+
+  // La ruta literal `register` se declara antes que `:id` (como `summary` y `export`).
+  @Post('register')
+  @ApiOperation({
+    summary: 'Registrar una postulación en un paso',
+    description:
+      'Crea la postulación en `DRAFT` y, con `createShareLink`, emite un enlace de seguimiento `MANUAL` del perfil y lo asocia. Idempotente por `registrationKey`: una clave ya registrada devuelve esa postulación con 200 y `created: false`, sin crear ni emitir nada más.',
+  })
+  @ApiCreatedResponse({ type: RegisterApplicationResponse, description: 'Registró una nueva' })
+  @ApiOkResponse({
+    type: RegisterApplicationResponse,
+    description: 'La clave ya estaba registrada (`created: false`)',
+  })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description:
+      'Campo inválido o desconocido, `createShareLink` sin perfil, perfil o vacante inexistente',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'No se pudo generar un código de enlace libre',
+  })
+  async register(
+    @Body() dto: RegisterApplicationDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RegisterApplicationOutput> {
+    const result = await this.registerApplication.execute(dto);
+    if (!result.ok) throw toHttpException(result.error);
+    res.status(result.value.created ? 201 : 200);
+    return result.value;
+  }
+
+  // Más específica que `:id`: se declara antes.
+  @Get(':id/sent-snapshot')
+  @ApiOperation({
+    summary: 'Versión enviada de una postulación y qué cambió',
+    description:
+      'Lo que se guardó al pasar a Postulada (JSON Resume) y su comparación por sección con el perfil enviado de hoy, en el mismo idioma. No registra visitas. `Cache-Control: private, no-store`.',
+  })
+  @ApiOkResponse({ type: SentSnapshotResponse })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'La postulación no existe, no tiene versión enviada o se purgó',
+  })
+  async sentSnapshot(
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SentSnapshotOutput> {
+    const result = await this.getSentSnapshot.execute({ id });
+    if (!result.ok) throw toHttpException(result.error);
+    res.setHeader('Cache-Control', 'private, no-store');
     return result.value;
   }
 

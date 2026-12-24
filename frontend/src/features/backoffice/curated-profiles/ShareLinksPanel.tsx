@@ -286,7 +286,7 @@ function ShareLinkRow({
           {link.lastOpenedAt ? `Última: ${dateTime(link.lastOpenedAt)}` : 'Sin aperturas todavía'}
         </span>
         {revoked && link.revokedAt && <span>Revocado el {dateTime(link.revokedAt)}</span>}
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex items-center gap-2 text-text">
           {!revoked && (
             <>
               <Button

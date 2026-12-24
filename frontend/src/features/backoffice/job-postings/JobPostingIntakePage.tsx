@@ -1,8 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ExternalLink, Loader2, Trash2 } from 'lucide-react';
+import {
+  Archive,
+  Eye,
+  ExternalLink,
+  Loader2,
+  Lock,
+  Shield,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -17,11 +26,17 @@ import {
 import { Textarea } from '@/shared/components/ui/textarea';
 import { formatCount } from '@/shared/i18n/plural';
 import { isHttpError } from '@/shared/lib/api-client';
-import type { JobPosting, JobPostingSuggestion } from '../shared/admin-types';
+import type {
+  BaseProfileCandidate,
+  JobPosting,
+  JobPostingSuggestion,
+  Visibility,
+} from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
-import { notifyError, notifySuccess } from '../shared/use-admin-api';
+import { StatusBadge } from '../shared/StatusBadge';
+import { notifyError, notifySuccess, useCuratedProfilesAdmin } from '../shared/use-admin-api';
 import {
   draftSchema,
   EMPTY_INTAKE,
@@ -33,6 +48,14 @@ import {
   type IntakeFormValues,
 } from './job-posting-form';
 import {
+  INTAKE_DEFAULTS_MESSAGES,
+  profileForRegistration,
+  profilesFromPosting,
+  registerFromPostingUrl,
+  slugMentionsCompany,
+} from './intake-defaults';
+import {
+  useBaseProfileCandidates,
   useCreateDraftFromJobPosting,
   useDeleteJobPosting,
   useImportJobPosting,
@@ -48,6 +71,12 @@ const SOURCE_LABELS: Record<JobPosting['source'], string> = {
   ASHBY: 'Ashby',
   JSON_LD: 'Página de empleo',
   PASTED: 'Texto pegado',
+};
+
+const VISIBILITY_BADGES: Record<Visibility, { label: string; icon: typeof Eye }> = {
+  PUBLIC: { label: 'Público', icon: Eye },
+  PRIVATE: { label: 'Privado', icon: Lock },
+  PROTECTED: { label: 'Protegido', icon: Shield },
 };
 
 const WORKPLACE_LABELS = { REMOTE: 'Remoto', HYBRID: 'Híbrido', ONSITE: 'Presencial' } as const;
@@ -346,6 +375,13 @@ function PostingAnalysis({ id, onGone }: { id: string; onGone: () => void }) {
 }
 
 function PostingSummary({ posting }: { posting: JobPosting }) {
+  // Los perfiles creados desde la vacante salen del listado del panel: `job-posting` no lee perfiles (D10).
+  const profiles = useCuratedProfilesAdmin();
+  const created = useMemo(
+    () => profilesFromPosting(profiles.data ?? [], posting.id),
+    [profiles.data, posting.id],
+  );
+  const registerWith = profileForRegistration(created, posting.id);
   const meta = [
     posting.company,
     posting.location,
@@ -362,18 +398,52 @@ function PostingSummary({ posting }: { posting: JobPosting }) {
           </h2>
           <p className="text-sm text-text-muted">{meta.join(' · ')}</p>
         </div>
-        {posting.applyUrl && (
-          <a
-            href={posting.applyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-sm text-brand-ink hover:underline"
-          >
-            Ver la vacante
-            <ExternalLink className="size-3.5" aria-hidden />
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {posting.applyUrl && (
+            <a
+              href={posting.applyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm text-brand-ink hover:underline"
+            >
+              Ver la vacante
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          )}
+          {/* Navega a Postulaciones con la vacante precargada: abrir el diálogo no escribe nada. */}
+          <Button asChild variant="outline" size="sm">
+            <Link to={registerFromPostingUrl(posting.id, registerWith?.id ?? null)}>
+              Registrar postulación
+            </Link>
+          </Button>
+        </div>
       </div>
+
+      {created.length > 0 && (
+        <div>
+          <h3 className="mb-1.5 text-sm font-semibold">Perfiles creados desde esta vacante</h3>
+          <ul className="flex flex-col gap-1.5">
+            {created.map((profile) => {
+              const badge = VISIBILITY_BADGES[profile.visibility];
+              return (
+                <li key={profile.id} className="flex flex-wrap items-center gap-2 text-sm">
+                  <Link
+                    to={`/admin/perfiles/${encodeURIComponent(profile.id)}`}
+                    className="font-medium text-brand-ink hover:underline"
+                  >
+                    {profile.title.es}
+                  </Link>
+                  <span className="text-xs text-text-muted">/{profile.slug}</span>
+                  <StatusBadge icon={badge.icon} tone="muted" label={badge.label} />
+                  {profile.archivedAt && (
+                    <StatusBadge icon={Archive} tone="muted" label="Archivado" />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {posting.description !== null && (
         <details className="text-sm">
@@ -406,6 +476,10 @@ function CoverageAndDraft({
 }) {
   const navigate = useNavigate();
   const createDraft = useCreateDraftFromJobPosting();
+  const candidates = useBaseProfileCandidates(posting.id);
+  const baseGroupName = useId();
+  // `undefined` = el owner no tocó el grupo (se preselecciona el primer candidato); `null` = Empezar de cero.
+  const [baseChoice, setBaseChoice] = useState<string | null | undefined>(undefined);
   const [chosen, setChosen] = useState<string[]>(suggestion.suggestedFilterTags);
   const [tagsError, setTagsError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -418,8 +492,15 @@ function CoverageAndDraft({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<DraftFormValues>({ resolver: zodResolver(draftSchema), defaultValues: defaults });
+  const typedSlug = useWatch({ control, name: 'slug' });
+  const namesCompany = slugMentionsCompany(typedSlug ?? '', posting.company);
+
+  const candidateList: BaseProfileCandidate[] = candidates.data?.candidates ?? [];
+  // Los candidatos solo se ofrecen si la consulta respondió; mientras tanto, o si falla, es de cero.
+  const effectiveBase = baseChoice !== undefined ? baseChoice : (candidateList.at(0)?.id ?? null);
 
   const toggle = (tag: string, checked: boolean) => {
     setTagsError(null);
@@ -437,6 +518,7 @@ function CoverageAndDraft({
       {
         jobPostingId: posting.id,
         filterTags: chosen,
+        ...(effectiveBase ? { baseProfileId: effectiveBase } : {}),
         ...(values.title ? { title: values.title } : {}),
         ...(values.slug ? { slug: values.slug } : {}),
       },
@@ -515,6 +597,56 @@ function CoverageAndDraft({
         noValidate
         className="flex flex-col gap-4 border-t border-border pt-5"
       >
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-semibold">Punto de partida</legend>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name={baseGroupName}
+              className="mt-1"
+              checked={effectiveBase === null}
+              onChange={() => setBaseChoice(null)}
+            />
+            <span>
+              <span className="font-medium">Empezar de cero</span>
+              <span className="block text-xs text-text-muted">
+                Orden, tema y secciones por defecto
+              </span>
+            </span>
+          </label>
+          {candidateList.map((candidate) => {
+            const badge = VISIBILITY_BADGES[candidate.visibility];
+            return (
+              <label key={candidate.id} className="flex items-start gap-2 text-sm">
+                <input
+                  type="radio"
+                  name={baseGroupName}
+                  className="mt-1"
+                  checked={effectiveBase === candidate.id}
+                  onChange={() => setBaseChoice(candidate.id)}
+                />
+                <span className="flex flex-col gap-0.5">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{candidate.title.es}</span>
+                    <span className="text-xs text-text-muted">/{candidate.slug}</span>
+                    <StatusBadge icon={badge.icon} tone="muted" label={badge.label} />
+                  </span>
+                  <span className="text-xs text-text-muted">
+                    Comparte {candidate.matchedCount} de sus {candidate.filterTagCount} tags:{' '}
+                    {candidate.matchedTags.join(', ')}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+          {candidates.isSuccess && candidateList.length === 0 && (
+            <p className="text-xs text-text-muted">{INTAKE_DEFAULTS_MESSAGES.noCandidates}</p>
+          )}
+          {candidates.isError && (
+            <p className="text-xs text-text-muted">{INTAKE_DEFAULTS_MESSAGES.candidatesError}</p>
+          )}
+        </fieldset>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="draft-title">Título del perfil</Label>
@@ -531,14 +663,29 @@ function CoverageAndDraft({
             <Input
               id="draft-slug"
               aria-invalid={errors.slug ? true : undefined}
-              aria-describedby={['draft-slug-help', errors.slug ? 'draft-slug-error' : null]
+              placeholder={suggestion.suggestedSlugBase}
+              aria-describedby={[
+                'draft-slug-help',
+                namesCompany ? 'draft-slug-company' : null,
+                errors.slug ? 'draft-slug-error' : null,
+              ]
                 .filter(Boolean)
                 .join(' ')}
               {...register('slug')}
             />
             <p id="draft-slug-help" className="text-xs text-text-muted">
-              Si lo dejás vacío, se arma con la empresa y el puesto.
+              Si lo dejás vacío, se usa <strong>{suggestion.suggestedSlugBase}</strong> (o el primer
+              sufijo libre). Nunca lleva el nombre de la empresa.
             </p>
+            {namesCompany && (
+              <p
+                id="draft-slug-company"
+                className="flex items-start gap-1.5 text-xs font-medium text-text"
+              >
+                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                {INTAKE_DEFAULTS_MESSAGES.slugNamesCompany}
+              </p>
+            )}
             <FieldError id="draft-slug" message={errors.slug?.message} />
           </div>
         </div>
@@ -633,7 +780,7 @@ function ImportedPostingsTable({
                           </IconButton>
                         }
                         title="¿Borrar la vacante?"
-                        description="Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella no cambian."
+                        description="Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella se conservan sin el vínculo, y sus postulaciones también."
                         onConfirm={() =>
                           remove.mutate(posting.id, {
                             onSuccess: () => {

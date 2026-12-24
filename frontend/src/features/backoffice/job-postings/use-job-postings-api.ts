@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiErrorMessage, HttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   AdminCuratedProfile,
+  BaseProfileCandidates,
   CreateFromJobPostingBody,
   ImportJobPostingBody,
   JobPosting,
@@ -37,6 +38,26 @@ export function useJobPostingSuggestion(id: string | null) {
       unwrap(
         await api.GET('/api/admin/job-postings/{id}/suggestion', {
           params: { path: { id: id ?? '' } },
+        }),
+      ),
+  });
+}
+
+/**
+ * Perfiles base sugeridos para la vacante (D4 de `add-intake-smart-defaults`). Se calculan en el
+ * servidor contra los perfiles de ahora, así que no se dejan en caché. Si falla, el borrador se
+ * puede crear igual: la pantalla nunca espera a esta consulta.
+ */
+export function useBaseProfileCandidates(id: string | null) {
+  return useQuery({
+    queryKey: adminKeys.baseCandidates(id ?? ''),
+    enabled: id !== null,
+    retry: false,
+    gcTime: 0,
+    queryFn: async (): Promise<BaseProfileCandidates> =>
+      unwrap(
+        await api.GET('/api/admin/curated-profiles/base-candidates', {
+          params: { query: { jobPostingId: id ?? '' } },
         }),
       ),
   });

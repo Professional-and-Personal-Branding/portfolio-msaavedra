@@ -1,15 +1,12 @@
 import { isSectionId, SECTION_IDS, type SectionId } from '@/themes/layouts/sections';
 import type {
   AdminCuratedProfile,
-  AdminExperience,
-  AdminProject,
-  AdminRepository,
-  AdminSkillCategory,
   CreateCuratedProfileBody,
   LocalizedText,
   Visibility,
 } from '../shared/admin-types';
 import { toLocalizedPayload } from '../shared/fields/localized';
+import { moveItem } from '../shared/move-item';
 
 export interface ProfileDraft {
   slug: string;
@@ -169,35 +166,12 @@ export function validateDraft(draft: ProfileDraft): DraftErrors {
   return errors;
 }
 
-/** Universo de tags disponible, tomado de los datos reales (experiencias, skills y proyectos). */
-export function tagUniverse(
-  experiences: readonly AdminExperience[] = [],
-  categories: readonly AdminSkillCategory[] = [],
-  projects: readonly AdminProject[] = [],
-  extra: readonly string[] = [],
-  repositories: readonly AdminRepository[] = [],
-): string[] {
-  const tags = new Set<string>(extra);
-  for (const experience of experiences) for (const tag of experience.tags) tags.add(tag);
-  for (const project of projects) for (const tag of project.tags) tags.add(tag);
-  for (const repository of repositories) for (const tag of repository.tags) tags.add(tag);
-  for (const category of categories) {
-    for (const skill of category.skills) for (const tag of skill.tags) tags.add(tag);
-  }
-  return [...tags].sort((a, b) => a.localeCompare(b));
-}
+// `tagUniverse` vive en `shared/tags` (add-tag-autocomplete D4); se re-exporta para no cambiar a quienes lo importan.
+export { tagUniverse } from '../shared/tags/tag-vocabulary';
 
 /** Mueve una sección una posición arriba o abajo (spec `curated-profile-builder`). */
 export function moveSection<T>(sections: T[], index: number, direction: -1 | 1): T[] {
-  const target = index + direction;
-  if (index < 0 || index >= sections.length || target < 0 || target >= sections.length) {
-    return sections;
-  }
-  const next = [...sections];
-  const moved = next[index]!;
-  next[index] = next[target]!;
-  next[target] = moved;
-  return next;
+  return moveItem(sections, index, index + direction);
 }
 
 /** Todas las secciones conocidas, con el orden del perfil primero. */

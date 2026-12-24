@@ -217,7 +217,7 @@ Nueve tareas reales, con los pasos por pantalla, lo que tiene que pasar, los err
 
 ### R1 — Preparar un perfil para una vacante
 
-1. **Perfiles** → botón **Duplicar** en `ejemplo-backend` → confirmar (también se puede crear con **Nuevo perfil**). La copia nace privada y sin enumerar, y se abre en el constructor.
+1. **Perfiles** → **Más acciones de ejemplo-backend** → **Duplicar** → confirmar (también se puede crear con **Nuevo perfil**). La copia nace privada y sin enumerar, y se abre en el constructor.
 2. **Identidad**: cambiá el **Slug** (kebab-case, es la URL), el **Título** y el **Titular** en ES y EN, y el **Tipo de rol**.
 3. **Selección**: activá los **Tags de filtrado** de la vacante y mirá la vista previa. Con *Incluir* o *Excluir* ajustás experiencias, skills y proyectos puntuales.
 4. **Diseño**: elegí el **Tema** y el **Acento**, y ordená u ocultá las **Secciones**.
@@ -229,7 +229,7 @@ Nueve tareas reales, con los pasos por pantalla, lo que tiene que pasar, los err
 
 **Errores típicos:** `Ya existe un perfil con ese slug` (409) al elegir un slug tomado, o que es el alias de otro perfil. Si la vista previa queda vacía, los tags no coinciden con ninguna experiencia: mirá los tags disponibles en **Selección**.
 
-**Casos:** TC-12, TC-13, TC-15, TC-16, TC-21, TC-51
+**Casos:** TC-12, TC-13, TC-15, TC-16, TC-21, TC-51, TC-67
 
 ### R2 — Mandarlo a una sola empresa
 
@@ -360,6 +360,8 @@ Ruta: `/admin/login`. Entrada al panel. La sesión es una cookie `httpOnly`: el 
 
 **Acciones y avisos:** El login está limitado a 5 intentos por minuto y por IP (429 con `Retry-After`). Ya dentro, el menú **Cuenta** de la barra superior muestra el nombre y el email del administrador conectado y ofrece **Cuenta y contraseña** (B14) y **Cerrar sesión** (TC-55).
 
+**Cuando la sesión vence con el panel abierto (TC-59):** no te saca de la pantalla. Aparece el cuadro **Tu sesión venció**, con tu email (solo lectura) y la contraseña con el foco: **Volver a entrar** abre una sesión nueva sin desmontar la pantalla (lo que escribiste en un formulario queda como estaba) y **Ir al login** te lleva a `/admin/login` y de vuelta a donde estabas. **Escape** y un clic afuera no lo cierran; **Cancelar** solo aparece cuando lo abriste vos con **Renovar sesión**. Desde 5 minutos antes del vencimiento una franja avisa «Tu sesión vence a las HH:MM. Guardá tus cambios o renovala.» con **Renovar sesión**; no hay cuenta regresiva y **no hay renovación sin contraseña**: nada extiende la sesión por detrás. Mientras el cuadro está abierto, los guardados con **PATCH** o **PUT** (un perfil, la Portada, una credencial) esperan y se reenvían **una sola vez** al volver a entrar; los **POST** y los **DELETE** (crear un enlace, borrar una experiencia) **no** se reenvían: la franja dice «1 acción no se completó: volvé a hacerla» y se repite a mano. Si entrás con otra cuenta, el panel vuelve al Dashboard. El cuadro comparte con el login el límite de 5 intentos por minuto y por IP: con muchos fallos muestra «Demasiados intentos. Probá de nuevo en unos minutos.». Si otra pestaña ya volvió a entrar, el cuadro se cierra solo al volver a esta.
+
 Para la guía y las capturas se usa un administrador de prueba (`npm run admin:bootstrap` con una contraseña aleatoria de la sesión). Una vez dentro, la contraseña se cambia desde **Cuenta** (B14); si se perdió, `npm run admin:bootstrap` es la recuperación.
 
 ![Login del backoffice](manual/tc11-login.jpg)
@@ -368,21 +370,26 @@ Para la guía y las capturas se usa un administrador de prueba (`npm run admin:b
 
 ### B2 — Dashboard
 
-Ruta: `/admin`. Visitas de las vistas públicas. Rango: 7, 30 (por defecto), 90 días o el último año; el elegido vive en la URL como `?dias=7`, `?dias=30`, `?dias=90` o `?dias=365`, así que recargar o compartir el enlace lo conserva (un valor desconocido vuelve a 30 días sin reescribir la URL). Totales (de **personas**), **Visitas por día**, **Por perfil** (con enlaces al constructor y a la vista pública y la marca `archivado`), **Por idioma**, **Por origen** (con la aclaración de que casi siempre da `directo`), **Por enlace** (etiqueta, perfil, portal, marca `revocado` y visitas, más una fila final **Sin enlace**), **Por portal** (con una fila final **Sin portal**) y **Por tipo** (*Personas*, *Tus visitas* y *Bots*, con la aclaración de que solo las de personas suman). Sobre los totales hay una franja con las postulaciones activas por estado y el enlace **Ver postulaciones** (B15); muestra el estado de hoy y no cambia con el rango.
+Ruta: `/admin`. Visitas de las vistas públicas. Rango: 7, 30 (por defecto), 90 días o el último año; el elegido vive en la URL como `?dias=7`, `?dias=30`, `?dias=90` o `?dias=365`, así que recargar o compartir el enlace lo conserva (un valor desconocido vuelve a 30 días sin reescribir la URL). **Perfil** (`?perfil=<id>`) limita todo el Dashboard a un solo perfil y conserva `?dias=`: una franja «Mostrando solo <slug>» ofrece **Editar**, **Ver** (si no está archivado) y **Quitar filtro**, no se muestran la tarjeta «Perfiles vistos» ni **Por perfil**, y un id que no existe se lee como «Todos los perfiles» sin reescribir la URL (TC-66). Totales (de **personas**, con la comparación con el período anterior), **Visitas por día**, **Por perfil** (con enlaces al constructor y a la vista pública, la marca `archivado` y **Solo este**), **Por idioma**, **Por origen** (con la aclaración de que casi siempre da `directo`), **Por enlace** (etiqueta, perfil, portal, marca `revocado` y visitas, más una fila final **Sin enlace**), **Por portal** (con una fila final **Sin portal**) y **Por tipo** (*Personas*, *Tus visitas* y *Bots*, con la aclaración de que solo las de personas suman). Sobre los totales hay una franja con las postulaciones activas por estado y el enlace **Ver postulaciones** (B15); muestra el estado de hoy y no cambia con el rango.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
 | Rango | selector | Sí (30 días por defecto) | 7, 30, 90 días o último año; se refleja en `?dias=` | Últimos 30 días |
+| Perfil | selector | No (Todos los perfiles por defecto) | Los perfiles no archivados por slug y después los archivados «<slug> (archivado)»; se refleja en `?perfil=<id>` y «Todos los perfiles» borra el parámetro | `ejemplo-backend` |
 
 | Mensaje | Cuándo |
 |---|---|
 | Todavía no hay visitas | No hay visitas en el rango elegido; el texto de apoyo es «Cuando alguien abra un perfil curado en el rango elegido, aparecerá acá.» |
+| Este perfil no tuvo visitas de personas en el rango. | Con un perfil elegido y sin visitas de personas en el rango; reemplaza a «Todavía no hay visitas». |
+| Ese perfil ya no existe. | El perfil elegido se borró mientras se miraba (la API respondió 404); **Ver todos los perfiles** quita `?perfil=`. |
 
-**Acciones y avisos:** Solo lectura. Las visitas se registran en la ruta pública, no en la vista previa del panel. Si el rango solo tiene visitas propias o de bots, el estado vacío convive con la tabla **Por tipo**; con los tres tipos en cero, aparece solo el estado vacío. **Por enlace** y **Por portal** cuentan solo visitas de personas; sin ninguna atribuida muestran un texto que manda a la pestaña **Publicación** en lugar de una tabla de ceros. Con filas, cada una de las dos tablas es una región desplazable con nombre (**Visitas por enlace**, **Visitas por portal**) que se alcanza con Tab y se recorre con las flechas, también en el celular (TC-53).
+**Acciones y avisos:** Solo lectura. Las visitas se registran en la ruta pública, no en la vista previa del panel. **Comparación con el período anterior:** bajo «Visitas en el rango», una línea con la diferencia y el total del período anterior de la misma longitud, con el mismo perfil y solo visitas de personas: «+4 frente a los 30 días anteriores (8)», «−2 frente a los 7 días anteriores (5)», «Igual que los 90 días anteriores (6)», «+15 frente al año anterior (25)» o «Sin visitas de personas en los 30 días anteriores» cuando el anterior es 0. Sin porcentajes: con pocas visitas exageran. **Solo este**, en cada fila de **Por perfil**, lleva a `?perfil=<id>`; si la lista de perfiles falla, el selector queda deshabilitado y el Dashboard muestra todo. Si el rango solo tiene visitas propias o de bots, el estado vacío convive con la tabla **Por tipo**; con los tres tipos en cero, aparece solo el estado vacío. **Por enlace** y **Por portal** cuentan solo visitas de personas; sin ninguna atribuida muestran un texto que manda a la pestaña **Publicación** en lugar de una tabla de ceros. Con filas, cada una de las dos tablas es una región desplazable con nombre (**Visitas por enlace**, **Visitas por portal**) que se alcanza con Tab y se recorre con las flechas, también en el celular (TC-53).
 
-Con el ejemplo y 30 días: 105 visitas de personas, 5 perfiles vistos y 2 idiomas.
+Con el ejemplo y 30 días: 105 visitas de personas, 5 perfiles vistos y 2 idiomas; con `?perfil=` en `ejemplo-backend`, 26 visitas de personas y 2 idiomas (las cifras del día del seed).
 
 ![Dashboard de analítica](manual/tc18-dashboard.jpg)
+
+![Dashboard de un solo perfil](manual/tc66-dashboard-perfil.jpg)
 
 ### B3 — Portada (con Idiomas)
 
@@ -421,7 +428,7 @@ El titular base lo usan la home y todo perfil curado sin titular propio.
 
 ### B4 — Experiencias
 
-Ruta: `/admin/experiencias`. Lista cronológica con empresa, período, tags y orden; las ocultas se atenúan y llevan la marca *Oculta*. **Nueva experiencia** y el lápiz abren el formulario en un diálogo. Los botones de solo ícono (lápiz y papelera) muestran su nombre en un globo al recibir foco o al pasar el puntero (TC-56). **Borrar** abre una confirmación destructiva: ícono de advertencia, botón rojo y el foco en **Cancelar**; la insignia *Actual* lleva un ícono. La barra **Buscar experiencias** (`?q=`) busca por empresa, rol (ES y EN), tags y tecnologías sin distinguir mayúsculas ni tildes, y **Mostrar** (`?estado=todas|visibles|ocultas`) deja ver solo las visibles o las ocultas; el orden cronológico no cambia y el conteo dice «Mostrando 1 de 6 experiencias» (TC-57). **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58).
+Ruta: `/admin/experiencias`. Lista cronológica con empresa, período, tags y orden; las ocultas se atenúan y llevan la marca *Oculta*. Una leyenda lo dice: «El portafolio ordena las experiencias por fecha de inicio, de la más reciente a la más antigua. Mover solo cambia el orden entre las que empiezan el mismo mes.» Cada fila trae un interruptor **Visible en el portafolio** que oculta o muestra la experiencia al instante (un `PATCH` con solo `visible`, sin abrir el diálogo) y, solo cuando hay dos o más experiencias que empiezan el mismo mes, **Mover** (TC-60). Con una búsqueda o un filtro de **Mostrar** activos no hay **Mover** y un texto pide «Limpiá la búsqueda y los filtros para reordenar»; con una fila que sale del filtro al ocultarla, el foco pasa al interruptor de la siguiente. **Nueva experiencia** y el lápiz abren el formulario en un diálogo. Los botones de solo ícono (lápiz y «Más») muestran su nombre en un globo al recibir foco o al pasar el puntero (TC-56). **Borrar** está en el menú **Más acciones de …** de cada fila y abre una confirmación destructiva: ícono de advertencia, botón rojo y el foco en **Cancelar**, con un bloque que dice qué perfiles curados eligen la experiencia a mano («Ningún perfil curado elige esta experiencia a mano.» si ninguno) y **Ocultar en su lugar** si está visible (TC-61); la insignia *Actual* lleva un ícono. La barra **Buscar experiencias** (`?q=`) busca por empresa, rol (ES y EN), tags y tecnologías sin distinguir mayúsculas ni tildes, y **Mostrar** (`?estado=todas|visibles|ocultas`) deja ver solo las visibles o las ocultas; el orden cronológico no cambia y el conteo dice «Mostrando 1 de 6 experiencias» (TC-57). **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58). El campo **Tags** sugiere los tags que ya existen en experiencias, skills, proyectos, repositorios y en los `filterTags` de los perfiles no archivados (change `add-tag-autocomplete`): al escribir se abre una lista de hasta 8 opciones, sin distinguir mayúsculas ni tildes, con los que empiezan igual primero. Las flechas mueven la opción activa, **Enter** agrega la activa (o lo escrito, reusando el tag que ya existe aunque cambie la mayúscula), **Tab** cierra la lista sin agregar y **Escape** cierra solo la lista (el segundo Escape cierra el diálogo). Lo que no existe se ofrece al final como «Agregar "x" — tag nuevo: no lo usa ningún perfil» y un tag que ningún perfil curado filtra dice «ningún perfil lo filtra»; el texto escrito y no agregado no se guarda (TC-64).
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -435,7 +442,8 @@ Ruta: `/admin/experiencias`. Lista cronológica con empresa, período, tags y or
 | Visible en el portafolio | interruptor | No (activado) | Apagado: no sale en ningún perfil, ni forzado con `includeIds` | Terracota Demo: apagado |
 | Resumen | ES/EN | Sí (ES) | Español obligatorio | `Liderazgo técnico de un equipo…` |
 | Logros (es) / Logros (en) | lista de textos | No | Un renglón por logro | `Definí los estándares…` |
-| Tecnologías / Tags / Sector | chips | No | Los **tags** alimentan `filterTags` | `java` · `spring-boot` |
+| Tecnologías / Sector | chips | No | Texto libre | `React` · `fintech` |
+| Tags | chips con sugerencias | No | Los **tags** alimentan `filterTags`; sugiere los existentes (TC-64) | `java` · `spring-boot` |
 
 | Mensaje | Cuándo |
 |---|---|
@@ -446,7 +454,7 @@ Ruta: `/admin/experiencias`. Lista cronológica con empresa, período, tags y or
 | El resumen en español es obligatorio | Resumen sin español. |
 | Ningún resultado | La búsqueda y los filtros no dejan ninguna fila (la API sí devolvió ítems). **Limpiar filtros** quita `q` y el filtro de la lista y conserva los demás parámetros. |
 
-**Acciones y avisos:** Borrar pide confirmación: «Se borrará "rol" en empresa. Esta acción no se puede deshacer.» Cerrar el diálogo con cambios abre **Tenés cambios sin guardar** (TC-30).
+**Acciones y avisos:** Borrar pide confirmación: «Se borrará "rol" en empresa. Esta acción no se puede deshacer.», seguida de qué perfiles la incluyen o la excluyen a mano (TC-61); al confirmar, el foco pasa al **Más** de la fila siguiente. Cerrar el diálogo con cambios abre **Tenés cambios sin guardar** (TC-30).
 
 El formulario expone **Logros (es)** y **Logros (en)**. La traducción al inglés es opcional: si falta, la vista en inglés muestra el español.
 
@@ -458,7 +466,7 @@ El formulario expone **Logros (es)** y **Logros (en)**. La traducción al inglé
 
 ### B5 — Skills
 
-Ruta: `/admin/skills`. Las skills viven dentro de categorías. **Nueva categoría** (nombre ES/EN y orden) y, dentro de cada una, **Nueva skill** (nombre, tags y orden). Una skill se mueve de categoría editándola: el diálogo trae un selector **Categoría** con la actual y las demás, ordenadas por nombre; la skill aparece bajo la otra tarjeta al guardar y conserva su orden. También se elige la categoría al crear una skill. Los botones de lápiz y papelera muestran su nombre en un globo y **Borrar** pide una confirmación destructiva (TC-56). La barra **Buscar skills** (`?q=`) filtra por **nombre de skill**, el mismo criterio que la pestaña Selección del constructor: las categorías sin coincidencias se ocultan y las que quedan conservan sus acciones y el conteo de todas sus skills (TC-57). **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58).
+Ruta: `/admin/skills`. Las skills viven dentro de categorías. **Mover** está en el encabezado de cada categoría y en cada skill (las flechas izquierda y derecha mueven una skill dentro de su categoría); no hay interruptor de visibilidad, y con una búsqueda activa no hay **Mover** (TC-60). **Nueva categoría** (nombre ES/EN y orden) y, dentro de cada una, **Nueva skill** (nombre, tags y orden). Una skill se mueve de categoría editándola: el diálogo trae un selector **Categoría** con la actual y las demás, ordenadas por nombre; la skill aparece bajo la otra tarjeta al guardar y conserva su orden. También se elige la categoría al crear una skill. Los botones de lápiz y «Más» muestran su nombre en un globo y **Borrar**, que vive en **Más acciones de …** (en la categoría y en cada skill), pide una confirmación destructiva con el impacto sobre los perfiles curados (TC-56, TC-61): el botón de la categoría dice «Borrar categoría y sus N skills». La barra **Buscar skills** (`?q=`) filtra por **nombre de skill**, el mismo criterio que la pestaña Selección del constructor: las categorías sin coincidencias se ocultan y las que quedan conservan sus acciones y el conteo de todas sus skills (TC-57). **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58). El campo **Tags** sugiere los tags existentes y marca los que ningún perfil filtra, igual que en B4 (TC-64).
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -466,7 +474,7 @@ Ruta: `/admin/skills`. Las skills viven dentro de categorías. **Nueva categorí
 | Categoría · Orden | entero | No | Entero mayor o igual a 0 | `0` |
 | Skill · Categoría | selector | Sí | Una de las categorías existentes; cambiarla mueve la skill | `Backend` |
 | Skill · Nombre | texto | Sí | No vacío | `Spring Boot` |
-| Skill · Tags | chips | No | Deciden en qué perfiles aparece | `java` · `spring-boot` |
+| Skill · Tags | chips con sugerencias | No | Deciden en qué perfiles aparece; sugiere los existentes (TC-64) | `java` · `spring-boot` |
 | Skill · Orden | entero | No | Entero mayor o igual a 0 | `0` |
 
 | Mensaje | Cuándo |
@@ -487,7 +495,7 @@ Una categoría entra en un perfil si alguna de sus skills comparte un tag con `f
 
 ### B6 — Formación
 
-Ruta: `/admin/formacion`. Dos listas, **Educación** y **Certificaciones**, con el mismo patrón de lista y diálogo. Desmarcar **Visible en el sitio** oculta un ítem sin borrarlo. **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58).
+Ruta: `/admin/formacion`. Dos listas, **Educación** y **Certificaciones**, con el mismo patrón de lista y diálogo. Desmarcar **Visible en el sitio** oculta un ítem sin borrarlo; el interruptor **Visible en el portafolio** de cada fila hace lo mismo sin abrir el diálogo, y **Mover** reordena la lista con el teclado o el mouse (TC-60). **Borrar** está en **Más acciones de …** y dice qué perfiles curados usan el ítem a mano (TC-61). **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58).
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -528,7 +536,7 @@ Ruta: `/admin/formacion`. Dos listas, **Educación** y **Certificaciones**, con 
 
 ### B7 — Proyectos y enlaces
 
-Ruta: `/admin/proyectos`. Proyectos destacados, repositorios de GitHub y enlaces sociales, en tres bloques; la página se titula «Proyectos, repositorios y enlaces» (el ítem del menú sigue diciendo **Proyectos**). Un proyecto o un repositorio con **tags** que coincidan con los `filterTags` de un perfil aparece en él; el proyecto con su **URL** como enlace y el repositorio con el nombre enlazado a GitHub. **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58).
+Ruta: `/admin/proyectos`. Proyectos destacados, repositorios de GitHub y enlaces sociales, en tres bloques, cada fila con su interruptor **Visible en el portafolio**, **Mover** (TC-60) y un menú **Más acciones de …** con **Borrar** y el impacto sobre los perfiles curados (TC-61); la página se titula «Proyectos, repositorios y enlaces» (el ítem del menú sigue diciendo **Proyectos**). Un proyecto o un repositorio con **tags** que coincidan con los `filterTags` de un perfil aparece en él; el proyecto con su **URL** como enlace y el repositorio con el nombre enlazado a GitHub. **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58). El campo **Tags** sugiere los tags existentes y marca los que ningún perfil filtra, igual que en B4 (TC-64).
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -536,13 +544,15 @@ Ruta: `/admin/proyectos`. Proyectos destacados, repositorios de GitHub y enlaces
 | Proyecto · Período | texto | Sí | No vacío | `2024` |
 | Proyecto · Rol / Resumen | ES/EN | Sí (ES) | Español obligatorio | `Arquitecta y líder técnica` |
 | Proyecto · URL | texto | No | Absoluta, con http:// o https:// | `https://reservas.example.com` |
-| Proyecto · Tecnologías / Tags | chips | No | Los tags alimentan `filterTags` | `java` · `microservices` |
+| Proyecto · Tecnologías | chips | No | Texto libre | `NestJS` |
+| Proyecto · Tags | chips con sugerencias | No | Los tags alimentan `filterTags`; sugiere los existentes (TC-64) | `java` · `microservices` |
 | Proyecto · Orden / Visible en el portafolio | entero / interruptor | No | Orden entero mayor o igual a 0 | `0` · activado |
 | Repositorio · URL de GitHub | texto | Sí | Exactamente `https://github.com/<usuario>/<repositorio>`; no se repite el mismo `usuario/repositorio` | `https://github.com/portafolio-ejemplo-ficticio/reservas-api` |
 | Repositorio · Nombre | texto | Sí | 1 a 100 caracteres; al salir de la URL se propone el nombre del repositorio | `reservas-api` |
 | Repositorio · Lenguaje | texto | No | Hasta 40 caracteres | `Java` |
 | Repositorio · Descripción | ES/EN | Sí (ES) | Español obligatorio | `API de reservas con Spring Boot…` |
-| Repositorio · Tecnologías / Tags | chips | No | Los tags alimentan `filterTags` | `java` · `microservices` |
+| Repositorio · Tecnologías | chips | No | Texto libre | `Spring Boot` |
+| Repositorio · Tags | chips con sugerencias | No | Los tags alimentan `filterTags`; sugiere los existentes (TC-64) | `java` · `microservices` |
 | Repositorio · Orden / Visible en el sitio | entero / interruptor | No | Orden entero mayor o igual a 0 | `0` · activado |
 | Enlace · Plataforma | texto | Sí | Solo minúsculas, dígitos y guiones | `github` |
 | Enlace · Usuario | texto | Sí | No vacío | `alexrivera-ejemplo` |
@@ -579,7 +589,7 @@ Ruta: `/admin/proyectos`. Proyectos destacados, repositorios de GitHub y enlaces
 
 **Verificación contra GitHub** (change `add-github-code-evidence`). Bajo el enlace de cada repositorio hay una insignia de texto (con ícono, no depende del color): «Verificado el {fecha}», «Sin verificar» (con la pista «Se verifica en la próxima sincronización o con «Sincronizar ahora» en Integraciones.»), «No encontrado en GitHub», «GitHub no da acceso» o «Privado: no se publica». Si GitHub lo movió o lo renombró, además dice «GitHub lo movió a {usuario/repositorio}: actualizá la URL»: la URL curada nunca se cambia sola. En el diálogo de edición, bajo **Descripción**, aparece «Descripción en GitHub: …» (solo lectura, como referencia para curar la tuya) y, si **Lenguaje** está vacío, su placeholder dice «De GitHub: {lenguaje}»: el lenguaje que escribas manda; vacío, se usa el de GitHub. Las stars, los lenguajes con porcentaje, los topics, el último push y el archivado **no se editan acá**: los trae la sincronización (B18). El aviso del bloque no suma ningún ítem a la barra del panel.
 
-**Acciones y avisos:** Borrar pide confirmación («Se borrará "…". Esta acción no se puede deshacer.» para un proyecto; para un repositorio aclara que el de GitHub no se toca). Un JSON inválido en estadísticas cuenta como cambio y bloquea el envío. Los repositorios ocultos se marcan con la insignia **Oculto**; el diálogo de un repositorio avisa de los cambios sin guardar como los demás. Con menos de 2 repositorios la sección no se muestra en ningún perfil: el bloque vacío lo recuerda.
+**Acciones y avisos:** Borrar pide confirmación («Se borrará "…". Esta acción no se puede deshacer.» para un proyecto; para un repositorio aclara que el de GitHub no se toca y, si tiene evidencia de GitHub, que también se borra). Un JSON inválido en estadísticas cuenta como cambio y bloquea el envío. Los repositorios ocultos se marcan con la insignia **Oculto**; el diálogo de un repositorio avisa de los cambios sin guardar como los demás. Con menos de 2 repositorios la sección no se muestra en ningún perfil: el bloque vacío lo recuerda.
 
 ![Proyectos y enlaces sociales](manual/tc27-proyectos.jpg)
 
@@ -593,18 +603,19 @@ Ruta: `/admin/proyectos`. Proyectos destacados, repositorios de GitHub y enlaces
 
 ### B8 — Perfiles
 
-Ruta: `/admin/perfiles`. Lista de perfiles curados con su slug, visibilidad, taxonomía y visitas, y las marcas `Archivado` y `No enumerado`. Por fila: abrir en el portafolio, editar, **Duplicar** y borrar. Por defecto la lista **oculta los archivados**: **Mostrar** (`?estado=activos|archivados|todos`) los trae, y el conteo («Mostrando 8 de 9 perfiles») avisa que hay alguno fuera de la vista. **Buscar perfiles** (`?q=`) mira título (ES y EN), slug, tipo de rol y tecnología destacada, y el interruptor **Agrupar por tipo de rol** (`?agrupar=rol`) separa la lista en grupos («Sin tipo de rol» primero, luego en el orden de la API) con un encabezado por grupo (TC-57). **Nuevo perfil** abre el constructor vacío y **Desde una vacante** abre la pantalla B17, que arma un borrador a partir de una vacante.
+Ruta: `/admin/perfiles`. Lista de perfiles curados con su slug, visibilidad, taxonomía y visitas, y las marcas `Archivado` y `No enumerado`. Cada perfil no archivado lleva su **semáforo de salud** (change `add-curated-profile-health`): **Listo**, **Con avisos** o **Con errores**, con ícono y texto además del color; es un enlace a la pestaña **Publicación** de su ficha y su nombre accesible dice «Salud de {slug}: Con avisos, 1 aviso». **Listo** significa que no hay errores ni avisos (las sugerencias no cambian el nivel); los archivados no se pintan. Sale de una sola petición para toda la lista y, si falla, las filas quedan sin semáforo y sin ningún aviso (TC-65). Por fila: abrir en el portafolio y editar a la vista, y **Duplicar** y **Borrar** en el menú **Más acciones de …** (TC-61). Por defecto la lista **oculta los archivados**: **Mostrar** (`?estado=activos|archivados|todos`) los trae, y el conteo («Mostrando 8 de 9 perfiles») avisa que hay alguno fuera de la vista. **Buscar perfiles** (`?q=`) mira título (ES y EN), slug, tipo de rol y tecnología destacada, y el interruptor **Agrupar por tipo de rol** (`?agrupar=rol`) separa la lista en grupos («Sin tipo de rol» primero, luego en el orden de la API) con un encabezado por grupo (TC-57). **Nuevo perfil** abre el constructor vacío y **Desde una vacante** abre la pantalla B17, que arma un borrador a partir de una vacante.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
-| Acciones por fila | botones | — | Abrir, Editar, Duplicar, Borrar | `ejemplo-backend` |
+| Acciones por fila | botones | — | Abrir y Editar a la vista; Duplicar y Borrar en «Más» | `ejemplo-backend` |
+| Semáforo de salud | enlace con insignia | — | Listo, Con avisos o Con errores; lleva a `?tab=publicacion`; no se pinta en archivados (TC-65) | `ejemplo-dirigido` |
 
 | Mensaje | Cuándo |
 |---|---|
 | Todavía no hay perfiles curados | La lista está vacía. |
 | Ningún resultado | La búsqueda y los filtros no dejan ninguna fila (la API sí devolvió ítems). **Limpiar filtros** quita `q` y el filtro de la lista y conserva los demás parámetros. |
 
-**Acciones y avisos:** **Duplicar** pide confirmar: la copia nace privada y sin enumerar, sin token ni visitas ni archivo, y se abre en el constructor. **Borrar** advierte que se pierden las visitas y sugiere archivar.
+**Acciones y avisos:** **Duplicar** pide confirmar: la copia nace privada y sin enumerar, sin token ni visitas ni archivo, y se abre en el constructor. **Borrar** advierte qué se pierde (las visitas, los enlaces de seguimiento activos y las postulaciones que quedan sin perfil vinculado, omitiendo lo que vale cero) y ofrece **Archivar en su lugar** (TC-61).
 
 Es la entrada al constructor (B9 a B13).
 
@@ -634,17 +645,17 @@ Ruta: `/admin/perfiles/:id`. Primera de las cuatro pestañas del constructor (**
 | Ya existe un perfil con ese slug | La API respondió 409: el slug es de otro perfil o es el alias de otro. |
 | Revisá los campos marcados | Guardar con errores de validación. |
 
-**Acciones y avisos:** Cambiar el slug de un perfil guardado deja el anterior como **alias** (R4). Salir con cambios abre **Tenés cambios sin guardar** (TC-28). El pie de la pantalla es una barra fija con **Volver** (a la izquierda) y **Guardar** (a la derecha): **Guardar** está deshabilitado mientras no haya cambios y, con cambios, la barra dice «Cambios sin guardar». **Ctrl/Cmd+S** hace lo mismo que **Guardar** desde cualquier pestaña y no hace nada sin cambios; un guardado en curso no se repite. Desde 1280 px la vista previa queda fija a la derecha mientras se baja por la pestaña; por debajo de 1280 px un conmutador **Editar / Vista previa** muestra una columna por vez (TC-58).
+**Acciones y avisos:** Cambiar el slug de un perfil guardado deja el anterior como **alias** (R4). Salir con cambios abre **Tenés cambios sin guardar** (TC-28). El pie de la pantalla es una barra fija con **Volver** (a la izquierda) y **Guardar** (a la derecha): **Guardar** está deshabilitado mientras no haya cambios y, con cambios, la barra dice «Cambios sin guardar». **Ctrl/Cmd+S** hace lo mismo que **Guardar** desde cualquier pestaña y no hace nada sin cambios; un guardado en curso no se repite. Si la sesión venció con cambios sin guardar y elegiste **Ir al login** (B1), al volver a la ficha el aviso «Hay cambios sin guardar de las HH:MM que se interrumpieron porque venció la sesión.» ofrece **Recuperar** (devuelve el borrador, que sigue «sin guardar») o **Descartar**; si el perfil cambió mientras tanto, agrega «El perfil cambió después; si recuperás y guardás, esos cambios se reemplazan.». La copia vive solo en la memoria de la pestaña: no se guarda en `localStorage` ni `sessionStorage`, no se hace si no había cambios y **una recarga o cerrar sesión la borran** (TC-59). Desde 1280 px la vista previa queda fija a la derecha mientras se baja por la pestaña; por debajo de 1280 px un conmutador **Editar / Vista previa** muestra una columna por vez (TC-58).
 
 ![Constructor, pestaña Identidad](manual/tc12b-identidad.jpg)
 
 ### B10 — Constructor · Selección
 
-Ruta: `/admin/perfiles/:id`. Qué entra en el perfil. Los **Tags de filtrado** se activan como chips (abajo, los tags disponibles en los datos: de experiencias, skills, proyectos y repositorios). Después vienen cuatro bloques, **Experiencias**, **Skills** (agrupadas por categoría, con un buscador), **Proyectos** y **Repositorios**, y en cada fila los botones **Incluir** y **Excluir**.
+Ruta: `/admin/perfiles/:id`. Qué entra en el perfil. Los **Tags de filtrado** son un campo con sugerencias (change `add-tag-autocomplete`): lo escrito que ningún ítem lleva se ofrece como «Agregar "x" — tag nuevo: ningún ítem lo usa», y una sugerencia o un chip elegido dice «ningún ítem lo usa» o «solo en ítems ocultos» si no lo lleva ningún ítem visible (el mismo criterio que la sugerencia de **Revisión**; las skills siempre cuentan como visibles). Debajo sigue la fila de chips con los tags disponibles en los datos, de experiencias, skills, proyectos y repositorios, que se activan con un clic (TC-64). Después vienen cuatro bloques, **Experiencias**, **Skills** (agrupadas por categoría, con un buscador), **Proyectos** y **Repositorios**, y en cada fila los botones **Incluir** y **Excluir**.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
-| Tags de filtrado | chips | No | Sin tags entran todas las experiencias visibles | `java` · `microservices` |
+| Tags de filtrado | chips con sugerencias y marcas | No | Sin tags entran todas las experiencias visibles; una marca avisa si ningún ítem visible lo lleva (TC-64) | `java` · `microservices` |
 | Incluir (por experiencia) | botón | No | Fuerza la inclusión; solo de ítems visibles | Brújula Demo en `ejemplo-overrides` |
 | Excluir (por experiencia) | botón | No | Fuerza la exclusión; siempre gana | Atlas Demo en `ejemplo-overrides` |
 | Buscar skill | texto | No | Filtra las skills por nombre (sin distinguir mayúsculas ni acentos); no busca por categoría y no cambia el perfil | `kot` deja solo Kotlin |
@@ -697,7 +708,7 @@ Ver R5 (Ajustar el tema y el acento).
 
 ### B12 — Constructor · Publicación
 
-Ruta: `/admin/perfiles/:id`. Los tres ejes: **Visibilidad**, **Enumerar en la home y el sitemap** y **Archivado**, más el **Link público** (copiar y abrir), **Descargar JSON Resume**, **Compartir en LinkedIn**, los **Enlaces de seguimiento** y el aviso de faltantes de traducción.
+Ruta: `/admin/perfiles/:id`. Los tres ejes: **Visibilidad**, **Enumerar en la home y el sitemap** y **Archivado**, más el **Link público** (copiar y abrir), el bloque **Antes de publicar** (la salud del perfil, TC-65), **Descargar JSON Resume**, **Compartir en LinkedIn**, los **Enlaces de seguimiento**, el bloque **Actividad · últimos 30 días** (TC-66), el aviso de faltantes de traducción y, en un perfil que salió de una vacante, la línea «Creado desde la vacante» con un enlace a su análisis (TC-67).
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -721,6 +732,12 @@ Ruta: `/admin/perfiles/:id`. Los tres ejes: **Visibilidad**, **Enumerar en la ho
 | Los links no resuelven: un perfil privado responde 404. | Aviso sobre los enlaces de un perfil privado. |
 | Los links no resuelven: el perfil está archivado y responde 404. | Aviso sobre los enlaces de un perfil archivado. |
 | El perfil es protegido: el link incluiría el token y publicarlo en LinkedIn lo expondría. | Motivo por el que **Compartir en LinkedIn** está deshabilitado en un perfil protegido. |
+| Guardá el perfil para revisar su salud. | Perfil nuevo, sin guardar: **Antes de publicar** todavía no tiene qué revisar. |
+| Refleja lo último guardado. Guardá para volver a revisar. | Hay cambios sin guardar: la salud sale de lo guardado, no del borrador. |
+| No se pudo revisar la salud del perfil. | La consulta falló; **Reintentar** la repite. El resto de la pestaña no cambia. |
+| Guardá el perfil para ver su actividad. | Perfil nuevo, sin guardar: **Actividad · últimos 30 días** todavía no tiene qué mostrar y no pide nada. |
+| Nadie abrió este perfil en los últimos 30 días. | Ningún visitante de persona en los últimos 30 días; las visitas propias o de bots, si las hay, están en **Por tipo** del Dashboard. |
+| No se pudo cargar la actividad del perfil. | La consulta falló; **Reintentar** la repite. El resto de la pestaña no cambia. |
 | Revocar enlace de seguimiento | Título del diálogo de **Revocar**. |
 | El link sigue abriendo el perfil, pero sus visitas dejan de atribuirse a este enlace. Sus aperturas pasadas se conservan. La revocación no se deshace. | Texto del diálogo de **Revocar**. |
 | Este link no resuelve: un perfil privado responde 404. Usalo para borradores. | Aviso bajo el link de un perfil privado. |
@@ -730,9 +747,30 @@ Ruta: `/admin/perfiles/:id`. Los tres ejes: **Visibilidad**, **Enumerar en la ho
 
 **Acciones y avisos:** **Archivar** → confirmar. **Desarchivar** vuelve al estado anterior. El aviso de faltantes (`Falta 1 traducción en EN`) vive acá, bajo el link. **Ctrl/Cmd+S** guarda el perfil desde esta pestaña, también con el foco en la etiqueta de un enlace de seguimiento: la etiqueta no se guarda con el atajo sino con su propio botón (TC-58).
 
+**Antes de publicar.** Debajo del link público, el bloque muestra el nivel del perfil (**Listo**, **Con avisos** o **Con errores**), los conteos y, en una línea, las visitas humanas de los últimos 30 días y los enlaces de seguimiento activos. Los hallazgos salen de los mismos que lista **Revisión** (B16), filtrados por lo que este perfil muestra: las referencias huérfanas o en conflicto, los tags sin coincidencias, la falta de experiencias, las visitas y las traducciones faltantes **de los ítems que el perfil incluye**, más dos chequeos que solo existen acá. Se agrupan en **Errores**, **Avisos** y **Sugerencias**, cada uno con **Abrir**, que lleva a la pestaña donde se corrige (Selección, Identidad, Diseño o Publicación). Las traducciones faltantes se agrupan por idioma en un desplegable cerrado («Faltan 3 textos en inglés»). Nunca bloquea nada: **Guardar**, el link y la visibilidad funcionan igual con errores. No se pinta en un perfil archivado (no resuelve y no se revisa). El nivel es el peor entre errores y avisos; las sugerencias no lo cambian. Las **visitas en 30 días** cuentan solo las de personas (no las tuyas ni las de bots), de los 30 días calendario UTC con hoy incluido, la misma ventana que el Dashboard.
+
+| Chequeo de secciones | Severidad | Cuándo |
+|---|---|---|
+| `section.single-item` | aviso | La sección **Experiencia**, **Skills** o **Proyectos** muestra un solo ítem. |
+| `section.empty` | sugerencia | Una sección pedida (en el orden del perfil y no oculta) no se muestra: no tiene ítems, o **Repositorios** tiene uno y necesita dos. |
+
+| Hallazgo | Pestaña a la que lleva **Abrir** |
+|---|---|
+| Referencia huérfana o en conflicto, tag sin coincidencias, sin experiencias | **Selección** |
+| Traducción faltante del título, titular, descripción o tipo de rol | **Identidad** |
+| `section.single-item` y `section.empty` | **Diseño** |
+| Sin visitas recientes | **Publicación** |
+| Cualquier otro | la ficha, sin pestaña |
+
 **Enlaces de seguimiento** (solo con el perfil guardado; usan siempre lo guardado, no el borrador): cada fila muestra la etiqueta (se renombra en el lugar), el portal, las **aperturas** de personas, la última apertura y el estado. **Copiar link** pone en el portapapeles la URL absoluta con `?via=<código>` (con `token` antes si el perfil es protegido). **Revocar** pide confirmar y no se deshace: el link sigue abriendo, pero deja de atribuirse. Las tuyas y las de bots no cuentan como aperturas. **Compartir en LinkedIn** reusa un enlace propio mientras esté activo y solo abre la página de compartir: no publica nada.
 
+**Actividad · últimos 30 días.** Después de los enlaces de seguimiento, para un perfil guardado: las **visitas de personas** de los últimos 30 días con la misma comparación que el Dashboard («+4 frente a los 30 días anteriores (3)»), **Aperturas por enlace** (etiqueta, portal, `revocado` y visitas, más una fila final **Sin enlace**) y **Ver en el Dashboard**, que abre `/admin?perfil=<id>`. Usa la misma consulta que el Dashboard filtrado (`/api/admin/analytics/views` con `profileId`), así que si el Dashboard filtrado se abrió hace menos de 5 minutos no sale una petición nueva. Mira lo **guardado**: los cambios sin guardar no lo mueven. Las aperturas de este bloque son **de los últimos 30 días**; las de **Enlaces de seguimiento** son **de toda la historia del enlace**, por eso pueden diferir. Sin visitas de personas muestra «Nadie abrió este perfil en los últimos 30 días.»; con el perfil sin guardar, «Guardá el perfil para ver su actividad.» y ninguna petición. Es el mismo número que **visitas humanas en 30 días** de **Antes de publicar**.
+
+**Registrar postulación.** Debajo de los enlaces, el botón **Registrar postulación** abre `/admin/postulaciones?nueva=1&perfil={id}` con el diálogo precargado desde este perfil y la casilla del enlace marcada (TC-62). Con el perfil sin guardar está deshabilitado: «Guardá el perfil primero para registrar una postulación.»
+
 ![Constructor, pestaña Publicación](manual/tc16-publicacion.jpg)
+
+![Actividad de un perfil en la pestaña Publicación](manual/tc66-actividad.jpg)
 
 ![Enlaces de seguimiento en Publicación](manual/tc41-enlaces.jpg)
 
@@ -756,6 +794,8 @@ Ruta: `/admin/perfiles/:id`. A la derecha del constructor, con los componentes r
 
 **Acciones y avisos:** La vista previa refleja el borrador sin guardar: tocar el Slug o un tag la recalcula. Con `ejemplo-borrador` en EN, la pestaña Publicación muestra `Falta 1 traducción en EN`. **Modo** cambia cómo se ve el borrador sin volver a pedirlo al servidor: **Escritorio** es el diseño de siempre; **Móvil** lo muestra en un marco de 375 × 812 px (un `iframe` sin dirección, con los estilos del panel copiados), con las secciones de varias columnas apiladas y sin animaciones de entrada, y no pide ninguna ruta pública ni cuenta visitas; **Impresión** muestra la hoja de una página sobre papel **A4** o **Carta**, con las márgenes de 12 mm y la marca «Fin de la página 1». El aviso bajo el conmutador es un **cálculo aproximado**: «Entra en una hoja según un cálculo aproximado.» o «Puede ocupar más de una hoja. Es un cálculo aproximado: el PDF real puede variar.»; la fuente de verdad es `npm run print:check`, que genera el PDF real (TC-31 y TC-58). Cambiar de modo o de papel no se guarda en el perfil ni cuenta como cambio sin guardar; sí vive en la URL, así que recargar abre el mismo modo.
 
+**Proponer traducción** (change `add-ai-translation-assist`). Con la vista previa en **EN** y la IA encendida, el aviso de faltantes muestra el botón **Proponer traducción**; con cambios sin guardar queda deshabilitado con «Guardá los cambios para proponer traducciones». El diálogo estima el costo antes de gastar, pide dos muestras por campo, elige la mejor con un juez que no usa IA (conserva cifras y términos protegidos, largo razonable; si no decide, muestra las dos como empate) y no guarda nada hasta que pulsás **Aplicar**. Un texto con un dato que no puede salir (por ejemplo un email) no se envía. Ver TC-69.
+
 ![Vista previa en inglés con un borrador sin guardar](manual/tc17-preview-en.jpg)
 
 ![Aviso de faltantes de traducción](manual/tc32-faltantes.jpg)
@@ -766,7 +806,7 @@ Ruta: `/admin/perfiles/:id`. A la derecha del constructor, con los componentes r
 
 ### B14 — Cuenta
 
-Ruta: `/admin/cuenta`. Se llega desde el menú **Cuenta** de la barra superior, con **Cuenta y contraseña**; el mismo menú tiene **Cerrar sesión**. Muestra el nombre y el email del administrador (solo lectura) y el formulario **Cambiar contraseña**. Al cambiarla se **cierran las sesiones abiertas en otros navegadores y dispositivos**; la sesión que hizo el cambio sigue, porque el servidor le emite una cookie nueva. Ninguna contraseña ni token toca `localStorage` ni `sessionStorage`.
+Ruta: `/admin/cuenta`. Se llega desde el menú **Cuenta** de la barra superior, con **Cuenta y contraseña**; el mismo menú tiene **Cerrar sesión**. Muestra el nombre y el email del administrador (solo lectura) y el formulario **Cambiar contraseña**. Al cambiarla se **cierran las sesiones abiertas en otros navegadores y dispositivos**; la sesión que hizo el cambio sigue, porque el servidor le emite una cookie nueva. Esa cookie nueva trae un vencimiento nuevo y el aviso «Tu sesión vence a las…» se reprograma con él (TC-59). Ninguna contraseña ni token toca `localStorage` ni `sessionStorage`.
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -787,13 +827,13 @@ Ruta: `/admin/cuenta`. Se llega desde el menú **Cuenta** de la barra superior, 
 | No pudimos contactar al servidor. Intentá de nuevo. | Cualquier otro error. |
 | Contraseña actualizada. Se cerraron las sesiones de otros dispositivos. | Aviso de éxito; los tres campos quedan vacíos. |
 
-**Acciones y avisos:** Si la sesión se revocó (otro dispositivo cambió la contraseña) o venció, la próxima petición del panel da 401 y vuelve al login. Los `curl` con un `TOKEN` anterior al cambio también dan 401 (ver § 0). Si perdiste la contraseña, la recuperación es `npm run admin:bootstrap` desde la terminal: en producción exige 12 caracteres o más y rechaza la contraseña de ejemplo de `.env.example` (fuera de producción acepta desde 8) y también cierra todas las sesiones.
+**Acciones y avisos:** Si la sesión se revocó (otro dispositivo cambió la contraseña) o venció, la próxima petición del panel da 401 y vuelve al login. Con la sesión abierta en la pantalla, el 401 abre el cuadro **Tu sesión venció** (B1) en lugar de sacarte de ahí; al recargar la página sin sesión, sí va al login. Los `curl` con un `TOKEN` anterior al cambio también dan 401 (ver § 0). Si perdiste la contraseña, la recuperación es `npm run admin:bootstrap` desde la terminal: en producción exige 12 caracteres o más y rechaza la contraseña de ejemplo de `.env.example` (fuera de producción acepta desde 8) y también cierra todas las sesiones.
 
 ![Cuenta con el aviso de repetición distinta](manual/bo-cuenta.jpg)
 
 ### B15 — Postulaciones
 
-Ruta: `/admin/postulaciones`. Tu seguimiento personal de procesos: a quién te postulaste, en qué estado está y **si abrieron el enlace** que mandaste. Solo existe en el panel: ninguna ruta pública, el sitemap ni el head de un perfil muestran nada de esto. La lista se filtra por **Estado** (**Activas** por defecto, **Todas** o uno) y el filtro vive en la URL (`?estado=interviewing`), no en `localStorage`. **Buscar postulaciones** (`?q=`) filtra en el cliente por empresa o puesto lo que ya devolvió la API para ese estado (sin pedir nada nuevo); el filtro **Estado** es un selector de la misma barra y deja de pisar los demás parámetros de la URL (TC-57). **Exportar CSV** exporta por estado y no tiene en cuenta la búsqueda. Columnas: Empresa y puesto, Estado, Portal, Perfil, Enlace y Postulada; **Editar** y **Borrar** (con confirmación) por fila. Cada estado se muestra con un ícono delante del texto (TC-56): **Por postular** un círculo, **Postulada** un avión de papel, **En entrevistas** un globo de diálogo, **Oferta** un regalo, **Aceptada** una tilde, **Rechazada** una cruz y **Retirada** una flecha de retorno. **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58).
+Ruta: `/admin/postulaciones`. Tu seguimiento personal de procesos: a quién te postulaste, en qué estado está y **si abrieron el enlace** que mandaste. Solo existe en el panel: ninguna ruta pública, el sitemap ni el head de un perfil muestran nada de esto. La lista se filtra por **Estado** (**Activas** por defecto, **Todas** o uno) y el filtro vive en la URL (`?estado=interviewing`), no en `localStorage`. **Buscar postulaciones** (`?q=`) filtra en el cliente por empresa o puesto lo que ya devolvió la API para ese estado (sin pedir nada nuevo); el filtro **Estado** es un selector de la misma barra y deja de pisar los demás parámetros de la URL (TC-57). **Exportar CSV** exporta por estado y no tiene en cuenta la búsqueda. Columnas: Empresa y puesto, Estado, Portal, Perfil, Enlace, Seguimiento y Postulada; **Editar** y **Borrar** (con confirmación) por fila. Cada estado se muestra con un ícono delante del texto (TC-56): **Por postular** un círculo, **Postulada** un avión de papel, **En entrevistas** un globo de diálogo, **Oferta** un regalo, **Aceptada** una tilde, **Rechazada** una cruz y **Retirada** una flecha de retorno. **Ctrl/Cmd+S** guarda el diálogo abierto cuando tiene cambios y no hace nada si no los tiene; el aviso de cambios sin guardar no cambia (TC-58).
 
 | Campo | Tipo | Obligatorio | Validación | Ejemplo |
 |---|---|---|---|---|
@@ -805,7 +845,9 @@ Ruta: `/admin/postulaciones`. Tu seguimiento personal de procesos: a quién te p
 | Portal | texto | No | Minúsculas, números y guiones, hasta 32; no empieza con guion. Elegir un enlace con portal completa uno vacío | linkedin |
 | Perfil | selector | No | Un perfil curado existente (puede estar archivado) | ejemplo-backend |
 | Enlace | selector | No | Solo enlaces `MANUAL` del perfil elegido, activos o revocados; deshabilitado sin perfil. Un enlace solo puede estar en una postulación | Cobalto — Laura, RR. HH. |
+| Próxima acción | fecha | No | Solo en estados en curso (se vacía al cerrarse); hasta 365 días adelante; el pasado se admite | 2026-11-12 |
 | Notas | texto largo | No | Hasta 5000 caracteres. No guardes datos de contacto de personas | Primera llamada con RR. HH. |
+| Idioma de lo enviado | selector | No | Solo al elegir *Postulada* con un perfil y sin versión enviada vigente: **Automático** (el idioma de la vacante si es `es` o `en`; si no, español), **Español** o **English** | English |
 
 **Transiciones de estado** (la tabla vive en el servidor; el selector solo ofrece las válidas y un cambio inválido da 422 sin guardar nada, ni siquiera las notas que se editaron en el mismo guardado):
 
@@ -830,6 +872,7 @@ Ruta: `/admin/postulaciones`. Tu seguimiento personal de procesos: a quién te p
 | Usá como máximo 2048 caracteres | La URL de la vacante pasa de 2048 caracteres. |
 | Usá solo minúsculas, números y guiones (hasta 32) | El portal tiene otros caracteres o más de 32. |
 | La fecha no puede ser futura | La fecha de postulación es posterior a hoy. |
+| Elegí una fecha dentro del próximo año | La próxima acción pasa de 365 días adelante. |
 | Ese cambio de estado no está permitido. Elegí uno de la lista. | La API respondió 422: otra pestaña cambió el estado antes. El diálogo sigue abierto; recargá la lista. |
 | Ese enlace ya está asociado a otra postulación. | La API respondió 409. El diálogo sigue abierto; elegí otro enlace. |
 | Postulación creada | Aviso de éxito al crear. |
@@ -839,14 +882,32 @@ Ruta: `/admin/postulaciones`. Tu seguimiento personal de procesos: a quién te p
 | Todavía no registraste postulaciones | No hay ninguna y el filtro es **Todas**. |
 | Ningún resultado | La búsqueda y los filtros no dejan ninguna fila (la API sí devolvió ítems). **Limpiar filtros** quita `q` y el filtro de la lista y conserva los demás parámetros. |
 | No hay postulaciones con este estado | No hay ninguna con el filtro elegido (**Activas** u otro estado). |
+| No encontramos esa vacante: completá los datos a mano. | `?vacante=` apunta a una vacante que no existe (o ya se borró): el diálogo abre vacío. |
+| Esa vacante ya no existe. Registrá la postulación sin ella. | La vacante se borró entre que abriste el diálogo y pulsaste **Registrar** (400). |
+| Ese perfil ya no existe. Elegí otro. | El perfil se borró en ese lapso (400). |
+| No se pudo crear el enlace. Intentá de nuevo. | La API no pudo emitir el enlace de seguimiento (409); la postulación no queda creada y se puede reintentar. |
+| Guardamos una copia del perfil tal como está ahora, para comparar después. | Al elegir *Postulada* con un perfil vinculado, junto a **Idioma de lo enviado**. |
+| Sin perfil vinculado no se guarda la versión enviada. | Al elegir *Postulada* sin perfil. |
+| Sin versión enviada: la postulación no tenía un perfil vinculado al pasar a Postulada. | Una postulación postulada sin versión. |
+| No cambió nada desde que lo enviaste. | En **Versión enviada**, cuando el perfil de hoy es igual a lo enviado. |
+| El perfil ya no existe: solo se puede ver lo enviado. | En **Versión enviada**, cuando el perfil se borró; **Descargar lo enviado** sigue disponible. |
+| No se pudo cargar la versión enviada. Intentá de nuevo. | Falló la lectura; **Reintentar** la repite. |
+| Copiamos el enlace al portapapeles. | Aviso de éxito del paso «Listo» (se intenta una sola vez, sola). |
+| No se pudo copiar: usá Copiar enlace. | El navegador negó el portapapeles; **Copiar enlace** lo reintenta. |
 
 **Acciones y avisos:** **Abierto el…** es la fecha de la **primera apertura de una persona** del enlace asociado (`firstOpenedAt`), en tu fecha local, o **Sin abrir** si nadie lo abrió. No cuentan tus visitas con la sesión del panel ni las de bots, igual que en **Por enlace** del Dashboard; la cantidad de aperturas está en el `title` de la celda. Si mandaste el link antes de registrar la postulación, esas aperturas previas también cuentan: el enlace es de esa postulación. **Sin datos de contacto.** Bajo **Notas** el diálogo avisa «No guardes datos de contacto de personas»: la plataforma no tiene campos de nombre, email ni teléfono del reclutador y la API rechaza cualquier campo desconocido con 400. **Exportar CSV** descarga las postulaciones con el filtro vigente (`postulaciones-AAAA-MM-DD.csv`, 14 columnas: Empresa, Puesto, Estado, Portal, URL de la vacante, Fecha de postulación, Último cambio de estado, Perfil, Enlace, Abierto el, Aperturas, Notas, Creada y Actualizada). Está en UTF-8 con BOM, separado por comas y con todas las celdas entre comillas. Una celda que empieza con `=`, `+`, `-`, `@`, tabulación o retorno de carro lleva un apóstrofo delante, para que la planilla no la ejecute como fórmula: se ve `'=1+1` como texto. **Para abrirlo:** en Excel, **Datos → Desde texto/CSV**, origen UTF-8 y delimitador coma (con doble clic suele alcanzar); en Google Sheets o LibreOffice, **Archivo → Importar**. La franja del Dashboard (B2) resume el estado actual: «Postulaciones activas: 3 · 2 postuladas · 1 con oferta» con el enlace **Ver postulaciones**; no depende del rango de fechas.
+
+**Seguimiento** (change `add-application-follow-up`). La columna **Seguimiento** junta tres señales y muestra «—» si no hay ninguna: la **próxima acción** (**Hoy**, una fecha o **Vencida el…** en rojo), la insignia **Estancada** y «La abrieron hoy / ayer / hace N días» cuando una persona abrió el enlace después de postular. La próxima acción es una **fecha** sin hora (campo **Próxima acción** del diálogo, con **En 3 días**, **En 1 semana** y **Quitar**): solo se carga en estados en curso, puede ser pasada y no pasa de un año adelante; al pasar a Aceptada, Rechazada o Retirada se vacía sola. **Estancada** es una postulación sin cambios de estado más tiempo que su umbral (Por postular 7 días, Postulada 14, En entrevistas 10, Oferta 5) y sin una próxima acción futura: agendar una la pospone hasta ese día. «Estancada» la calcula el servidor con su reloj; **Hoy** y **Vencida** se deciden con el día local de tu navegador. Una apertura reciente del enlace no cuenta como «para hoy». Arriba de la lista, el bloque **Para hacer hoy** resume las activas («2 para hoy · 1 estancada») con **Ver para hoy** y **Ver estancadas**, y el selector **Seguimiento** (`?seguimiento=hoy|estancadas`, **Todas** por defecto) filtra la lista; **Para hoy** va de la acción más vencida a la menos y **Estancadas** de la más antigua a la más nueva. El menú de la fila (**Seguimiento de …**) pasa la postulación de estado, agenda la próxima acción y la quita sin abrir el diálogo, con un solo `PATCH`. Los avisos «Próxima acción quitada» y «Próxima acción: …» confirman el cambio (TC-63).
+
+**Registrar en un paso** (change `add-application-from-job-posting`). **Registrar postulación** abre el mismo diálogo ya precargado, desde la vacante (B17, `?nueva=1&vacante=`) o desde **Publicación** de un perfil (B12, `?nueva=1&perfil=`): Empresa, Puesto, URL y Portal salen de la vacante (el portal solo para Greenhouse, Lever y Ashby; el JSON-LD y el texto pegado lo dejan vacío) y el Perfil, del perfil de origen. La postulación nace **Por postular** («Empieza como Por postular: copiá el enlace, postulate y cambiá el estado.») y la casilla **Crear enlace de seguimiento** viene marcada cuando hay perfil: un solo **Registrar** crea la postulación y su enlace (etiqueta «Empresa · Puesto», hasta 80 caracteres) y pasa al paso **Listo**, que muestra el enlace de solo lectura, intenta copiarlo y ofrece **Copiar enlace**. Si el perfil es privado o está archivado, el diálogo avisa que el enlace responde 404 hasta que lo publiques o lo desarchives. Sin la casilla (o sin perfil) la postulación se crea sola y se cierra con «Postulación creada». Registrar dos veces lo mismo (doble clic) devuelve la misma postulación: «Esta postulación ya estaba registrada». Al editar una postulación nacida de una vacante aparece el vínculo «Registrada desde la vacante …» hacia esa vacante; si la vacante se borra, la postulación se conserva sin el vínculo.
+
+**Versión enviada** (change `add-sent-profile-snapshot`). Al pasar una postulación con perfil a *Postulada* (alta o edición), el servidor guarda una copia del perfil tal como estaba, en formato JSON Resume y en el idioma elegido en **Idioma de lo enviado**. Se guarda **una sola vez**: reabrir una rechazada o retirada conserva la primera, con su fecha. **Ver qué cambió** (en el diálogo) o **Ver versión enviada** (en el menú de la fila) abre «Versión enviada — <empresa>», con la fecha, el idioma, el perfil y los cambios por sección (Encabezado, Experiencia, Educación, Certificaciones, Skills, Idiomas, Proyectos) como *Agregado*, *Quitado* y *Cambió*, y **Descargar lo enviado** baja el JSON tal como se guardó (`<slug>.<idioma>.enviado-AAAA-MM-DD.resume.json`). Cambiar la fecha de inicio de una experiencia se ve como una quitada y otra agregada. En el diálogo de la postulación, la línea dice «Versión enviada el {fecha}» con **Ver qué cambió**; al reabrir una que ya la tiene, «Se conserva la versión enviada el {fecha}.» y no hay selector de idioma; y si ya se purgó, «La versión enviada se purgó el {fecha}, 180 días después de cerrar la postulación.». La copia se vacía 180 días después de cerrar la postulación (*Aceptada*, *Rechazada* o *Retirada*): `npm run sent-snapshots:purge` simula y `-- --apply` escribe (TC-68).
 
 ![Postulaciones con el filtro Todas](manual/bo-postulaciones.jpg)
 
 ### B16 — Revisión
 
-Ruta: `/admin/revision`. Se llega con el ítem **Revisión** del menú (después de **Perfiles curados**). Contrasta el CV consigo mismo y lista lo que se contradice, con el ítem exacto y un enlace **Abrir** para corregirlo. **Es solo lectura: nada se corrige solo.** La pantalla vuelve a pedir los hallazgos cada vez que se entra; mientras está abierta, **Volver a revisar** actualiza la lista después de corregir.
+Ruta: `/admin/revision`. Se llega con el ítem **Revisión** del menú (después de **Perfiles curados**). Contrasta el CV consigo mismo y lista lo que se contradice, con el ítem exacto y un enlace **Abrir** para corregirlo. **Es solo lectura: nada se corrige solo.** La pantalla vuelve a pedir los hallazgos cada vez que se entra; mientras está abierta, **Volver a revisar** actualiza la lista después de corregir. En la barra, el ítem **Revisión** lleva un **contador** (change `add-curated-profile-health`) con la suma de errores y avisos, rojo si hay algún error y de aviso si solo hay avisos; las sugerencias no suman y con 0 no se muestra. El número es decorativo y el nombre accesible del enlace lo completa: «Revisión, 2 errores y 3 avisos». Está en la barra y en el menú móvil, comparte la consulta con esta pantalla y se vuelve a pedir después de cualquier cambio de contenido (experiencias, skills, perfiles, Portada, formación, proyectos, enlaces); si la consulta falla no hay contador ni aviso (TC-65).
 
 Arriba, el resumen («1 error · 2 avisos · 1 sugerencia», en singular cuando el número es 1) y una línea de experiencia: «Experiencia: 11 años declarados; las fechas suman 11 años y 11 meses». Debajo, los hallazgos en tres bloques —**Errores**, **Avisos** y **Sugerencias**— y, dentro de cada uno, por tipo de ítem; los bloques vacíos no se muestran. Cada severidad se distingue por su título y su ícono, no solo por el color.
 
@@ -856,7 +917,7 @@ Arriba, el resumen («1 error · 2 avisos · 1 sugerencia», en singular cuando 
 | Aviso | Probablemente es un descuido y lo ve un reclutador. |
 | Sugerencia | Conviene mirarlo, pero suele ser legítimo (una certificación vencida, dos trabajos «actuales»). |
 
-**Las 14 reglas:**
+**Las 15 reglas:**
 
 | Código | Severidad | Qué detecta |
 |---|---|---|
@@ -874,6 +935,7 @@ Arriba, el resumen («1 error · 2 avisos · 1 sugerencia», en singular cuando 
 | `curated.conflicting-reference` | sugerencia | El mismo id en includeIds y excludeIds (gana la exclusión). |
 | `curated.unmatched-filter-tag` | aviso | Un tag de filtro que ningún ítem visible tiene. |
 | `curated.no-experiences` | aviso | Con sus criterios, el perfil curado no muestra ninguna experiencia. |
+| `curated.no-recent-views` | sugerencia | Un perfil curado público, listado y no archivado (salvo el perfil base) sin ninguna visita de persona en los últimos 30 días. Solo aparece en la **Revisión** del panel: `npm run cv:lint` no la corre porque necesita la base. |
 
 | Texto del hallazgo (ejemplos) | Regla |
 |---|---|
@@ -881,7 +943,7 @@ Arriba, el resumen («1 error · 2 avisos · 1 sugerencia», en singular cuando 
 | {campo} no tiene un formato válido (AAAA-MM): «{valor}». · La fecha de fin ({fin}) es anterior a la de inicio ({inicio}). · Está marcada como actual y además tiene fecha de fin ({fin}). | Fechas |
 | Falta el texto en inglés de summary. · Los logros tienen 4 ítems en español y 3 en inglés. | Traducciones |
 | url no es una URL válida. · url usa http; conviene https. · Venció en 2025-12: el sitio la muestra como «Vencida». | Enlaces |
-| Con sus criterios actuales no muestra ninguna experiencia. · El tag «cobol» no coincide con ninguna experiencia, skill ni proyecto visible. | Perfiles curados |
+| Con sus criterios actuales no muestra ninguna experiencia. · El tag «cobol» no coincide con ninguna experiencia, skill ni proyecto visible. · Es público y figura en los listados, pero nadie lo visitó en 30 días: considerá archivarlo. | Perfiles curados |
 
 | Mensaje | Cuándo |
 |---|---|
@@ -890,7 +952,7 @@ Arriba, el resumen («1 error · 2 avisos · 1 sugerencia», en singular cuando 
 
 **Años de experiencia.** `yearsOfExperience` se carga a mano en **Portada**; la revisión solo avisa si contradice las fechas de las experiencias cargadas (fusiona los trabajos que se solapan y cuenta ambos meses extremos; admite redondear para arriba o para abajo). Un aviso con tus datos reales no es un error de la plataforma: si falta experiencia anterior, cargala; si no, ajustá el número. **El valor declarado no se modifica nunca.**
 
-**Abrir.** Lleva a la pantalla del ítem y abre su diálogo de edición (`?editar=<id>`, que sale de la URL al abrirse): **Experiencias**, **Skills** (categoría o skill), **Formación** (formación o certificación) y **Proyectos** (proyecto o enlace). Para el perfil base y los idiomas abre **Portada**; para un perfil curado, su ficha. Los hallazgos de errores no bloquean nada: el panel no deja guardar un dato inválido, así que un error solo puede venir de afuera del panel.
+**Abrir.** Lleva a la pantalla del ítem y abre su diálogo de edición (`?editar=<id>`, que sale de la URL al abrirse): **Experiencias**, **Skills** (categoría o skill), **Formación** (formación o certificación) y **Proyectos** (proyecto o enlace). Para el perfil base y los idiomas abre **Portada**; para un perfil curado, su ficha, en la pestaña donde se corrige el hallazgo (**Selección**, **Identidad**, **Diseño** o **Publicación**; sin pestaña si el hallazgo no tiene una mejor). Los hallazgos de errores no bloquean nada: el panel no deja guardar un dato inválido, así que un error solo puede venir de afuera del panel.
 
 **Misma revisión, sin base.** `npm run cv:lint` corre las mismas reglas sobre el archivo del seed (por defecto `docs/cv-data.json`; otro con `-- --file <ruta>`) y sale con **0** sin errores (los avisos y sugerencias no fallan), **1** con algún error y **2** si el archivo no existe o el seed lo rechaza. El CI lo corre sobre `docs/cv-data.json` y sobre el ejemplo.
 
@@ -916,7 +978,8 @@ Ruta: `/admin/perfiles/desde-vacante`. Se llega con el botón **Desde una vacant
 | URL de referencia | texto | No | `https://`; se guarda, nunca se abre desde el servidor | `https://www.linkedin.com/jobs/view/123` |
 | Casilla de cada tag con respaldo | casilla | Al menos una | Los sugeridos vienen marcados | `java`, en 14 ítems |
 | Título del perfil | texto | No | Hasta 120; sin él, el de la vacante | `Ingeniero Backend Senior` |
-| Slug (opcional) | texto | No | Minúsculas, números y guiones; sin él, empresa y puesto con el primer sufijo libre | `atlas-demo-backend` |
+| Punto de partida | opción | No | **Empezar de cero** o uno de hasta 3 perfiles sugeridos; viene marcado el primero | `ejemplo-backend` |
+| Slug (opcional) | texto | No | Minúsculas, números y guiones; sin él, un slug neutro armado con el puesto (nunca la empresa) y el primer sufijo libre | `tech-lead-java` |
 
 | Mensaje | Cuándo |
 |---|---|
@@ -930,13 +993,22 @@ Ruta: `/admin/perfiles/desde-vacante`. Se llega con el botón **Desde una vacant
 | Vacante actualizada | Ya la habías importado: se actualizó (200) y se renueva el plazo del texto. |
 | Borrador creado. Es privado hasta que lo publiques. | El perfil se creó; se abre el constructor. |
 | Vacante borrada | Se confirmó **Borrar** en la tabla. |
+| Ningún perfil comparte tags con esta vacante. | Ningún perfil curado no archivado tiene un tag en común con la vacante: queda **Empezar de cero**. |
+| No se pudieron cargar los perfiles sugeridos. | Falló la consulta de los perfiles base: queda **Empezar de cero** y **Crear borrador** sigue disponible. |
+| Este slug nombra a la empresa: quien lo vea sabrá dónde te postulaste. | El **Slug** que escribiste contiene el nombre de la empresa de la vacante. Es solo un aviso: no bloquea. |
 | Todavía no importaste vacantes | La tabla de **Vacantes importadas** está vacía. |
 
 **Cómo leer la cobertura.** «Cubre 4 de 8 requisitos detectados (50 %)» cuenta los términos que la pantalla reconoció en el título y la descripción (con un diccionario de tecnologías y temas, más tus propios tags) y cuántos de ellos existen como tags de tus datos. En **Con respaldo en tus datos** cada tag lleva una casilla y «en 14 ítems»: cuántas experiencias y proyectos visibles y skills lo tienen; los hasta 8 primeros vienen marcados. **Sin respaldo** lista lo que la vacante pide y no figura en tus datos: no tiene casilla porque un filtro con un tag que ningún ítem tiene no mostraría nada. Si ocultás una experiencia, sus tags dejan de contar y la próxima vez que abras la vacante pasan a **Sin respaldo**. Es una ayuda, no un puntaje: un término ausente puede ser un falso negativo (el diccionario no lo conoce) o un falso positivo (una palabra común).
 
-**El borrador.** **Crear borrador** crea un perfil curado **Privado** y **No enumerado**, sin token, con los tags que dejaste marcados (o cualquier otro tag de tus datos) y el titular vacío (hereda el del perfil base). El slug sale de la empresa y el puesto, con el primer sufijo libre (`-2` … `-50`), o es el que escribas (si está ocupado, 409). No guarda ningún vínculo con la vacante: borrar la vacante no cambia el perfil. Terminalo en el constructor (B9 a B12) y publicalo desde **Publicación**.
+**Punto de partida.** Debajo de la cobertura, el grupo **Punto de partida** ofrece **Empezar de cero** y hasta 3 perfiles curados no archivados que comparten tags con la vacante («Comparte 2 de sus 3 tags: java, spring-boot»), ordenados por coincidencias, proporción y slug, con su visibilidad. Viene marcado el primero, salvo que ya hayas elegido. Con uno elegido, el borrador copia su **selección manual** (los ítems incluidos y excluidos a mano), el **tema**, el **diseño** y el **orden y ocultado de secciones**; lo que no copia es el slug, el título, el titular, la visibilidad, el token y los alias. Sin candidatos, o si la consulta falla, queda **Empezar de cero** con su aviso.
+
+**El borrador.** **Crear borrador** crea un perfil curado **Privado** y **No enumerado**, sin token, con los tags que dejaste marcados (o cualquier otro tag de tus datos) y el titular vacío (hereda el del perfil base). El slug es neutro: sale del puesto y los tags, **nunca de la empresa** (una URL como `/atlas-demo-backend` le diría a cualquiera dónde te postulaste), con el primer sufijo libre (`-2` … `-50`), o es el que escribas (si está ocupado, 409; si nombra a la empresa se avisa, sin bloquear). El perfil guarda de qué vacante salió: borrar la vacante no borra el perfil, que queda sin el vínculo. Terminalo en el constructor (B9 a B12) y publicalo desde **Publicación**.
 
 **El texto se guarda 90 días.** La descripción se conserva 90 días desde la importación («El texto se borra el 10 feb 2027») y después se borra, con «El texto se borró el …»; título, empresa, ubicación, enlaces, fechas y la cobertura se conservan. Reimportar renueva el plazo. La purga corre sola al listar, abrir o importar vacantes, y también a mano con `npm run job-postings:purge` en `backend/` (sin `-- --apply` solo informa cuántas purgaría; con `-- --apply` las purga). **La respuesta del sitio remoto nunca se guarda.**
+
+**Registrar postulación.** Con una vacante abierta, el resumen ofrece **Registrar postulación**: lleva a Postulaciones con el diálogo precargado (empresa, puesto, URL y portal) y se pueden completar el perfil y el enlace de seguimiento en un paso (B15, TC-62). Si ya creaste perfiles desde esa vacante, el enlace suma `&perfil=` con el no archivado más reciente. Borrar la vacante no borra las postulaciones ya registradas: quedan sin el vínculo.
+
+**Perfiles creados desde esta vacante.** Con una vacante abierta, el resumen lista, del más reciente al más antiguo, los perfiles curados que salieron de ella, cada uno con un enlace a su constructor, su visibilidad y «Archivado» si corresponde. En el constructor, la pestaña **Publicación** dice «Creado desde la vacante *título*» con un enlace a esa pantalla (si la vacante se borró, la línea no aparece), y **Registrar postulación** suma `&vacante=`. Borrar la vacante: «Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella se conservan sin el vínculo, y sus postulaciones también.»
 
 **Vacantes importadas.** La tabla muestra Puesto y empresa, Fuente e Importada. **Abrir** pone `?vacante={id}` en la URL (se conserva al recargar) y **Borrar** pide confirmar. Nada de esto se publica: no hay ninguna ruta pública, ni el sitemap ni el head de un perfil muestran vacantes.
 
@@ -1002,6 +1074,8 @@ Ruta: `/admin/integraciones`. **No tiene ítem en la barra** del panel: se llega
 | Precios verificados | La fecha en que se confirmó la tabla de precios del código. |
 | Corte del proveedor | Solo con un corte vigente: hasta cuándo no se llama a Anthropic. |
 | Corridas recientes | Las últimas 20: fecha, tarea, versión del prompt, modelo, estado (Exitosa, De caché, Rechazada, Fallida, Abandonada, Bloqueada o En curso), tokens de entrada y salida, costo, duración y si salió de la caché. Nunca el texto enviado ni la respuesta. |
+
+La tarea `translation.propose-en` (Haiku 5.5, dos muestras por campo) aparece en **Corridas recientes** con su versión de prompt y su costo; las dos muestras son dos corridas, y la repetición exacta sale **De caché**. Ver TC-69.
 
 **Probar conexión** hace una llamada mínima con un texto fijo (sin datos tuyos) para comprobar la clave, el presupuesto y el registro de punta a punta. Pide confirmación y dice si la llamada es real («Hace una llamada real a Anthropic (unos 0,0001 USD).») o del proveedor de prueba («Proveedor de prueba: no llama a Anthropic.»). No usa la caché, y admite 5 por minuto.
 
@@ -1786,7 +1860,7 @@ Una categoría entra en un perfil curado si **alguna de sus skills** comparte un
 
 ### TC-21 — Duplicar un perfil para otra vacante 🔍
 
-**Pasos:** `/admin/perfiles` → botón **Duplicar** de un perfil → confirmar.
+**Pasos:** `/admin/perfiles` → **Más acciones de** un perfil → **Duplicar** → confirmar.
 
 **Resultado esperado:** se crea una copia con toda la configuración (tags, inclusiones, exclusiones, secciones, tema y layout) y el constructor se abre sobre ella. La copia nace **privada y no enumerada**, sin token, sin visitas y sin archivar, con el slug del original más el primer sufijo libre (`-2`, `-3`, …). Así una copia a medio configurar nunca queda accesible. Para publicarla alcanza con cambiar slug, título, titular y visibilidad.
 
@@ -2201,7 +2275,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -b jar -X POST $BASE/api/admin/featured
 3. Aparece, en un aviso con `role="alert"`, ««LinkedIn» no permite leer sus vacantes. Copiá el texto de la vacante y pegalo en «Texto».», con el botón **Pegar el texto**. Nadie pidió nada a LinkedIn.
 4. El origen pasa a **Texto** y la URL queda en **URL de referencia**.
 5. Aparece «Vacante importada»; la URL lleva `?vacante={id}`; se ve el título, «Híbrido · Texto pegado», «El texto se borra el {fecha a 90 días}» y «Cubre {n} de {m} requisitos detectados ({p} %)», con los tags de tus datos marcados y «en {k} ítems», y el resto en **Sin respaldo**.
-6. Aparece «Borrador creado. Es privado hasta que lo publiques.» y se abre el constructor del perfil nuevo: **Privado**, **No enumerado**, con los tags que dejaste marcados y un slug armado con la empresa y el puesto.
+6. Aparece «Borrador creado. Es privado hasta que lo publiques.» y se abre el constructor del perfil nuevo: **Privado**, **No enumerado**, con los tags que dejaste marcados y un slug neutro, armado con el puesto (sin la empresa).
 7. `/{slug}` responde 404 y el perfil no figura en el sitemap. Al borrar aparece «Vacante borrada» y el perfil creado sigue en **Perfiles curados**.
 8. Aparece «Vacante importada» con la fuente de esa vacante (Greenhouse, Lever, Ashby o Página de empleo) y su análisis; si ya la habías importado, «Vacante actualizada».
 
@@ -2392,15 +2466,15 @@ curl -s -b s.jar -X POST -H 'Content-Type: application/json' -d "{\"name\":\"X\"
 **Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, la API y el frontend levantados (de preferencia la imagen de `frontend/Dockerfile`) y una sesión del panel. Se prueba en escritorio y a 375 × 812.
 
 **Pasos:**
-1. En `/admin/perfiles`, llegá con **Tab** al botón **Editar ejemplo-backend** (un lápiz); después sacá el foco y poné el puntero encima del botón **Borrar** de otra fila; pulsá **Escape**.
-2. En `/admin/experiencias`, pulsá **Borrar Cobalto Ejemplo**; mirá el diálogo, pulsá **Enter** sin mover el foco y volvé a abrirlo y pulsá **Cancelar**.
-3. En `/admin/perfiles`, pulsá **Duplicar ejemplo-backend** y compará el diálogo con el del paso 2; cancelalo.
+1. En `/admin/perfiles`, llegá con **Tab** al botón **Editar ejemplo-backend** (un lápiz); después sacá el foco y poné el puntero encima del botón **Más acciones de …** de otra fila; pulsá **Escape**.
+2. En `/admin/experiencias`, pulsá **Más acciones de Cobalto Ejemplo** y **Borrar**; mirá el diálogo, pulsá **Enter** sin mover el foco y volvé a abrirlo y pulsá **Cancelar**.
+3. En `/admin/perfiles`, pulsá **Más acciones de ejemplo-backend** y **Duplicar**, y compará el diálogo con el del paso 2; cancelalo.
 4. En `/admin/postulaciones?estado=todas`, mirá las insignias de estado.
 5. En `/admin/portada`, sin tocar nada, mirá el pie del formulario; escribí algo en **Ubicación** (sin bajar hasta el final) y pulsá **Guardar portada** de la barra.
 
 **Resultado esperado:**
-1. Aparece un globo con «Editar ejemplo-backend», el mismo texto que el nombre accesible del botón; con el puntero aparece «Borrar …» y **Escape** lo cierra. Los botones de solo ícono deshabilitados (por ejemplo **Subir** en la primera sección del constructor) no muestran el globo.
-2. El diálogo «Borrar experiencia» tiene un ícono de advertencia en el título, el botón **Borrar** en rojo y el foco en **Cancelar**; **Enter** y **Cancelar** lo cierran sin borrar nada (la experiencia sigue en la lista y no sale ningún `DELETE`).
+1. Aparece un globo con «Editar ejemplo-backend», el mismo texto que el nombre accesible del botón; con el puntero aparece «Más acciones de …» y **Escape** lo cierra. Los botones de solo ícono deshabilitados (por ejemplo **Subir** en la primera sección del constructor) no muestran el globo.
+2. El diálogo «Borrar experiencia» tiene un ícono de advertencia en el título, el botón **Borrar** en rojo y el foco en **Cancelar**; **Enter** y **Cancelar** lo cierran sin borrar nada (la experiencia sigue en la lista y no sale ningún `DELETE`). Desde TC-61 el diálogo se abre desde **Más** y suma el bloque con el impacto.
 3. «Duplicar perfil curado» no lleva ícono de advertencia y su botón **Duplicar** tiene el color normal; el foco también empieza en **Cancelar**.
 4. Cada insignia lleva un ícono delante del texto (por ejemplo **Rechazada**, **Oferta**, **En entrevistas**, **Postulada**, **Por postular**); el estado se entiende aunque no se distinga el color.
 5. Sin cambios, **Guardar portada** está deshabilitado y la región de estado vacía. Al escribir, la barra queda fija al pie de la ventana con «Cambios sin guardar» aunque el campo esté a mitad del formulario; al guardar, el aviso «Portada guardada: ya se ve en todos los links» aparece **por encima** de la barra y esta vuelve a quedar sin texto de estado. A 375 px la barra sigue visible.
@@ -2473,9 +2547,374 @@ curl -s -b s.jar -X POST -H 'Content-Type: application/json' -d "{\"name\":\"X\"
 
 ![Vista previa del perfil en Impresión](manual/tc58-vista-impresion.jpg)
 
+### TC-59 — Volver a entrar sin perder lo que estaba editando 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada con **`JWT_EXPIRES_IN=7m`** (la franja sale a los 2 minutos; con `3m` el vencimiento natural llega antes) y el frontend (de preferencia la imagen de `frontend/Dockerfile`). Chrome con la pestaña Red abierta.
+
+**Pasos:**
+1. Entrá al panel, abrí `/admin/perfiles/{id}` de `ejemplo-backend` y esperá. A los 2 minutos de haber entrado (5 antes del vencimiento) aparece la franja «Tu sesión vence a las HH:MM. Guardá tus cambios o renovala.». Pulsá **Renovar sesión** y después **Cancelar**.
+2. Esperá a que pase la hora de vencimiento sin tocar nada: con la pestaña a la vista, el cuadro **Tu sesión venció** aparece solo. **Volver a entrar** y seguí. Para ver las escrituras retenidas sin esperar el vencimiento, revocá la sesión: en una ventana privada entrá al panel y cambiá la contraseña desde **Cuenta**; desde ahora, en el cuadro de la primera pestaña se escribe la contraseña **nueva**. Agregá « TC59» al **Título**, pulsá **Guardar** y, con el cuadro abierto, **Ctrl+S**.
+3. Escribí la contraseña de prueba y pulsá **Volver a entrar**.
+4. Revocá la sesión otra vez. En **Publicación**, escribí una etiqueta en un enlace de seguimiento nuevo y pulsá **Crear enlace**; en el cuadro, **Volver a entrar**.
+5. Revocá la sesión otra vez y agregá algo al **Título** (la vista previa abre el cuadro sola; si no, **Guardar**); en el cuadro, **Ir al login**; entrá con el formulario. En la ficha pulsá **Recuperar**. Después repetí lo mismo y, antes de elegir nada, recargá la página.
+6. Revocá la sesión otra vez y cambiá el **Título** para que aparezca el cuadro. En otra pestaña abrí `/admin/login` y entrá. Volvé a la primera pestaña.
+
+**Resultado esperado:**
+1. La franja sale en el momento calculado (el vencimiento menos 5 minutos), sin cuenta regresiva y sin ninguna petición nueva. **Renovar sesión** abre el cuadro con la contraseña enfocada y **Cancelar** lo cierra y deja la franja como estaba. `GET /api/auth/me` responde cuatro claves: `id`, `email`, `name` y `expiresAt`. No hay ninguna petición a `/api/auth/refresh` (no existe).
+2. Sin tocar nada, el cuadro **Tu sesión venció** aparece solo al vencer, sin **Cancelar**, y **Volver a entrar** lo cierra sin perder lo escrito. Con la sesión revocada, **Guardar** abre el cuadro con tu email y la contraseña enfocada, la barra dice «Guardando…» con **Guardar** deshabilitado, hay un solo `PATCH` y **Ctrl+S** no manda nada ni abre el «Guardar como».
+3. El cuadro se cierra, sale **un solo `PATCH` más** con el mismo cuerpo, aparece «Perfil guardado» y la barra queda sin cambios. Un solo `POST /api/auth/login` (el del cuadro). No se pierde nada de lo escrito.
+4. El cuadro se cierra, **no** sale un segundo `POST` a `share-links`, la franja dice «1 acción no se completó: volvé a hacerla» y el enlace no está en la lista hasta que lo crees de nuevo.
+5. **Ir al login** lleva a `/admin/login`; al entrar vuelve a la ficha con el aviso «Hay cambios sin guardar de las HH:MM que se interrumpieron porque venció la sesión.»; **Recuperar** devuelve el título editado y la barra dice «Cambios sin guardar». Con la recarga del paso previo el aviso **no** aparece: la copia no sobrevive a una recarga.
+6. Al volver a la primera pestaña el cuadro se cierra solo, sin pedir la contraseña, y lo escrito sigue ahí.
+En todos los pasos `localStorage` y `sessionStorage` quedan vacíos y la consola no muestra errores propios (el 401 de `GET /api/auth/me` antes de entrar es esperado).
+
+**Errores típicos:** Si el cuadro no aparece al guardar, la sesión todavía vale: esperá a la hora de la franja o revocala (paso 2). El login y el cambio de contraseña comparten el límite de 5 intentos por minuto y por IP: si repetís los pasos 2 a 6 seguidos, espaciá los intentos. «Email o contraseña incorrectos» en el cuadro es la contraseña mal escrita; «Demasiados intentos…» es el límite de 5 por minuto y por IP, compartido con el login. Si cambiaste la contraseña desde otro navegador, la sesión se revoca y el cuadro pide la contraseña nueva.
+
+**Por la API:** `curl -s -b s.jar http://localhost:3300/api/auth/me | jq 'keys'` devuelve `["email","expiresAt","id","name"]` y `curl -s -X POST -b s.jar http://localhost:3300/api/auth/refresh` responde 404: no hay renovación sin contraseña. Un token sin caducidad (`exp`) responde 401.
+
+**Observado:** 23 de diciembre de 2026 en la app real con la imagen de `frontend/Dockerfile` (Caddy en `localhost:8091`), la API de la rama en `localhost:3301` y la base descartable `portfolio_session_reauth_check`, sembrada con el ejemplo, en Chrome controlado por `puppeteer-core` (1400 × 900, con las peticiones registradas). La sesión se abrió por `fetch('/api/auth/login')`; el administrador de prueba se generó para esta ejecución y el cuadro se completó con su contraseña, nunca con la del owner. **Paso 1** (API con `JWT_EXPIRES_IN=7m`): `GET /api/auth/me` devolvió exactamente `id`, `email`, `name` y `expiresAt` (login + 420 s); la franja salió a los 120 s con «Tu sesión vence a las 23:16. Guardá tus cambios o renovala.»; **Renovar sesión** abrió «Renovar la sesión» con la contraseña enfocada, **Cancelar** lo cerró y la franja siguió; con **Volver a entrar** el cuadro se cerró, el vencimiento se corrió 7 minutos y la franja desapareció. **Vencimiento natural** (API con `3m` y un cambio sin guardar en el Título): el cuadro «Tu sesión venció» apareció solo a los 181 s, sin **Cancelar**, y **Volver a entrar** lo cerró con el título editado intacto y un solo `POST /api/auth/login`. Esto difiere de la redacción original del paso 2: con la pestaña a la vista, el temporizador de `expiresAt` consulta `/me` y abre el cuadro apenas vence la sesión, antes de que se pulse nada. **Pasos 2 a 6:** para provocar el 401 de una escritura sin esperar el vencimiento se revocó la sesión cambiando la contraseña desde otro contexto del navegador (el caso «otro dispositivo cambió la contraseña»); el cuadro pide entonces la contraseña nueva. Paso 2: con « TC59» en el Título, **Guardar** abrió el cuadro, la barra dijo «Guardando…», salió un solo `PATCH` (401) y **Ctrl+S** no mandó ninguna petición a `/api/admin/`. Paso 3: **Volver a entrar** cerró el cuadro, salió el segundo `PATCH` (el mismo cuerpo) y apareció «Perfil guardado» con la barra sin cambios; un solo `POST /api/auth/login`. Paso 4: **Crear enlace** con la sesión revocada abrió el cuadro; al volver a entrar apareció «1 acción no se completó: volvé a hacerla» y el `POST …/share-links` salió **una sola vez**, sin reenvío: la lista siguió con 0 enlaces. Paso 5: con un cambio en el Título y la sesión revocada, **Ir al login** llevó a `/admin/login`; al entrar con el formulario volvió a la misma ficha con «Hay cambios sin guardar de las 23:28 que se interrumpieron porque venció la sesión.» y **Recuperar** devolvió el título editado con «Cambios sin guardar»; repetido con una recarga antes de elegir, el aviso no apareció (la copia no sobrevive a una recarga). Paso 6: con el cuadro abierto, otra pestaña volvió a entrar y, al volver a la primera (eventos `focus` y `visibilitychange`), el cuadro se cerró solo y lo escrito siguió ahí. En toda la corrida `localStorage` y `sessionStorage` quedaron vacíos, no salió ninguna petición a `refresh` y la consola solo mostró los 401 que el navegador registra por las respuestas rechazadas. Una vista previa (`POST …/preview`) con la sesión revocada abre el cuadro por sí sola. El login y el cambio de contraseña comparten el límite de 5 por minuto y por IP, así que el recorrido se espació (dos corridas del script fallaron por ese límite). Datos de ejemplo restituidos al terminar (el título volvió al original). `a11y:check` con panel contra la misma app (API con `1d`): 94 cargas, 0 violaciones `serious` o `critical`, recorrido de teclado sin problemas y `admin-sesion-por-vencer` sin violaciones en móvil y escritorio, con la franja y con el cuadro abierto y 0 `POST` a `/api/auth/login`; el único aviso `moderate` es `region` en `admin-icon-tooltip` (el contenedor del globo, ya existente). Las capturas `tc59-sesion-por-vencer` y `tc59-reautenticar` salen de `manual:capture` con la interceptación de `/me` y sin ningún login. **No se ejecutó en Firefox ni detrás de un dominio con HTTPS** (cookie `SameSite=strict` de producción): quedan por probar.
+
+![Franja de sesión por vencer](manual/tc59-sesion-por-vencer.jpg)
+
+![Cuadro de reautenticación](manual/tc59-reautenticar.jpg)
+
+### TC-60 — Ocultar y reordenar desde la fila 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend (de preferencia la imagen de `frontend/Dockerfile`). Chrome con la pestaña Red abierta. Anotá antes el orden de las certificaciones y de las skills de **Lenguajes**: el caso lo deja como estaba.
+
+**Pasos:**
+1. En **Proyectos**, apagá el interruptor **Visible en el portafolio: Herramienta Interna de Métricas**. Abrí la home (`/?lang=es`) en otra pestaña. Volvé a encenderlo.
+2. En **Formación**, en **Certificaciones**, pulsá **Mover** en *Liderazgo técnico para equipos de ingeniería* (o llevá el foco con Tab y Enter), **Flecha arriba** y **Enter**. Mirá la home. Repetí con **Escape** en lugar de Enter.
+3. Con el mouse, **Mover**, **Bajar una posición** y **Cancelar**. Después, **Mover**, **Bajar una posición** y **Listo**, para devolver el orden original.
+4. En **Skills**, con **Mover** en una skill de **Lenguajes**, **Flecha derecha** y **Enter**; después **Mover** en el encabezado de la categoría **Lenguajes**, **Flecha abajo** y **Enter**. Devolvé los dos cambios.
+5. En **Experiencias**, mirá la leyenda y las filas; abrí `/admin/experiencias?q=cobalto`.
+6. Repetí el paso 2 con la ventana en 375 × 812.
+
+**Resultado esperado:**
+1. Aparece «Oculto» en la fila sin recargar, sale un solo `PATCH /api/admin/projects/{id}` con el cuerpo `{"visible":false}` y el proyecto deja de verse en la home. Al volver a encenderlo sale otro `PATCH` con `{"visible":true}` y vuelve.
+2. **Mover** queda marcado (`aria-pressed`), una región `role="status"` anuncia «Liderazgo técnico para equipos de ingeniería: posición 2 de 3» (con la fila en la posición 2) y, tras Flecha arriba, la fila sube; **Enter** manda **un solo** `PUT /api/admin/certifications/order` con los tres ids (los ocultos incluidos), anuncia «Orden guardado» y la home muestra esa certificación primera. Con **Escape** se anuncia «Movimiento cancelado», la fila vuelve a su lugar y **no** sale ninguna petición; el foco queda en **Mover**.
+3. Con **Cancelar** no sale ninguna petición y el orden no cambia; con **Listo** sale un solo `PUT`. Mientras hay un `PUT` en vuelo ningún **Mover** de la pantalla se puede activar. Solo una fila está en modo mover a la vez: activar otra devuelve la primera a su lugar.
+4. La skill se mueve dentro de su categoría (un `PUT …/skill-categories/{id}/skills/order`); la categoría se mueve entre las demás (un `PUT …/skill-categories/order`). No hay interruptor de visibilidad en Skills.
+5. Se lee «El portafolio ordena las experiencias por fecha de inicio, de la más reciente a la más antigua. Mover solo cambia el orden entre las que empiezan el mismo mes.»; con el ejemplo ninguna fila muestra **Mover** (no hay meses repetidos) y cada una trae su interruptor. Con `?q=cobalto` se lee «Limpiá la búsqueda y los filtros para reordenar» y tampoco hay **Mover**.
+6. La fila en modo mover no desborda: los controles pasan a una segunda línea y la página no tiene scroll horizontal.
+
+**Errores típicos:** Si **Mover** no aparece, la lista tiene un solo ítem (o, en Experiencias, no hay dos que empiecen el mismo mes, o hay una búsqueda o un filtro activos). Si un guardado falla, la lista vuelve al orden anterior y un aviso dice «No se pudo guardar el orden»; si la lista cambió en otra pestaña, el aviso es «No se pudo guardar el orden. La lista cambió: se volvió a cargar.» (el servidor responde 422). Con la sesión vencida, el `PUT` espera y se reenvía una sola vez al volver a entrar (TC-59).
+
+**Por la API:** `curl -s -X PUT -b s.jar -H 'content-type: application/json' -d '{"ids":["x"]}' http://localhost:3300/api/admin/certifications/order -o /dev/null -w '%{http_code}'` responde 422 (la lista no es una permutación exacta de las certificaciones); con un cuerpo sin `ids` o con un campo de más, 400; sin sesión, 401. Un `PUT` válido responde 204 y no devuelve cuerpo.
+
+**Observado:** 24 de diciembre de 2026 en la app real con Vite (`vite dev`, `localhost:5174`, sin la imagen de producción), la API de la rama en `localhost:3301` y la base descartable `portfolio_reorder_check`, sembrada con el ejemplo, en el navegador del entorno (escritorio y 375 × 812). La sesión se abrió por `fetch('/api/auth/login')` con un administrador de prueba generado para esta ejecución. **Paso 1**: el interruptor del proyecto dejó «Oculto» en la fila, salió un solo `PATCH` y `GET /api/curated-profiles/all` dejó de incluirlo; al volver a encenderlo reapareció. **Paso 2**: con **Mover** en la segunda certificación y Flecha arriba, la región `status` dijo «posición 2 de 3» y la fila subió; **Enter** mandó un solo `PUT /api/admin/certifications/order` (204) con los tres ids, el aviso fue «Orden guardado» y `GET /api/certifications` devolvió la certificación primera; con **Escape** el aviso fue «Movimiento cancelado», el orden volvió y no salió ninguna petición, con el foco en **Mover**. **Paso 3**: **Mover** + **Bajar una posición** + **Cancelar** no mandó nada; el orden original se restituyó con un `PUT`. **Paso 4**: Flecha derecha movió *Java 21* dentro de **Lenguajes** (un `PUT …/skills/order`, 204) y Flecha abajo movió la categoría **Lenguajes** (un `PUT …/skill-categories/order`, 204); ambos se devolvieron. **Paso 5**: la leyenda a la vista, 0 botones **Mover** y 6 interruptores con el ejemplo; con `?q=cobalto`, el texto de limpiar los filtros y 0 **Mover**. **Paso 6**: a 375 px el modo mover pasó los controles a una segunda línea, sin desbordes (`scrollWidth` 375). Consola sin errores propios (el 401 de `GET /api/auth/me` antes de entrar es esperado); datos de ejemplo restituidos al terminar. `a11y:check` con panel contra la misma app: 96 cargas, 0 violaciones `serious` o `critical`, `admin-mover-item` sin violaciones en móvil y escritorio y 0 escrituras; el único aviso `moderate` es `region` en `admin-icon-tooltip` (ya existente). **No se ejecutó con la imagen de producción (CSP activa) ni en Firefox**: quedan por probar.
+
+![Modo mover abierto en una certificación](manual/tc60-mover-item.jpg)
+
+### TC-61 — Borrar sabiendo qué se pierde 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. **El paso 4 borra una fila** (la base es descartable: volvé a sembrarla después) y los pasos 1 y 3 dejan todo como estaba.
+
+**Pasos:**
+1. En **Proyectos**, pulsá **Más acciones de Herramienta Interna de Métricas** y **Borrar**. Después **Ocultar en su lugar**. Volvé a encenderlo con el interruptor.
+2. En **Skills**, **Más acciones de Lenguajes** y **Borrar**. Pulsá **Cancelar**.
+3. En **Perfiles**, **Más acciones de ejemplo-secciones** y **Borrar**. Pulsá **Archivar en su lugar**. Desarchivalo desde la pestaña **Publicación** del constructor (abrí la lista con **Mostrar: Archivados**).
+4. En **Experiencias**, **Más acciones de Faro Demo**, **Borrar** y confirmá. Abrí **Revisión**.
+5. Con el teclado, en **Perfiles**: Tab hasta **Más acciones de ejemplo-backend**, **Enter**, **Flecha abajo** y **Escape**.
+6. Repetí los pasos 1 y 5 con la ventana en 375 × 812.
+
+**Resultado esperado:**
+1. El diálogo «Borrar proyecto» dice «1 perfil curado incluye este proyecto a mano: Backend con ajustes manuales. Dejará de verse ahí.», «Esas referencias quedan huérfanas: Revisión las marca y el constructor ofrece quitarlas.» y «También deja de verse donde entraba por sus tags.», con el foco en **Cancelar** y un solo `GET /api/admin/curated-profiles` al abrirlo. **Ocultar en su lugar** manda un `PATCH` con solo `visible` y deja la fila con «Oculto»; `ejemplo-overrides` deja de mostrar el proyecto hasta volver a encenderlo.
+2. El botón dice «Borrar categoría y sus 5 skills» y el texto, «1 perfil curado excluye alguna de sus skills: Backend con ajustes manuales. No cambia lo que muestra.». Al cancelar no sale ninguna escritura y el foco vuelve a **Más acciones de Lenguajes**.
+3. El texto dice «Se pierden 11 visitas registradas.» (el ejemplo no siembra enlaces de seguimiento ni postulaciones: esas cifras se omiten; con un enlace creado antes desde **Publicación** aparece «1 enlace de seguimiento activo»). **Archivar en su lugar** manda un `POST …/archive` y la fila sale de **Activos**.
+4. El diálogo dice «Ningún perfil curado elige esta experiencia a mano.»; al cancelar no sale ninguna escritura; al confirmar sale un solo `DELETE /api/admin/experiences/{id}` y el foco pasa al **Más** de la fila siguiente. **Revisión** no suma referencias huérfanas.
+5. El menú abre con el foco en **Duplicar**, la flecha pasa a **Borrar** y **Escape** lo cierra dejando el foco en **Más acciones de ejemplo-backend**, sin escrituras.
+6. El menú y el diálogo caben en la ventana y la página no tiene scroll horizontal.
+
+**Errores típicos:** Con el impacto cargando o fallando, **Borrar** espera: «Buscando qué perfiles curados lo usan…» y, si falla, «No se pudo comprobar qué perfiles curados lo usan.» con **Reintentar**. Si el diálogo de un perfil no puede leer los enlaces y las postulaciones, dice «No se pudo comprobar los enlaces y las postulaciones.». Una experiencia o un proyecto ya oculto no ofrece **Ocultar en su lugar** y el diálogo lo aclara.
+
+**Por la API:** no hay endpoint nuevo: el impacto sale de `GET /api/admin/curated-profiles` (`includeIds` y `excludeIds`), `GET /api/admin/curated-profiles/{id}/share-links` y `GET /api/admin/applications`. `curl -s -b s.jar http://localhost:3300/api/admin/curated-profiles | jq '[.[] | {slug, includeIds, excludeIds}]'` muestra las referencias.
+
+**Observado:** 24 de diciembre de 2026 en la app real con Vite (`vite dev`, `localhost:5174`, sin la imagen de producción), la API de la rama en `localhost:3301` y la base descartable `portfolio_safe_delete_check`, sembrada con el ejemplo, con Chrome controlado por `puppeteer-core` (escritorio y 375 × 812). La sesión se abrió por `fetch('/api/auth/login')` con un administrador de prueba generado para esta ejecución. Los pasos 1 a 6 dieron lo esperado con tres diferencias de dato: el paso 3 del diseño usaba `ejemplo-dirigido`, que no tiene visitas (el diálogo no lista cifras), así que el caso usa `ejemplo-secciones` (11 visitas); en el paso 4, `Faro Demo` no está elegida por ningún perfil (Revisión quedó en 1 aviso y 1 informativo, sin huérfanas) y, repetido con `Terracota Demo`, que sí elige `ejemplo-overrides`, el diálogo lo avisó y Revisión sumó la referencia huérfana. Un solo `DELETE` en el paso 4, ninguna escritura al cancelar, el foco volvió a **Más** en cada cancelación y a 375 px el menú y el diálogo quedaron dentro de la ventana. Consola sin errores. `a11y:check` con panel: 100 cargas, 0 violaciones `serious` o `critical`; `admin-menu-mas` y `admin-borrar-con-impacto` sin escrituras (el menú no es modal: con `modal` axe marcaba `aria-hidden-focus`). **No se probó con la imagen de producción (CSP activa) ni en Firefox.**
+
+![Menú Más de una fila de Perfiles](manual/tc61-menu-mas.jpg)
+
+![Borrar un proyecto con el impacto](manual/tc61-borrar-con-impacto.jpg)
+
+### TC-62 — Registrar la postulación desde la vacante 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. El caso **crea** una postulación, un enlace y una vacante: la base es descartable.
+
+**Pasos:**
+1. En **Perfiles curados → Desde una vacante**, modo **Texto**, pegá una vacante ficticia (puesto «Backend Senior Java», empresa «Globex», con Java, Spring Boot y Kubernetes) y pulsá **Analizar vacante**.
+2. Pulsá **Registrar postulación** en el resumen.
+3. Verificá la precarga, elegí el perfil `ejemplo-backend`, marcá **Crear enlace de seguimiento** y pulsá **Registrar**.
+4. En el paso **Listo**, pulsá **Copiar enlace** y abrí el enlace en una ventana privada. Volvé a la lista y mirá **Abierto el…**.
+5. Abrí la postulación con el lápiz: seguí el vínculo «Registrada desde la vacante…». Después borrá la vacante en **Desde una vacante** y reabrí la postulación.
+6. Abrí `/admin/perfiles/{id}` de `ejemplo-backend`, pestaña **Publicación**, y pulsá **Registrar postulación**. Cerrá el diálogo con **Escape** sin registrar.
+7. Repetí los pasos 2 y 3 con la ventana en 375 × 812.
+
+**Resultado esperado:**
+1. El resumen muestra «Cubre 2 de 3 requisitos detectados (67 %)» y el botón **Registrar postulación**.
+2. Se abre Postulaciones con Empresa «Globex» y Puesto «Backend Senior Java» ya cargados, el Estado fijo en **Por postular** con su nota y la URL en `?nueva=1&vacante={id}`.
+3. Sale un solo `POST /api/admin/applications/register` (201) y aparece el paso **Postulación registrada** con el enlace «Globex · Backend Senior Java». La lista suma la postulación **Por postular** con ese enlace y «Sin abrir».
+4. «Copiamos el enlace al portapapeles.» (o «No se pudo copiar: usá Copiar enlace.» si el navegador lo niega). La apertura en la ventana privada se cuenta como visita humana y **Abierto el…** muestra la fecha.
+5. El diálogo de edición muestra el vínculo a la vacante; al borrar la vacante la postulación se conserva y el vínculo desaparece.
+6. El diálogo abre con el perfil `ejemplo-backend` elegido y la casilla marcada; con **Escape** se cierra sin ninguna escritura.
+7. El diálogo cabe en la ventana y la página no tiene scroll horizontal.
+
+**Errores típicos:** Un doble clic sobre **Registrar** manda la misma clave de idempotencia: la API responde 200 con la postulación existente y el diálogo dice «Esta postulación ya estaba registrada». Con `?vacante=` de una vacante inexistente, el diálogo abre vacío y avisa «No encontramos esa vacante: completá los datos a mano.». Con un perfil privado o archivado, el diálogo avisa que el enlace responde 404 hasta que lo publiques o desarchives.
+
+**Por la API:** `POST /api/admin/applications/register` con `{ "registrationKey": "<uuid v4>", "company": "Globex", "role": "Backend Senior Java", "jobPostingId": "<id>", "curatedProfileId": "<id>", "createShareLink": true }` responde 201 con `{ "application": {…}, "shareLink": { "id", "code", "label" }, "created": true }`; repetirlo con la misma `registrationKey` responde 200 y `created: false`. El alta y la edición manuales (`POST` y `PATCH /api/admin/applications`) rechazan `jobPostingId` con 400.
+
+**Observado:** 24 de diciembre de 2026 en la app real con Vite (`vite dev`, `localhost:5174`, sin la imagen de producción), la API de la rama en `localhost:3301` y la base descartable `portfolio_app_register_check`, sembrada con el ejemplo, con el navegador del entorno. La sesión se abrió por `fetch('/api/auth/login')` con un administrador de prueba generado para esta ejecución. Pasos 1 a 3 en escritorio: la vacante pegada dio «Cubre 2 de 3 requisitos detectados (67 %)»; el botón llevó a `?nueva=1&vacante=…` con Empresa y Puesto precargados; con `ejemplo-backend` y la casilla marcada, **Registrar** creó una postulación `DRAFT` con `jobPosting` y un enlace «Globex · Backend Senior Java» sin abrir, y el paso «Postulación registrada» mostró **Copiar enlace**. `a11y:check` con panel: 102 cargas, 0 violaciones `serious` o `critical`; `admin-registrar-postulacion` sin violaciones ni escrituras. **No se ejecutaron** los pasos 4 (ventana privada y **Abierto el…**), 5 (vínculo y borrado de la vacante), 6 y 7 (375 px) en el navegador; los cubren los e2e (borrado de la vacante con la postulación y su enlace conservados, doble clic y carrera paralela) y los tests de la pantalla; **Abierto el…** reusa el mecanismo de TC-46 y TC-41, sin cambios. No se probó con la imagen de producción ni en Firefox.
+
+![Registrar una postulación con el perfil y el enlace](manual/tc62-registrar-postulacion.jpg)
+
+### TC-63 — Seguir las postulaciones: próxima acción y estancadas 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. El caso **modifica** postulaciones de ejemplo: la base es descartable.
+
+**Pasos:**
+1. En **Postulaciones**, con el filtro **Estado** en **Activas**, mirá el bloque **Para hacer hoy** y la columna **Seguimiento**.
+2. Pulsá **Ver para hoy**: el selector **Seguimiento** pasa a **Para hoy** y la URL a `?seguimiento=hoy`.
+3. Abrí el menú de la fila de *Atlas Demo* (**Seguimiento de Atlas Demo**, con el teclado: foco y Enter) y elegí **En 1 semana**.
+4. Abrí de nuevo ese menú y elegí **Rechazada** (grupo **Pasar a**).
+5. Abrí el lápiz de una postulación en curso: el campo **Próxima acción** ofrece **En 3 días**, **En 1 semana** y **Quitar**; escribí una fecha de más de un año adelante y pulsá **Guardar**.
+6. Abrí **Revisión**: buscá la sugerencia «nadie lo visitó» (solo si algún perfil público y listado no tiene visitas de personas en 30 días).
+7. Repetí los pasos 1 a 4 con la ventana en 375 × 812.
+
+**Resultado esperado:**
+1. El bloque dice «1 para hoy» con el botón **Ver para hoy**; *Atlas Demo* muestra **Hoy** en **Seguimiento**. Las postulaciones sin próxima acción muestran «—».
+2. La lista queda con las postulaciones en curso cuya próxima acción es hoy o anterior, la más vencida primero; sale un solo `GET` de la lista y ninguna escritura.
+3. Sale un solo `PATCH /api/admin/applications/{id}` con `nextActionAt` y aparece el aviso «Próxima acción: 31/12/2026»; la fila sale de **Para hoy** porque su próxima acción es futura.
+4. Sale un solo `PATCH` con el estado nuevo y `nextActionAt` queda vacía (estado cerrado). Con **Aceptada** el menú pide confirmar antes porque es final.
+5. El diálogo muestra «Elegí una fecha dentro del próximo año» y no manda nada; **Quitar** deja el campo vacío.
+6. La sugerencia dice «Es público y figura en los listados, pero nadie lo visitó en 30 días: considerá archivarlo.» con **Abrir** hacia la ficha del perfil. Con la base de ejemplo, que tiene visitas en sus perfiles públicos, no aparece.
+7. Lo mismo, sin scroll horizontal; el menú de la fila cabe en la pantalla.
+
+**Errores típicos:** Una próxima acción con estado cerrado o a más de 365 días responde 400 en la API; la pantalla no deja armarla. **Estancada** desaparece si agendás una próxima acción futura y vuelve cuando esa fecha llega. «Hoy» y «Vencida» dependen del día local del navegador: cerca de la medianoche UTC pueden diferir de lo que calcula el servidor para **Estancada**.
+
+**Por la API:** `PATCH /api/admin/applications/{id}` con `{ "nextActionAt": "2026-12-31" }` responde 200 con `nextActionAt` y `stale`; con `null` la quita. `GET /api/admin/applications` lista las dos propiedades en cada postulación. `GET /api/admin/consistency` incluye `curated.no-recent-views` cuando corresponde.
+
+**Observado:** 24 de diciembre de 2026 en la app real con Vite (`vite preview` del `dist/`, `localhost:5174`), la API de la rama en `localhost:3301` y la base descartable `portfolio_followup_check`, sembrada con el ejemplo, con Chrome controlado por `puppeteer-core` (escritorio y 375 × 812). La sesión se abrió por `fetch('/api/auth/login')` con un administrador de prueba generado para esta ejecución. Los pasos 1 a 4 y 7 dieron lo esperado en las dos pantallas: el bloque «1 para hoy», el filtro `?seguimiento=hoy`, un solo `PATCH` por acción, `nextActionAt` en `2026-12-31` y luego vacía con **Rechazada**, y sin scroll horizontal. El paso 5 (fecha a más de un año en el diálogo) y el paso 6 (la sugerencia en la Revisión) no se ejecutaron a mano: el primero lo cubren los tests de `application-form` y de la pantalla y los e2e (400), y el segundo los e2e de `cv-consistency` con un perfil sin visitas, porque la base de ejemplo no tiene perfiles públicos sin visitas. `a11y:check` con panel: 104 cargas, 0 violaciones `serious` o `critical`; `admin-postulaciones-seguimiento` con el menú abierto, sin violaciones y sin escrituras (el hallazgo moderado `region` del menú es el mismo de `admin-menu-mas` y `admin-icon-tooltip`, anterior a este change). Captura `tc63-para-hacer-hoy` nueva y `bo-postulaciones` regenerada con `manual:capture`. No se probó con la imagen de producción ni en Firefox.
+
+![Postulaciones con el filtro Para hoy](manual/tc63-para-hacer-hoy.jpg)
+
+### TC-64 — Agregar tags sin inventar variantes 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. El caso **guarda** una experiencia en el paso 6: la base es descartable.
+
+**Pasos:**
+1. En **Experiencias**, abrí **Nueva experiencia**, dale foco a **Tags** y escribí «Jav»: aparece `java` primero; flecha abajo y **Enter** agregan `java`.
+2. Escribí «JAVA» y **Enter**: no se agrega una variante (ya está elegido). Abrí **Editar** de una experiencia sin `java` (por ejemplo *Nimbus Ejemplo*), escribí «JAVA» y **Enter**: se agrega `java`.
+3. Escribí «kafka-streams»: la última opción dice «Agregar "kafka-streams" — tag nuevo: no lo usa ningún perfil».
+4. En **Skills**, abrí **Nueva skill** o el lápiz de una skill, dale foco a **Tags** y pulsá flecha abajo con el campo vacío: aparecen las 8 más usadas y `python` lleva «ningún perfil lo filtra» (solo lo filtra un perfil archivado).
+5. Con la lista abierta pulsá **Escape**: se cierra la lista y el diálogo sigue abierto. Pulsá **Escape** otra vez: se cierra el diálogo, o pide confirmar si hubo cambios.
+6. En una experiencia, agregá un tag, escribí otro texto sin agregarlo para que la lista quede abierta y pulsá **Ctrl/Cmd+S**.
+7. En **Perfiles curados**, abrí un perfil, pestaña **Selección**, y escribí «kafka» en **Tags de filtrado**.
+
+**Resultado esperado:**
+1. La lista muestra `java` y, al final, «Agregar "Jav" — tag nuevo: no lo usa ningún perfil»; el chip es `java`, el campo queda vacío y la lista se cierra.
+2. En el mismo formulario, «JAVA» no agrega nada (la lista ya no ofrece `java`); en la otra experiencia agrega `java` con esa forma, sin ofrecer crear «JAVA».
+3. La región de estado dice «2 sugerencias» o «1 sugerencia» según lo que haya y la opción de crear lleva su marca como texto.
+4. El estado dice «8 sugerencias» y la opción es «python — ningún perfil lo filtra»; `microservices`, que sí filtra un perfil, no lleva marca.
+5. El primer Escape deja `aria-expanded="false"`, conserva el texto y no aparece «Tenés cambios sin guardar»; el segundo abre ese aviso si hubo cambios.
+6. Sale un solo `PATCH` o `POST` con el tag agregado y sin el texto que no se agregó; el diálogo se cierra como con **Guardar**.
+7. La única opción es «Agregar "kafka" — tag nuevo: ningún ítem lo usa»; al agregarlo, el chip dice «kafka — ningún ítem lo usa» y el preview se recalcula sin guardar nada.
+
+**Errores típicos:** Sin la lista cargada (una consulta falla) el campo agrega lo escrito con **Enter**, sin sugerencias ni marcas, y el formulario se guarda igual. «JAVA» se guarda como `java` porque la selección compara los tags exactos: una variante partiría el perfil en dos; para crear a propósito una variante hay que editar el tag existente. Un tag solo en ítems ocultos no entra a ningún perfil hasta que el ítem se muestre: lo dice la marca «solo en ítems ocultos» y **Revisión** lo marca como filtro sin ítems.
+
+**Por la API:** Este caso no cambia la API: los tags viajan como siempre en `tags` de cada ítem y en `filterTags` del perfil (`PATCH /api/admin/experiences/{id}`, `PATCH /api/admin/curated-profiles/{id}`). El vocabulario sale de las listas que el panel ya pide (`GET` de experiencias, skills, proyectos, repositorios y perfiles curados).
+
+**Observado:** 24 de diciembre de 2026 en la app real con Vite (`vite dev`, `localhost:5174`), la API de la rama en `localhost:3301` y la base descartable `portfolio_tag_autocomplete_check`, sembrada con el ejemplo, con Chrome controlado por `puppeteer-core` (escritorio y 375 × 812). La sesión se abrió por `fetch('/api/auth/login')` con un administrador de prueba generado para esta ejecución. Los siete pasos dieron lo esperado en las dos pantallas, con el teclado real: «Jav» ofreció `java` primero, «JAVA» no creó variante, la opción de crear llevó «tag nuevo: no lo usa ningún perfil», `python` dijo «ningún perfil lo filtra», el primer Escape cerró solo la lista y el segundo abrió el aviso, Ctrl+S con la lista abierta mandó un solo `PATCH` sin el texto sin agregar y, en el constructor, «kafka» ofreció «tag nuevo: ningún ítem lo usa». Sin scroll horizontal en 375 px. **No se ejecutó** con NVDA ni VoiceOver (no había lector de pantalla en el entorno): la lectura de la opción con su marca queda cubierta por los tests y axe, y por eso el caso queda en 🔍; tampoco se probó con la imagen de producción ni en Firefox. `a11y:check` con panel suma `admin-tags-combobox` (0 violaciones `serious` y `critical`, recorrido de Escape sin problemas y sin escrituras). Las dos capturas salen de `manual:capture`, sin guardar nada. El paso 1 del diseño decía «Enter agrega `java`»; con el teclado, Enter sin opción activa agrega lo escrito, así que el paso usa flecha abajo y Enter.
+
+![Sugerencias de tags al escribir](manual/tc64-tags-sugerencias.jpg)
+
+![Opción de tag nuevo](manual/tc64-tag-nuevo.jpg)
+
+### TC-65 — Revisar un perfil antes de publicarlo 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. El caso **guarda** el perfil `ejemplo-dirigido`: la base es descartable.
+
+**Pasos:**
+1. Abrí **Perfiles**: cada perfil no archivado tiene su semáforo. Anotá el de `ejemplo-dirigido`.
+2. Abrí `ejemplo-dirigido` → **Selección**, agregá el tag de filtrado `cobol` y **Guardar**. Volvé a **Perfiles**.
+3. Pulsá el semáforo de `ejemplo-dirigido`.
+4. En el bloque **Antes de publicar**, pulsá **Abrir** en ese hallazgo.
+5. Quitá `cobol` sin guardar y volvé a **Publicación**; después **Guardar**.
+6. Abrí el perfil en una ventana privada y volvé a **Publicación** (pasados unos segundos de la visita).
+7. Mirá la barra: el ítem **Revisión**.
+8. En **Revisión**, pulsá **Abrir** en un hallazgo de un perfil curado.
+
+**Resultado esperado:**
+1. Cada perfil no archivado muestra Listo, Con avisos o Con errores; el archivado no lleva semáforo.
+2. El semáforo de `ejemplo-dirigido` dice «Con avisos» y su nombre accesible suma un aviso («3 avisos, 1 sugerencia»); con los datos de ejemplo ya partía «Con avisos» (2 avisos), por los años de Portada y alguna traducción.
+3. Se abre la ficha con `?tab=publicacion` y el bloque muestra «El tag «cobol» no coincide con ninguna experiencia, skill ni proyecto visible.»
+4. La URL pasa a `?tab=seleccion` y se ve la pestaña Selección.
+5. Antes de guardar el bloque dice «Refleja lo último guardado. Guardá para volver a revisar.»; al guardar, el hallazgo desaparece y el nivel baja.
+6. «… visitas humanas en 30 días» sube en 1 (la visita de la ventana privada); coincide con el Dashboard filtrado por ese perfil y con el bloque **Actividad** de la misma pestaña (TC-66).
+7. **Revisión** muestra el contador si hay errores o avisos; su nombre accesible, leído con el inspector de accesibilidad de Chrome, es «Revisión, …».
+8. La ficha se abre en la pestaña que corresponde al hallazgo (tabla de B12).
+
+**Errores típicos:** Un perfil recién creado con tags que no coinciden con nada sale «Con avisos» aunque se vea bien: el aviso dice qué tag sobra. «Listo» no es «sin sugerencias»: las sugerencias no cambian el nivel. El bloque refleja lo guardado, no el borrador: sin guardar, un tag quitado sigue apareciendo. Los chequeos de secciones (una sola experiencia, una sección sin ítems) dependen de los datos y se cubren con tests, no con un paso manual.
+
+**Por la API:** `GET /api/admin/consistency/curated-profiles` devuelve `[{id, slug, level, summary}]` de todos los perfiles; `GET /api/admin/consistency/curated-profiles/{id}` el detalle (`level`, `summary`, `checks`, `translations`, `humanViews30d`, `activeShareLinks`, `asOf`) con `?locale=` (por defecto `es`). Sin sesión responde 401, con un id inexistente 404 y con `Cache-Control: no-store`. El nivel `archived` no trae chequeos. No registra visitas ni escribe nada.
+
+**Observado:** 24 de diciembre de 2026 en la app real con la imagen de `frontend/Dockerfile` (Caddy en `localhost:5174`), la API de la rama en `localhost:3301` y la base descartable `portfolio_health_check`, sembrada con el ejemplo, en el navegador del entorno. La sesión se abrió por `fetch('/api/auth/login')` con un administrador de prueba generado para esta ejecución. Los ocho pasos dieron lo esperado, con tres precisiones: (1) con los datos de ejemplo todos los perfiles no archivados ya salen «Con avisos» (los años de Portada no cierran con las fechas y falta alguna traducción), así que la línea de base de `ejemplo-dirigido` es «2 avisos, 1 sugerencia» y agregar `cobol` la lleva a «3 avisos, 1 sugerencia» con el hallazgo nuevo (paso 2); (2) la «ventana privada» del paso 6 fue un `curl` con un `User-Agent` de navegador, porque abrirlo en la ventana con la sesión del panel lo habría contado como visita del administrador: «0 visitas humanas» pasó a «1 visita humana en 30 días» y el Dashboard (`byProfile`) dijo 1 para ese perfil; (3) el contador de Revisión mostró 2 (los dos avisos del reporte) y, con `cobol` guardado, 3, y su nombre accesible («Revisión, 2 avisos») lo verifican los tests de `AdminShell` con el cálculo de nombre accesible de Testing Library, **no** con el inspector de accesibilidad de Chrome. Cada guardado fue un solo `PATCH`; al guardar sin `cobol` el bloque se actualizó solo y la Revisión se volvió a pedir. En el paso 8, el hallazgo de traducción de `ejemplo-borrador` abrió su ficha en `?tab=identidad`. `a11y:check` con panel (108 cargas): 0 violaciones `serious` y `critical`, sin problemas de teclado ni de errores a la vista, `admin-perfiles` esperando el semáforo y `admin-builder-salud` sin escrituras (el `POST` de la vista previa no cuenta: es una lectura). **No se ejecutó** en 375 px, con NVDA ni VoiceOver ni en Firefox, y por eso el caso queda en 🔍. La captura sale de `manual:capture`, que le agrega `cobol` a `ejemplo-dirigido` con un solo `PATCH` si falta.
+
+![Antes de publicar en la pestaña Publicación](manual/tc65-antes-de-publicar.jpg)
+
 ## 4. Administrar el resto del contenido
 
 Desde el change `add-profile-content-admin`, todo lo que el sitio muestra se edita en el panel. El seed queda para **poblar una base vacía**, no para editar.
+
+### TC-66 — Ver cómo rinde un perfil 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) recién sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. El caso **no escribe nada**: solo lee. Las cifras exactas dependen del día del seed (el ejemplo siembra sus visitas en los últimos 14 días).
+
+**Pasos:**
+1. En **Dashboard**, en **Por perfil**, pulsá **Solo este** en la fila de `ejemplo-backend`.
+2. Mirá los totales y la línea bajo «Visitas en el rango».
+3. Elegí **Últimos 7 días** en el selector de rango.
+4. Recargá la página.
+5. Abrí `/admin?perfil=no-existe`.
+6. Elegí `ejemplo-backend` en el selector **Perfil** y pulsá **Quitar filtro**.
+7. Abrí `ejemplo-backend` en **Perfiles curados** → pestaña **Publicación** y mirá el bloque **Actividad · últimos 30 días**.
+8. Pulsá **Nuevo perfil** y abrí la pestaña **Publicación**.
+
+**Resultado esperado:**
+1. La URL suma `?perfil=<id>`, aparece «Mostrando solo ejemplo-backend» con **Editar**, **Ver** y **Quitar filtro**, el selector **Perfil** dice `ejemplo-backend` y desaparecen la tarjeta «Perfiles vistos» y la sección **Por perfil**.
+2. Las cifras son las del perfil (26 visitas de personas en 30 días y 2 idiomas con el seed del 24 de diciembre) y la línea dice «Sin visitas de personas en los 30 días anteriores».
+3. La URL conserva `?perfil=` y suma `?dias=7`; la línea compara contra los 7 días anteriores («+2 frente a los 7 días anteriores (12)» con ese seed).
+4. Se mantienen el perfil, el rango y la franja; la API se pide una sola vez, con `profileId` y el rango de 7 días.
+5. El selector dice «Todos los perfiles», la URL no cambia y la API se pide sin `profileId`.
+6. La URL queda sin `?perfil=` (conserva `?dias=`), vuelve **Por perfil** y el selector dice «Todos los perfiles».
+7. El bloque muestra las visitas de personas del perfil (las mismas que el Dashboard filtrado con 30 días), la comparación, **Aperturas por enlace** con su fila **Sin enlace** (el ejemplo no trae enlaces en este perfil) y **Ver en el Dashboard** con `/admin?perfil=<id>`; la petición sale una vez al abrir la pestaña, y ninguna si el Dashboard filtrado se abrió hace menos de 5 minutos sin recargar.
+8. «Guardá el perfil para ver su actividad.» y ninguna petición a `/api/admin/analytics/views`.
+
+**Errores típicos:** Las aperturas por enlace de **Actividad** son de los últimos 30 días y las de **Enlaces de seguimiento** de toda la historia del enlace: pueden diferir. Las visitas propias (con la sesión del panel) y las de bots no suman en el total; se ven en **Por tipo**. Un perfil archivado conserva sus visitas, pero ya no recibe nuevas. **Actividad** mira lo guardado: editar el título sin guardar no la cambia. Un `?perfil=` viejo (perfil borrado) se lee como «Todos los perfiles»; si el perfil se borra mientras se mira, el Dashboard avisa «Ese perfil ya no existe.».
+
+**Por la API:** `GET /api/admin/analytics/views?profileId=<id>&from=&to=` limita todo el agregado (también `byKind` y `previous`) a ese perfil. Con un perfil archivado responde 200 con sus visitas, con un id inexistente 404 («Perfil curado no encontrado»), con un rango invertido 400 (antes que el 404) y sin sesión 401. La respuesta suma `previous` (`{from, to, total}`, el período inmediatamente anterior de la misma longitud) y `profileId` en cada fila de `byProfile`. No escribe nada ni registra visitas.
+
+**Observado:** 24 de diciembre de 2026 en la app real con la imagen de `frontend/Dockerfile` (Caddy en `localhost:5174`), la API de la rama en `localhost:3301` y la base descartable `portfolio_dash_check2`, sembrada con el ejemplo, con Chrome controlado por `puppeteer-core` en 1280 × 800 y 375 × 812; la sesión se abrió por `fetch('/api/auth/login')` con un administrador de prueba generado para esta ejecución. Los pasos 1 a 8 dieron lo esperado en las dos pantallas: el paso 1 mandó una sola petición con `profileId`; con el perfil, 26 visitas de personas y «Sin visitas de personas en los 30 días anteriores»; con 7 días, 14 contra 12 («+2 frente a los 7 días anteriores (12)»); al recargar, una sola petición con `profileId` y el rango de 7 días; con `?perfil=no-existe` el selector dijo «Todos los perfiles», la URL no cambió y la petición salió sin `profileId`; **Quitar filtro** dejó `?dias=7`. En **Publicación** el bloque dijo «26 visitas de personas» y «Sin enlace 26», con **Ver en el Dashboard** hacia `/admin?perfil=<id>`; pasar del Dashboard filtrado a **Publicación** sin recargar no sacó ninguna petición; el perfil nuevo no pidió nada. Sin desborde horizontal a 375 px y la consola sin errores (en escritorio, solo el 401 de `/api/auth/me` de la pantalla de login, antes de iniciar sesión). Por la API: 200 sin filtro (105), 200 con el perfil, 200 con `ejemplo-archivado` (sus visitas), 404 con un id inexistente, 400 con un rango invertido y 401 sin sesión. `a11y:check` con panel (112 cargas): 0 violaciones `serious` o `critical`, con `admin-dashboard-perfil` y `admin-builder-actividad` sin violaciones y sin escrituras en móvil y escritorio; la primera corrida encontró un fallo real de contraste en los botones **Copiar link** y **Revocar** de **Enlaces de seguimiento** (heredaban el color atenuado de la fila), ya corregido. **No se ejecutó** con un lector de pantalla ni en Firefox, y no hay evidencia de un perfil con aperturas por enlace con la base de ejemplo limpia (la fila de enlaces con datos la cubren los tests y la entrada de `a11y:check`, que siembra visitas con enlace); por eso el caso queda en 🔍. Las dos capturas nuevas salen de `manual:capture`, que no escribe nada.
+
+![Dashboard de un solo perfil](manual/tc66-dashboard-perfil.jpg)
+
+![Actividad de un perfil en Publicación](manual/tc66-actividad.jpg)
+
+### TC-67 — Crear un borrador desde una vacante con un perfil base 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) recién sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. Una vacante pegada que mencione Java, Spring Boot, Kubernetes y liderazgo, importada con la empresa «Acme Ejemplo». El caso crea un borrador y borra la vacante: solo en una base descartable.
+
+**Pasos:**
+1. En **Perfiles curados** → **Desde una vacante**, abrí la vacante de la precondición y mirá el grupo **Punto de partida**.
+2. Dejá marcado el primer perfil sugerido, no escribas ningún **Slug** y pulsá **Crear borrador**.
+3. En el constructor, abrí la pestaña **Selección** y la pestaña **Diseño**, y comparalas con las del perfil base.
+4. Abrí la pestaña **Publicación** y pulsá **Registrar postulación**; cerrá el diálogo con **Escape**.
+5. Volvé a **Desde una vacante**, abrila otra vez y elegí **Empezar de cero**; escribí `acme-lider` en **Slug (opcional)** y pulsá **Crear borrador** sin cambiar nada más.
+6. Volvé a abrir la vacante, mirá «Perfiles creados desde esta vacante» y pulsá **Registrar postulación** en el resumen.
+7. En **Vacantes importadas**, pulsá **Borrar** y leé el texto de la confirmación antes de confirmar. Después abrí cada perfil creado.
+
+**Resultado esperado:**
+1. El grupo tiene **Empezar de cero** y hasta 3 perfiles (por ejemplo `ejemplo-backend`), cada uno con «Comparte {n} de sus {m} tags: …» y su visibilidad; el primero viene marcado y el campo **Slug** muestra como ejemplo un slug sin «acme».
+2. Aparece «Borrador creado. Es privado hasta que lo publiques.» y el constructor abre un perfil **Privado**, **No enumerado**, con un slug como `tech-lead-java` (el puesto, sin la empresa).
+3. La selección manual, el tema, el diseño y el orden de secciones son los del perfil base; el titular y el título no.
+4. La pestaña dice «Creado desde la vacante» con el título y un enlace a la pantalla; el enlace de **Registrar postulación** trae `?nueva=1&perfil={id}&vacante={id}` y el diálogo viene precargado.
+5. Al escribir `acme-lider` aparece «Este slug nombra a la empresa: quien lo vea sabrá dónde te postulaste.»; **Crear borrador** sigue habilitado y crea el perfil, sin tomar nada de ningún perfil base.
+6. La lista muestra los dos perfiles, el más reciente primero, y el enlace trae `&perfil=` con el no archivado más reciente.
+7. El diálogo dice «Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella se conservan sin el vínculo, y sus postulaciones también.»; después de confirmar, los dos perfiles siguen en **Perfiles curados** y su pestaña **Publicación** ya no muestra la línea «Creado desde la vacante».
+
+**Errores típicos:** «Ningún perfil comparte tags con esta vacante.»: tus perfiles no tienen tags en común con lo que pide; queda **Empezar de cero**. «El perfil base ya no existe» (400): lo borraste desde otra pestaña; elegí otro. El aviso del slug solo mira el nombre de la empresa de la vacante (los nombres de menos de 3 letras no cuentan). Un perfil creado antes de esta función no tiene vínculo con ninguna vacante.
+
+**Por la API** (Bash; con la cookie de sesión del login de § 0 en `s.jar`):
+
+```bash
+API=http://localhost:3300
+curl -s -b s.jar "$API/api/admin/curated-profiles/base-candidates?jobPostingId=<id>"   # { candidates: [{ id, slug, matchedTags, matchedCount, filterTagCount, … }] }, hasta 3
+curl -s -o /dev/null -w '%{http_code}\n' "$API/api/admin/curated-profiles/base-candidates?jobPostingId=<id>"   # 401 sin sesión
+curl -s -b s.jar -H 'Content-Type: application/json' -d '{"jobPostingId":"<id>","filterTags":["java"],"baseProfileId":"<idBase>"}' $API/api/admin/curated-profiles/from-job-posting   # 201 PRIVATE, listed false, sourceJobPostingId = <id>
+curl -s -b s.jar -H 'Content-Type: application/json' -d '{"jobPostingId":"<id>","filterTags":["java"],"baseProfileId":"no-existe"}' $API/api/admin/curated-profiles/from-job-posting   # 400 El perfil base ya no existe
+```
+
+**Observado:** 24 de diciembre de 2026, API de la rama en `localhost:3301`, `build` del frontend servido en `localhost:5174` y la base descartable `portfolio_intake_check`, sembrada con el ejemplo. Por la API: 401 sin sesión en `base-candidates`; con una vacante pegada de «Acme Ejemplo» (Java, Spring Boot, microservicios y liderazgo) devolvió `ejemplo-backend` (3 de 3 tags), `ejemplo-overrides` (2 de 2) y `ejemplo-protegido` (2 de 2); `suggestedSlugBase` fue `tech-lead-java-tc67`, sin la empresa; **Crear borrador** con `baseProfileId` dio 201, `PRIVATE`, `listed: false` y `sourceJobPostingId` igual a la vacante, con el tema y las 10 secciones del perfil base; con un `baseProfileId` inexistente, 400 «El perfil base ya no existe»; al borrar la vacante (204) el perfil siguió en la lista con `sourceJobPostingId: null`. En el panel, `a11y:check` con sesión (`admin-desde-vacante-analisis`, escritorio y móvil) esperó el grupo **Punto de partida** con un perfil sugerido, sin violaciones ni escrituras, y la captura muestra el grupo con los tres perfiles, el primero marcado, y la ayuda «Nunca lleva el nombre de la empresa». **No se ejecutaron a mano** el aviso del slug, la lista de perfiles creados ni el diálogo de borrado en Chrome (los cubren los tests de la pantalla) ni se usó un lector de pantalla.
+
+### TC-69 — Proponer la traducción al inglés con IA 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) recién sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada con `AI_ENABLED=true` y `AI_PROVIDER=fake` (sin ninguna clave de Anthropic) y el frontend. El caso solo escribe en la base descartable; el proveedor de prueba no llama a Anthropic.
+
+**Pasos:**
+1. Con la IA apagada (sin `AI_ENABLED`), abrí `ejemplo-borrador` en el constructor, pestaña **Publicación**, y poné la vista previa en **EN**.
+2. Reiniciá la API con `AI_ENABLED=true` y `AI_PROVIDER=fake`; recargá, abrí `ejemplo-borrador` en **Publicación** con la vista previa en **EN** y pulsá **Proponer traducción**.
+3. Pulsá **Proponer** y leé la propuesta del campo.
+4. Editá el texto en inglés propuesto y pulsá **Aplicar: Perfil curado · Descripción**.
+5. Volvé a pulsar **Proponer traducción** y pulsá **Regenerar**.
+6. Con una experiencia cuyo resumen en español tenga una dirección de email, pedí su traducción.
+7. Reiniciá la API con `AI_MONTHLY_BUDGET_USD=0` y abrí el diálogo otra vez.
+8. Hacé un cambio sin guardar en el constructor y mirá el botón del aviso.
+
+**Resultado esperado:**
+1. El aviso de faltantes no muestra el botón **Proponer traducción**.
+2. El diálogo dice «Proponer traducción al inglés» y, antes de gastar, «Hasta <monto> USD por 2 muestras», «Quedan <monto> USD del tope del mes», «Es el peor caso: lo que se cobra suele ser bastante menos.» y «Se propone 1 campo».
+3. Aparecen el original en español y las muestras numeradas («Muestra 1», «Muestra 2»); la ganadora viene elegida y la que perdió muestra un aviso en texto (por ejemplo «Revisá las cifras: el original tiene 404»). Al pie, «Costo real: <monto> USD».
+4. El perfil recibe el texto editado, el campo sale del aviso («Falta 1 traducción en EN» deja de aparecer) y el botón del campo dice «Aplicado». Nada se guarda sin pulsar **Aplicar**.
+5. Dice «Sin costo: estas propuestas ya están guardadas» mientras las muestras estén en la caché; **Regenerar** vuelve a llamar al modelo y «se cobra de nuevo».
+6. La API responde 422 con «El texto de Experiencias · Resumen contiene un dato que no puede salir (dirección de email)» y sin repetir la dirección; no se pide nada a ningún proveedor.
+7. El diálogo dice «Se alcanzó el tope de IA del mes» y **Proponer** queda deshabilitado.
+8. El botón está deshabilitado con «Guardá los cambios para proponer traducciones».
+
+**Errores típicos:** «No se pudo calcular el costo» y «No se pudo proponer la traducción»: el servidor no respondió o rechazó el pedido; el diálogo conserva lo que ya tenías y se puede reintentar. «No se pudo aplicar la traducción»: el guardado del campo falló; la propuesta sigue a la vista. «No hubo propuesta para este campo»: las dos muestras fallaron; **Regenerar** repite el pedido.
+
+**Por la API** (Bash; con la cookie de sesión del login de § 0 en `s.jar`):
+
+```bash
+API=http://localhost:3301
+curl -s -b s.jar "$API/api/admin/translations/estimate?targetLocale=en&items=curatedProfile:<idPerfil>:description"   # 200 { samples: 2, cachedSamples, maxUsd, remainingUsd, fits }; 422 con la IA apagada o el tope en 0
+curl -s -b s.jar -H 'Content-Type: application/json' -d '{"targetLocale":"en","items":[{"entity":"curatedProfile","id":"<idPerfil>","field":"description"}]}' $API/api/admin/translations/proposals   # 201 con items[].outcome (winner, tie, none) y candidates[]
+curl -s -o /dev/null -w '%{http_code}\n' $API/api/admin/translations/estimate   # 401 sin sesión
+```
+
+![Costo estimado antes de proponer](manual/tc69-costo.jpg)
+
+![Propuesta con la muestra elegida](manual/tc69-propuesta.jpg)
+
+**Observado:** 24 de diciembre de 2026, API de la rama en `localhost:3301` con `AI_PROVIDER=fake` y sin ninguna clave de Anthropic, `build` del frontend servido en `localhost:5174` y la base descartable `portfolio_translation_check`, sembrada con el ejemplo. Por la API: con la IA apagada, la estimación respondió 422 «La IA está apagada en este servidor»; con el proveedor de prueba, la estimación dio un máximo de 0,0084 USD para un campo y la propuesta devolvió dos muestras, con la segunda descartada por perder la cifra 404; el pedido repetido salió de la caché con costo 0; con `AI_MONTHLY_BUDGET_USD=0` respondió 422 «Se alcanzó el tope de IA del mes», y un resumen con un email respondió 422 sin repetir la dirección. `a11y:check` con panel (116 cargas, 0 violaciones serious o critical, `admin-builder-traduccion` en celular y escritorio, con foco atrapado en el diálogo, flechas sobre los radios y Escape devolviendo el foco). Capturas `tc69-costo` y `tc69-propuesta` con `manual:capture`. Los pasos del panel no se recorrieron a mano en Chrome y quedan cubiertos por los tests del diálogo y del aviso; **no se hizo ninguna llamada a Anthropic**: el último paso, con una clave real y `npm run ai:eval`, queda para el owner (estado 🔍).
+
+### TC-68 — Ver la versión enviada de una postulación 🔍
+
+**Precondición:** Base de ejemplo **descartable** (nunca `portfolio`) recién sembrada con `npm run seed:example`, un administrador de prueba (`npm run admin:bootstrap`), la API levantada y el frontend. El caso crea postulaciones y edita el perfil `ejemplo-backend`: solo en una base descartable.
+
+**Pasos:**
+1. En **Postulaciones** → **Nueva postulación**, escribí empresa y puesto, elegí el perfil `ejemplo-backend`, el estado **Postulada** y, en **Idioma de lo enviado**, **English**; pulsá **Registrar**.
+2. Abrí **Editar** de esa postulación y mirá la línea de la versión enviada.
+3. En el constructor de `ejemplo-backend`, cambiá el titular en español y quitá una experiencia de la selección; guardá.
+4. Volvé a la postulación, abrí **Editar** y pulsá **Ver qué cambió**.
+5. Pulsá **Descargar lo enviado** y abrí el archivo.
+6. Pasá la postulación a **Rechazada**, volvé a abrirla en **Editar** y elegí **Postulada** otra vez.
+7. Registrá otra postulación **sin perfil** en **Postulada** y abrí **Editar**.
+8. En `backend/`, corré `npm run sent-snapshots:purge` contra la base descartable.
+
+**Resultado esperado:**
+1. La postulación se crea y el diálogo avisó, antes de guardar, «Guardamos una copia del perfil tal como está ahora, para comparar después.»
+2. Dice «Versión enviada el <fecha>» con el botón **Ver qué cambió**.
+3. El perfil cambia; la versión enviada no.
+4. «Versión enviada — <empresa>» muestra «Enviada el <fecha> · English · perfil /ejemplo-backend» y, bajo **Encabezado**, «Cambió: titular» y, bajo **Experiencia**, «Quitado: …».
+5. El archivo se llama `ejemplo-backend.en.enviado-AAAA-MM-DD.resume.json` y su `basics.label` es el titular **anterior**, en inglés.
+6. El diálogo dice «Se conserva la versión enviada el <fecha>.», sin selector de idioma, con la **misma fecha** del paso 2.
+7. Dice «Sin perfil vinculado no se guarda la versión enviada.» antes de guardar y, después, «Sin versión enviada: la postulación no tenía un perfil vinculado al pasar a Postulada.»
+8. Informa «Versiones enviadas que se purgarían (simulación; usá --apply): 0 (postulaciones cerradas antes del <fecha>)» y sale con código 0.
+
+**Errores típicos:** «No se pudo cargar la versión enviada. Intentá de nuevo.»: **Reintentar** repite la petición. «El perfil ya no existe: solo se puede ver lo enviado.»: se borró el perfil; la descarga sigue disponible. Una postulación que pasó a *Postulada* antes de este cambio, o sin perfil, no tiene versión enviada y no se puede reconstruir.
+
+**Por la API** (Bash; con la cookie de sesión del login de § 0 en `s.jar`):
+
+```bash
+API=http://localhost:3300
+curl -s -b s.jar -H 'Content-Type: application/json' -d '{"company":"Atlas","role":"Backend","status":"APPLIED","curatedProfileId":"<idPerfil>","sentLocale":"en"}' $API/api/admin/applications   # 201 con sentSnapshot { takenAt, purgedAt: null }
+curl -s -b s.jar $API/api/admin/applications/<id>/sent-snapshot   # { takenAt, locale: "en", sentSlug, profile, document, diff, profileGone }
+curl -s -o /dev/null -w '%{http_code}\n' $API/api/admin/applications/<id>/sent-snapshot   # 401 sin sesión
+curl -s -o /dev/null -w '%{http_code}\n' -b s.jar $API/api/admin/applications/<idSinVersion>/sent-snapshot   # 404 sin versión enviada
+curl -s -b s.jar -H 'Content-Type: application/json' -d '{"company":"X","role":"Y","status":"APPLIED","sentLocale":"fr"}' $API/api/admin/applications   # 400
+```
+
+![Versión enviada de una postulación](manual/tc68-version-enviada.jpg)
+
+**Observado:** 24 de diciembre de 2026, API de la rama en `localhost:3301`, `build` del frontend servido en `localhost:5174` y la base descartable `portfolio_snapshot_check`, sembrada con el ejemplo. Por la API: el alta en *Postulada* con `curatedProfileId` y `sentLocale: "en"` dio 201 con `sentSnapshot { takenAt, purgedAt: null }`; tras cambiar el titular del perfil y quitar una experiencia con `excludeIds`, `GET …/sent-snapshot` devolvió el cambio de `label` en **Encabezado** y la experiencia quitada en **Experiencia**, con el `document` todavía con el titular anterior en inglés; pasar a *Rechazada* y reabrir con otro `sentLocale` conservó la misma `takenAt`; una postulación sin perfil quedó sin versión (404 en el `GET`); 401 sin sesión y 400 con `sentLocale: "fr"`; `sent-snapshots:purge` simuló «0» con código 0. En el panel, `a11y:check` con sesión (`admin-version-enviada`, escritorio y móvil) abrió **Editar** → **Ver qué cambió** y esperó «Enviada el», sin violaciones ni escrituras, y la captura `tc68-version-enviada` muestra el diálogo de *Atlas Demo* sin cambios. **No se recorrieron a mano** los pasos del panel en Chrome (ni a 375 px) ni se usó un lector de pantalla: los cubren los tests del diálogo.
 
 ### TC-25 — Cambiar el titular y la disponibilidad ✅
 
@@ -2929,12 +3368,23 @@ cd docs/manual && pwsh ./suite-backoffice.ps1
 | TC-56 | Kit del panel | ✅ | app real con `vite preview` del `dist/` y una base descartable · pasos 1 a 5 en Chromium (globo de los botones de ícono, confirmación destructiva y neutral, insignias con ícono, barra fija de Portada con el aviso por encima, 375 px) · `a11y:check` con panel (`admin-confirm-destructive`, `admin-icon-tooltip`) · tests de cada pieza · cambia solo el frontend |
 | TC-57 | Buscar y filtrar en los listados | ✅ | app real con `vite preview` del `dist/` y una base descartable · pasos 1 a 5 en Chromium (búsqueda sin tildes, archivados ocultos por defecto, agrupación, estado con búsqueda y CSV por estado, 375 px) · `a11y:check` con panel (`admin-perfiles-agrupados`, `admin-skills-sin-resultados`) · tests de cada lista · cambia solo el frontend |
 | TC-58 | Guardar desde la barra y ver el perfil en el teléfono y en papel | ✅ | app real con la imagen de producción (CSP activa) y una base descartable · pasos 1 a 8 en Chromium (barra y Ctrl+S sin «Guardar como», un `PATCH` por guardado, preview fijo, marco Móvil de 375 px sin animaciones de entrada, Impresión A4 y Carta, 375 px, Publicación, Portada y diálogo) · `a11y:check` con panel (`admin-builder-movil`, `admin-builder-impresion`) · `print:check` frente al aviso · tests de cada pieza · cambia solo el frontend |
+| TC-59 | Volver a entrar sin perder lo que estaba editando | 🔍 | app real con la imagen de producción del frontend y una base descartable · pasos 1 a 6 en Chrome controlado (franja a los 2 minutos con `JWT_EXPIRES_IN=7m`, cuadro de vencimiento natural, `PATCH` retenido y reenviado una sola vez, `POST` no reenviado con el aviso, **Ir al login** con **Recuperar** y sin copia tras una recarga, cuadro que se cierra solo al volver de otra pestaña) · `a11y:check` con panel (`admin-sesion-por-vencer`) · `GET /api/auth/me` con cuatro claves y token sin `exp` rechazado (e2e) · cambian el backend (un campo de `/me`) y el frontend · no se probó en Firefox ni con HTTPS |
+| TC-60 | Ocultar y reordenar desde la fila | 🔍 | app real con Vite y una base descartable · pasos 1 a 6 en el navegador del entorno (Switch con un `PATCH` de solo `visible`, modo mover con teclado, mouse y Escape con un `PUT …/order` por movimiento y ninguno al cancelar, Skills y categorías, leyenda de Experiencias sin **Mover** con el ejemplo, 375 px) · `a11y:check` con panel (`admin-mover-item`) · e2e de los ocho `PUT …/order` y tests de cada pieza · cambian el backend (ocho rutas) y el frontend · no se probó con la imagen de producción ni en Firefox |
+| TC-61 | Borrar sabiendo qué se pierde | 🔍 | app real con Vite y una base descartable · pasos 1 a 6 en Chrome controlado (impacto sobre los perfiles curados, **Ocultar en su lugar**, cascada de categoría, **Archivar en su lugar**, un solo `DELETE` y foco en la fila siguiente, teclado, 375 px) · `a11y:check` con panel (`admin-menu-mas`, `admin-borrar-con-impacto`, `admin-confirm-destructive`) · tests de cada pieza · cambia solo el frontend · no se probó con la imagen de producción ni en Firefox |
+| TC-62 | Registrar la postulación desde la vacante | 🔍 | app real con Vite y una base descartable · pasos 1 a 3 en el navegador del entorno (vacante pegada, precarga, registro con enlace y paso «Listo») · `a11y:check` con panel (`admin-registrar-postulacion`, sin escrituras) · e2e del registro (idempotencia, carrera, reanudación, vacante borrada) y tests de cada pieza · pasos 4 a 7 sin ejecutar a mano · cambian el backend (una migración aditiva y una ruta) y el frontend · no se probó con la imagen de producción ni en Firefox |
+| TC-63 | Seguir las postulaciones: próxima acción y estancadas | 🔍 | app real con `vite preview` del `dist/` y una base descartable · pasos 1 a 4 y 7 en Chrome controlado (bloque y filtro, un `PATCH` por acción, estado cerrado que vacía la próxima acción, 375 px) · `a11y:check` con panel (`admin-postulaciones-seguimiento`, sin escrituras) · e2e (próxima acción, estancada, regla del perfil frío) y tests de cada pieza · pasos 5 y 6 sin ejecutar a mano · cambian el backend (una migración aditiva) y el frontend · no se probó con la imagen de producción ni en Firefox |
+| TC-64 | Agregar tags sin inventar variantes | 🔍 | app real con `vite dev` y una base descartable · pasos 1 a 7 en Chrome controlado (escritorio y 375 px, teclado real, un solo `PATCH` con Ctrl+S) · `a11y:check` con panel (`admin-tags-combobox`, recorrido de Escape, sin escrituras) · tests de `TagComboboxField`, del vocabulario y de cada formulario · sin lector de pantalla (NVDA o VoiceOver) · solo frontend: sin cambios de backend ni de contrato · no se probó con la imagen de producción ni en Firefox |
+| TC-65 | Revisar un perfil antes de publicarlo | 🔍 | app real con la imagen de producción y una base descartable · API (401, 404, `no-store`, `locale`) · `a11y:check` con panel (`admin-perfiles` con semáforo, `admin-builder-salud` sin escrituras) · e2e `curated-profile-health` · tests del dominio, los casos de uso, el semáforo, el bloque y el contador · la cifra de 30 días coincide con la del bloque «Actividad» (TC-66) |
+| TC-66 | Ver cómo rinde un perfil | 🔍 | app real con la imagen de producción y una base descartable · pasos 1 a 8 en Chrome controlado (escritorio y 375 px; una sola petición con `profileId` al recargar, sin petición al pasar del Dashboard a Publicación) · API (200, 404, 400, 401) · `a11y:check` con panel (`admin-dashboard-perfil`, `admin-builder-actividad`) · e2e `analytics-profile-filter` · tests de `previousRange`, del caso de uso, del Dashboard y de la actividad |
+| TC-67 | Crear un borrador desde una vacante con un perfil base | 🔍 | app real con Vite o la imagen de producción y una base descartable · pasos 1 a 7 en Chrome · API (401, 200, 201, 400) · `a11y:check` con panel (`admin-desde-vacante-analisis` espera el grupo) · e2e `admin-curated-profile-from-job-posting-defaults` · tests de `neutralSlugBase`, `rankBaseProfiles`, `copyProfileStructure`, `findFreeSlug` y de las pantallas |
+| TC-69 | Proponer la traducción al inglés con IA | 🔍 | app real con una base descartable y el proveedor `fake` · API (200, 201, 401, 422) · `a11y:check` con panel (`admin-builder-traduccion`) · e2e `translation-assist` · tests del juez, de los términos protegidos, de los casos de uso, del diálogo y del aviso · evals con cassettes escritos a mano · el paso con Anthropic real no se ejecutó |
+| TC-68 | Ver la versión enviada de una postulación | 🔍 | app real con una base descartable · API (201, 200, 401, 404, 400) · `a11y:check` con panel (`admin-version-enviada` sin escrituras) · e2e `admin-applications-sent-snapshot` y `sent-snapshots-purge` · tests de `shouldTakeSentSnapshot`, `diffSentResume`, los casos de uso y el diálogo |
 | TC-54 | Ver el gasto de IA y probar la conexión | 🔍 | app real con la imagen de producción del frontend, la API con `AI_PROVIDER=fake` y una base descartable · pasos 1 a 7 (apagada, sin clave, fake, dos pruebas desde el panel, tope 0 con el aviso del Dashboard, corte del tier) · API (401, 422, 201) · e2e `ai-foundation` y `ai-env` (20 reservas concurrentes, slow, lista negra) · tests del runner, del guard, del adaptador contra `127.0.0.1`, de las evals con cassettes y del bloque · `a11y:check` con panel · el paso con Anthropic real no se ejecutó |
 | TC-53 | Recorrer las tablas del Dashboard con el teclado en el celular | ✅ | app real con la imagen de producción y Chrome con viewport móvil y teclado real · `a11y:check` con panel (ejemplo y CV, `admin-dashboard-tablas`, 0 violaciones) y prueba negativa con el `Table` anterior · tests de `Table` y del Dashboard |
 | TC-42 | Verificar una certificación desde el sitio | ✅ | app real con la imagen de producción y Chrome no headless · API (400 con `http://`, 200, `null`) · PDF de una página con el enlace · `print:check` (ejemplo y CV) · tests de la sección, la hoja y el panel |
 | TC-43 | Ajustar skills y proyectos de un perfil | ✅ | app real con la imagen de producción y Chrome no headless · preview = ruta pública (API) · `a11y:check` con panel y axe sobre Selección · tests de las funciones puras, del constructor y del núcleo (unitarios y e2e) |
 
-**Pasan los 43 casos anteriores, TC-46, TC-47, TC-49, TC-53, TC-55, TC-56, TC-57 y TC-58; TC-44, TC-45, TC-48, TC-50, TC-51, TC-52 y TC-54 quedan en 🔍** (change `add-builder-action-bar-and-preview-modes`: TC-58 se ejecutó el 24 de diciembre de 2026 en la app real con la imagen de producción del frontend y una base descartable, con las capturas `tc58-vista-movil` y `tc58-vista-impresion` nuevas y las del constructor regeneradas con `manual:capture`; Firefox no estuvo disponible en esta ejecución.) (change `add-admin-list-toolbar`: TC-57 se ejecutó el 24 de diciembre de 2026 en la app real con una base descartable, con la captura `tc57-perfiles-agrupados` nueva y las de `tc12a-perfiles-lista`, `tc19a-experiencias`, `tc20-skills` y `bo-postulaciones` regeneradas con `manual:capture`.) (change `add-admin-ui-kit`: TC-56 se ejecutó el 23 de diciembre de 2026 en la app real con una base descartable, con la captura `tc56-confirmar-borrado` nueva y las de `tc25-portada`, `bo-postulaciones` y `bo-integraciones` regeneradas con `manual:capture`) (change `fix-admin-quick-frictions`: TC-55 se ejecutó el 23 de diciembre de 2026 en la app real con una base descartable, con la captura `tc55-pantalla-inexistente` nueva y las de `bo-skills-dialogo`, `tc14-secciones` y `bo-constructor-diseno` regeneradas con `manual:capture`; las demás capturas del panel conservan el encabezado anterior) (change `add-ai-foundation`: TC-54 se ejecutó el 17 de noviembre de 2026 en la app real con la imagen de `frontend/Dockerfile`, el proveedor `fake` y una base descartable, con dos capturas nuevas de `manual:capture`; el paso con Anthropic y una clave reales no se ejecutó) (change `add-github-code-evidence`: TC-52 se ejecutó el 16 de noviembre de 2026 en la app real con el transporte de fixtures y una base descartable, por la API y con las capturas de `manual:capture`; el paso con un token y GitHub reales no se ejecutó) (change `add-job-posting-intake`: TC-51 se ejecutó el 12 de noviembre de 2026 en la app real con la imagen de `frontend/Dockerfile` y una base descartable, por la API y en Chrome, con la captura `bo-desde-vacante` nueva; el paso con una URL pública real de un ATS no se ejecutó por no hacer peticiones a sitios de terceros y la lectura de las fuentes queda cubierta por los e2e y los tests) (change `add-featured-repositories`: TC-50 se ejecutó el 12 de noviembre de 2026 en la app real con una base descartable, con tres capturas nuevas y la regeneración de `tc27-proyectos`, `tc13-seleccion` y `tc43-overrides`; el diálogo de impresión del paso 9 no se ejecutó a mano) (change `add-integrations-foundation`: TC-49 se ejecutó el 12 de noviembre de 2026 en la app real; repetido tras la enmienda de D11 con la API arrancada sin `FAKE_PROVIDER_TOKEN`, incluido el formulario de credencial) (change `add-application-tracking`: TC-46 se ejecutó completo el 7 de noviembre de 2026 en la app real con una base descartable, con la captura `bo-postulaciones`; el Dashboard de TC-18 se regeneró con la franja de postulaciones) (change `add-json-resume-export`: TC-48 se ejecutó el 7 de noviembre de 2026 en la app real con una base descartable, por la API y con el contenedor `web`; los pasos del panel con sesión no se ejecutaron a mano; sin captura nueva) (change `add-cv-consistency-rules`: TC-47 se ejecutó el 7 de noviembre de 2026 en la app real con la imagen de `frontend/Dockerfile` y una base descartable, con la captura `bo-revision` nueva y `a11y:check` con `/admin/revision`; change `add-admin-password-change`: TC-45 se ejecutó el 5 de noviembre de 2026 en la app real con una base descartable, por la API y con la sesión revocada en Chrome, con la captura `bo-cuenta`; los pasos del panel que escriben contraseñas reales no se ejecutaron a mano; change `upgrade-profile-structured-data`: pasos 1 a 5 ejecutados el 4 de noviembre de 2026 en la app real con una base descartable, sin captura; los pasos 6 y 7 piden el sitio desplegado). TC-43 (change `add-builder-skill-project-overrides`) se ejecutó el 29 de octubre de 2026 en la app real (imagen de `frontend/Dockerfile`, Chrome no headless y una base descartable), con la captura `tc43-overrides` nueva y la de `tc13-seleccion` regenerada con `manual:capture`. TC-42 (change `add-certification-verification`) se ejecutó el 29 de octubre de 2026 en la app real (imagen de `frontend/Dockerfile`, Chrome no headless y una base descartable), con la captura `tc42-credencial` nueva y la del diálogo de certificación regenerada con `manual:capture`. TC-41 (change `add-share-links`) se ejecutó el 29 de octubre de 2026 en la app real (imagen de `frontend/Dockerfile`, Chrome no headless y una base descartable), con el Dashboard de TC-18 y la captura de **Publicación** regeneradas con `manual:capture`. TC-39 (change `classify-profile-views`) se ejecutó el 28 de octubre de 2026 en la app real contra una base de ejemplo descartable, con la sesión del panel iniciada por `POST /api/auth/login`, y con los e2e de `view-kind`; el Dashboard con **Por tipo** es la captura de TC-18, regenerada con `manual:capture`. TC-36 y TC-37 (change `add-learning-guide-and-example-data`) se ejecutaron el 27 de octubre de 2026 con la salida transcrita; TC-38 (change `protect-default-seed`), el mismo día contra bases descartables, con la evidencia en `verification/` de ese change; las 46 capturas del manual salen de `npm run manual:capture` sobre la base de ejemplo. TC-40 (change `fix-admin-contrast`) se ejecutó el 28 de octubre de 2026 contra la imagen de producción del frontend y bases descartables, sin captura (es la salida de `a11y:check` y las medidas de contraste). Los 20 originales tienen evidencia: 20 capturas en `docs/manual/` más las transcripciones de la API. Las capturas de TC-05 y TC-18 se renovaron el 8 de octubre de 2026 con sesión iniciada. TC-21 a TC-24 (change `add-curated-profile-lifecycle`) están cubiertos por e2e; TC-21 y TC-22 además se ejecutaron en la app real, con capturas en el archivo del change. TC-25 a TC-27 (change `add-profile-content-admin`) suman la transcripción del e2e y su captura de la app real. TC-28 a TC-30 (change `polish-builder-and-edge`) se ejecutaron el 8 de octubre de 2026 contra el contenedor `web` con la API de la rama detrás (TC-28, TC-29 y TC-30, con captura): 27 capturas en total. TC-31 (change `add-printable-one-page`) se verificó el 9 de octubre de 2026 con `npm run print:check` contra la base del seed y con los tests de la hoja; el diálogo de impresión y Firefox quedan como pasos manuales del caso. TC-32 (change `localize-language-level`) se ejecutó el 10 de octubre de 2026 en la app real contra una copia de la base de desarrollo, con captura y transcripción en el archivo del change. TC-33 y TC-34 (change `improve-a11y-and-performance`) se ejecutaron el 15 de octubre de 2026 contra la imagen de producción del frontend y una base descartable, con `npm run a11y:check`, Chrome controlado por `puppeteer-core` y tests; la evidencia está en el archivo del change. TC-35 (change `improve-mobile-performance`) se ejecutó el 15 de octubre de 2026 contra el `dist/` del repo servido por Caddy y una base descartable; la evidencia (recorrido en 375 px, visitas y Lighthouse) está en `verification.md` de ese change.
+**Pasan los 43 casos anteriores, TC-46, TC-47, TC-49, TC-53, TC-55, TC-56, TC-57 y TC-58; TC-44, TC-45, TC-48, TC-50, TC-51, TC-52, TC-54, TC-59, TC-60, TC-61, TC-62, TC-63, TC-64, TC-65, TC-66, TC-67, TC-68 y TC-69 quedan en 🔍** (change `add-ai-translation-assist`: TC-69 se ejecutó en parte el 24 de diciembre de 2026 contra la API de la rama con el proveedor de prueba y el `build` del frontend con una base descartable, con las capturas `tc69-costo` y `tc69-propuesta` nuevas de `manual:capture`; los pasos del panel no se recorrieron a mano en Chrome y quedan cubiertos por los tests del diálogo y por `a11y:check`; no se hizo ninguna llamada a Anthropic y el paso con la clave real queda para el owner.) (change `add-sent-profile-snapshot`: TC-68 se ejecutó en parte el 24 de diciembre de 2026 contra la API de la rama y el `build` del frontend con una base descartable, con la captura `tc68-version-enviada` nueva de `manual:capture`; los pasos del panel no se recorrieron a mano en Chrome y quedan cubiertos por los tests del diálogo y por `a11y:check`; no se ejecutó con un lector de pantalla ni en Firefox.) (change `add-intake-smart-defaults`: TC-67 se ejecutó en parte el 24 de diciembre de 2026 contra la API de la rama y el `build` del frontend con una base descartable, con la captura `bo-desde-vacante` regenerada con `manual:capture`; los pasos 2 a 7 no se recorrieron a mano en Chrome y quedan cubiertos por los tests de las pantallas y por `a11y:check`; no se ejecutó con un lector de pantalla ni en Firefox.) (change `add-dashboard-profile-filter`: TC-66 se ejecutó el 24 de diciembre de 2026 en la app real con la imagen de producción del frontend y una base descartable, con las capturas `tc66-dashboard-perfil` y `tc66-actividad` nuevas y la de `tc18-dashboard` regenerada con `manual:capture`; no se ejecutó con un lector de pantalla ni en Firefox.) (change `add-curated-profile-health`: TC-65 se ejecutó el 24 de diciembre de 2026 en la app real con la imagen de producción del frontend y una base descartable, con la captura `tc65-antes-de-publicar` nueva y las de `tc12a-perfiles-lista` y `bo-revision` regeneradas con `manual:capture`; no se ejecutó en 375 px, con un lector de pantalla ni en Firefox.) (change `add-tag-autocomplete`: TC-64 se ejecutó el 24 de diciembre de 2026 en la app real con Vite y una base descartable, con las capturas `tc64-tags-sugerencias` y `tc64-tag-nuevo` nuevas de `manual:capture`; no se ejecutó con un lector de pantalla y queda en 🔍.) (change `add-application-follow-up`: TC-63 se ejecutó en parte el 24 de diciembre de 2026 en la app real con una base descartable, con la captura `tc63-para-hacer-hoy` nueva y la de `bo-postulaciones` regenerada con `manual:capture`; los pasos 5 y 6 no se ejecutaron a mano y quedan cubiertos por los tests y los e2e.) (change `add-application-from-job-posting`: TC-62 se ejecutó en parte el 24 de diciembre de 2026 en la app real con Vite y una base descartable, con la captura `tc62-registrar-postulacion` nueva de `manual:capture`; los pasos 4 a 7 no se ejecutaron a mano y quedan cubiertos por e2e y tests.) (change `add-safe-delete-with-impact`: TC-61 se ejecutó el 24 de diciembre de 2026 en la app real con Vite y una base descartable, con las capturas `tc61-menu-mas` y `tc61-borrar-con-impacto` nuevas y las de `tc12a-perfiles-lista`, `tc19a-experiencias`, `tc20-skills`, `tc21-duplicar`, `tc26-formacion`, `tc27-proyectos`, `tc50-repositorios` y `tc56-confirmar-borrado` regeneradas con `manual:capture`; queda en 🔍 porque no se probó con la imagen de producción ni en Firefox.) (change `add-inline-visibility-and-reorder`: TC-60 se ejecutó el 24 de diciembre de 2026 en la app real con Vite y una base descartable, con la captura `tc60-mover-item` nueva y las de `tc19a-experiencias`, `tc20-skills`, `tc26-formacion` y `tc27-proyectos` regeneradas con `manual:capture`; queda en 🔍 porque no se probó con la imagen de producción ni en Firefox.) (change `add-admin-session-reauth`: TC-59 se ejecutó el 23 de diciembre de 2026 en la app real con la imagen de producción del frontend y una base descartable, con las capturas `tc59-sesion-por-vencer` y `tc59-reautenticar` nuevas de `manual:capture`; queda en 🔍 porque no se probó en Firefox ni detrás de un dominio con HTTPS.) (change `add-builder-action-bar-and-preview-modes`: TC-58 se ejecutó el 24 de diciembre de 2026 en la app real con la imagen de producción del frontend y una base descartable, con las capturas `tc58-vista-movil` y `tc58-vista-impresion` nuevas y las del constructor regeneradas con `manual:capture`; Firefox no estuvo disponible en esta ejecución.) (change `add-admin-list-toolbar`: TC-57 se ejecutó el 24 de diciembre de 2026 en la app real con una base descartable, con la captura `tc57-perfiles-agrupados` nueva y las de `tc12a-perfiles-lista`, `tc19a-experiencias`, `tc20-skills` y `bo-postulaciones` regeneradas con `manual:capture`.) (change `add-admin-ui-kit`: TC-56 se ejecutó el 23 de diciembre de 2026 en la app real con una base descartable, con la captura `tc56-confirmar-borrado` nueva y las de `tc25-portada`, `bo-postulaciones` y `bo-integraciones` regeneradas con `manual:capture`) (change `fix-admin-quick-frictions`: TC-55 se ejecutó el 23 de diciembre de 2026 en la app real con una base descartable, con la captura `tc55-pantalla-inexistente` nueva y las de `bo-skills-dialogo`, `tc14-secciones` y `bo-constructor-diseno` regeneradas con `manual:capture`; las demás capturas del panel conservan el encabezado anterior) (change `add-ai-foundation`: TC-54 se ejecutó el 17 de noviembre de 2026 en la app real con la imagen de `frontend/Dockerfile`, el proveedor `fake` y una base descartable, con dos capturas nuevas de `manual:capture`; el paso con Anthropic y una clave reales no se ejecutó) (change `add-github-code-evidence`: TC-52 se ejecutó el 16 de noviembre de 2026 en la app real con el transporte de fixtures y una base descartable, por la API y con las capturas de `manual:capture`; el paso con un token y GitHub reales no se ejecutó) (change `add-job-posting-intake`: TC-51 se ejecutó el 12 de noviembre de 2026 en la app real con la imagen de `frontend/Dockerfile` y una base descartable, por la API y en Chrome, con la captura `bo-desde-vacante` nueva; el paso con una URL pública real de un ATS no se ejecutó por no hacer peticiones a sitios de terceros y la lectura de las fuentes queda cubierta por los e2e y los tests) (change `add-featured-repositories`: TC-50 se ejecutó el 12 de noviembre de 2026 en la app real con una base descartable, con tres capturas nuevas y la regeneración de `tc27-proyectos`, `tc13-seleccion` y `tc43-overrides`; el diálogo de impresión del paso 9 no se ejecutó a mano) (change `add-integrations-foundation`: TC-49 se ejecutó el 12 de noviembre de 2026 en la app real; repetido tras la enmienda de D11 con la API arrancada sin `FAKE_PROVIDER_TOKEN`, incluido el formulario de credencial) (change `add-application-tracking`: TC-46 se ejecutó completo el 7 de noviembre de 2026 en la app real con una base descartable, con la captura `bo-postulaciones`; el Dashboard de TC-18 se regeneró con la franja de postulaciones) (change `add-json-resume-export`: TC-48 se ejecutó el 7 de noviembre de 2026 en la app real con una base descartable, por la API y con el contenedor `web`; los pasos del panel con sesión no se ejecutaron a mano; sin captura nueva) (change `add-cv-consistency-rules`: TC-47 se ejecutó el 7 de noviembre de 2026 en la app real con la imagen de `frontend/Dockerfile` y una base descartable, con la captura `bo-revision` nueva y `a11y:check` con `/admin/revision`; change `add-admin-password-change`: TC-45 se ejecutó el 5 de noviembre de 2026 en la app real con una base descartable, por la API y con la sesión revocada en Chrome, con la captura `bo-cuenta`; los pasos del panel que escriben contraseñas reales no se ejecutaron a mano; change `upgrade-profile-structured-data`: pasos 1 a 5 ejecutados el 4 de noviembre de 2026 en la app real con una base descartable, sin captura; los pasos 6 y 7 piden el sitio desplegado). TC-43 (change `add-builder-skill-project-overrides`) se ejecutó el 29 de octubre de 2026 en la app real (imagen de `frontend/Dockerfile`, Chrome no headless y una base descartable), con la captura `tc43-overrides` nueva y la de `tc13-seleccion` regenerada con `manual:capture`. TC-42 (change `add-certification-verification`) se ejecutó el 29 de octubre de 2026 en la app real (imagen de `frontend/Dockerfile`, Chrome no headless y una base descartable), con la captura `tc42-credencial` nueva y la del diálogo de certificación regenerada con `manual:capture`. TC-41 (change `add-share-links`) se ejecutó el 29 de octubre de 2026 en la app real (imagen de `frontend/Dockerfile`, Chrome no headless y una base descartable), con el Dashboard de TC-18 y la captura de **Publicación** regeneradas con `manual:capture`. TC-39 (change `classify-profile-views`) se ejecutó el 28 de octubre de 2026 en la app real contra una base de ejemplo descartable, con la sesión del panel iniciada por `POST /api/auth/login`, y con los e2e de `view-kind`; el Dashboard con **Por tipo** es la captura de TC-18, regenerada con `manual:capture`. TC-36 y TC-37 (change `add-learning-guide-and-example-data`) se ejecutaron el 27 de octubre de 2026 con la salida transcrita; TC-38 (change `protect-default-seed`), el mismo día contra bases descartables, con la evidencia en `verification/` de ese change; las 46 capturas del manual salen de `npm run manual:capture` sobre la base de ejemplo. TC-40 (change `fix-admin-contrast`) se ejecutó el 28 de octubre de 2026 contra la imagen de producción del frontend y bases descartables, sin captura (es la salida de `a11y:check` y las medidas de contraste). Los 20 originales tienen evidencia: 20 capturas en `docs/manual/` más las transcripciones de la API. Las capturas de TC-05 y TC-18 se renovaron el 8 de octubre de 2026 con sesión iniciada. TC-21 a TC-24 (change `add-curated-profile-lifecycle`) están cubiertos por e2e; TC-21 y TC-22 además se ejecutaron en la app real, con capturas en el archivo del change. TC-25 a TC-27 (change `add-profile-content-admin`) suman la transcripción del e2e y su captura de la app real. TC-28 a TC-30 (change `polish-builder-and-edge`) se ejecutaron el 8 de octubre de 2026 contra el contenedor `web` con la API de la rama detrás (TC-28, TC-29 y TC-30, con captura): 27 capturas en total. TC-31 (change `add-printable-one-page`) se verificó el 9 de octubre de 2026 con `npm run print:check` contra la base del seed y con los tests de la hoja; el diálogo de impresión y Firefox quedan como pasos manuales del caso. TC-32 (change `localize-language-level`) se ejecutó el 10 de octubre de 2026 en la app real contra una copia de la base de desarrollo, con captura y transcripción en el archivo del change. TC-33 y TC-34 (change `improve-a11y-and-performance`) se ejecutaron el 15 de octubre de 2026 contra la imagen de producción del frontend y una base descartable, con `npm run a11y:check`, Chrome controlado por `puppeteer-core` y tests; la evidencia está en el archivo del change. TC-35 (change `improve-mobile-performance`) se ejecutó el 15 de octubre de 2026 contra el `dist/` del repo servido por Caddy y una base descartable; la evidencia (recorrido en 375 px, visitas y Lighthouse) está en `verification.md` de ese change.
 
 ### 6.1 Defectos encontrados al ejecutar la suite
 
@@ -3030,6 +3480,7 @@ echo "$SITIO/acme-tech-lead"
 | Síntoma | Causa |
 |---|---|
 | `401` en todo el panel | la cookie expiró, o `JWT_SECRET` cambió. Volvé a entrar |
+| Venció la sesión mientras editaba | el panel abre **Tu sesión venció** sin perder lo escrito (TC-59): **Volver a entrar** reenvía una vez el `PATCH` o `PUT` pendiente; un `POST` o `DELETE` no se reenvía y se repite a mano. Con **Ir al login**, la ficha ofrece **Recuperar** el borrador (se pierde si se recarga). No hay renovación sin contraseña |
 | `429` al entrar | 5 intentos por minuto y por IP. Esperá el `Retry-After` |
 | El perfil ignora un `includeIds` | la experiencia tiene `visible: false`. `includeIds` solo fuerza items visibles |
 | Una sección aparece aunque no la puse en el orden | tiene datos: se agrega al final. Para ocultarla, `sectionsHidden` |
@@ -3095,4 +3546,8 @@ Cada término enlaza el concepto, el recorrido o el caso donde se usa.
 | **Verificado el…** | La fecha de la última vez que GitHub respondió por un repositorio. Si el token vence, la fecha deja de avanzar y el sitio sigue mostrando los datos de entonces: así se nota que están viejos. | B7 (Proyectos y enlaces), TC-52 |
 | **tope de IA** | El máximo que la plataforma deja gastar en IA por mes (`AI_MONTHLY_BUDGET_USD`, 10 USD por defecto, mes calendario UTC). Al llegar, no se hace ninguna llamada más hasta el día 1 a las 00:00 UTC; el panel y el Dashboard lo avisan. | B18 (Integraciones), TC-54 |
 | **reserva** | Lo que se aparta del tope antes de cada llamada de IA, calculado con el peor caso (el texto contado con margen más el máximo de salida). Al terminar se libera y se suma el costo real: así no se pasa del tope ni con llamadas simultáneas. | B18 (Integraciones), TC-54 |
+| **muestra** | Cada una de las dos traducciones que pide la IA para un mismo campo. Se elige la mejor; las dos quedan visibles en el diálogo. | B13 (Vista previa), TC-69 |
+| **juez** | La regla, sin IA, que elige entre las muestras: que conserve las cifras y los términos protegidos y que el largo sea razonable. | B13 (Vista previa), TC-69 |
+| **empate** | Cuando el juez no puede decidir entre las dos muestras: el diálogo muestra las dos y elegís una. | B13 (Vista previa), TC-69 |
 | **corrida de IA** | Un intento de una tarea de IA. Queda registrado con tarea, versión del prompt, modelo, tokens, costo, estado y duración, y nunca con el texto enviado; la salida validada se conserva 180 días. | B18 (Integraciones), TC-54 |
+| **reautenticación** | Volver a escribir la contraseña con el panel abierto, cuando la sesión venció, sin desmontar la pantalla: lo que escribías queda como estaba. Solo se reenvían una vez los guardados con `PATCH` y `PUT`; no hay renovación sin contraseña. | B1 (Login), B9 (Constructor · Identidad), TC-59 |

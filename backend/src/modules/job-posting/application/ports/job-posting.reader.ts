@@ -6,6 +6,8 @@ export interface JobPostingDraftSource {
   readonly title: string;
   readonly company: string | null;
   readonly language: string | null;
+  /** Términos que se detectaron al importarla; sobreviven a la purga del texto. */
+  readonly detectedTerms: readonly string[];
 }
 
 /**

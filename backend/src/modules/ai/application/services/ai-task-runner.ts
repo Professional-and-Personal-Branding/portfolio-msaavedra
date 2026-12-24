@@ -8,6 +8,7 @@ import {
   AiBudgetExhaustedError,
   AiBusyError,
   AiDisabledError,
+  AiEstimateFailedError,
   AiInputTooLargeError,
   ForbiddenDataError,
 } from '../../domain/errors/ai.errors';
@@ -61,6 +62,21 @@ export type AiTaskError =
   | ForbiddenDataError
   | AiRunFailedError;
 
+/** Estimación del costo de una corrida, sin ejecutarla (D12 de `add-ai-translation-assist`). */
+export interface AiEstimate {
+  /** Ya hay una corrida exitosa con esta clave: no cuesta nada ni llama al proveedor. */
+  readonly cached: boolean;
+  /** Reserva del peor caso, en micro-USD: el mismo cálculo que usa `run` al reservar. */
+  readonly reservationMicroUsd: number;
+}
+
+export type AiEstimateError =
+  | AiDisabledError
+  | AiBudgetExhaustedError
+  | AiInputTooLargeError
+  | AiEstimateFailedError
+  | ForbiddenDataError;
+
 /**
  * Orquesta una corrida de IA (D1): guardián de datos → caché → semáforo → conteo → reserva →
  * llamada (una sola vez) → conciliación → `AiRun`. Solo escribe `AiRun` y `AiBudgetMonth`: devuelve
@@ -78,6 +94,11 @@ export class AiTaskRunner {
     @Inject(AI_CONCURRENCY_LIMITER) private readonly limiter: ConcurrencyLimiter,
     @Inject(AI_RUN_LOGGER) private readonly logger: AiRunLogger,
   ) {}
+
+  /** `false` con `AI_ENABLED` ausente o apagado: las features lo consultan antes de leer datos. */
+  get enabled(): boolean {
+    return this.settings.enabled;
+  }
 
   async run<I, O>(
     task: AiTaskDefinition<I, O>,
@@ -121,6 +142,58 @@ export class AiTaskRunner {
     } finally {
       release();
     }
+  }
+
+  /**
+   * Cuánto reservaría `run` para esta entrada, sin correrla (D12): mismo guardián y misma clave de
+   * caché; con una corrida exitosa de esa clave devuelve 0, y si no cuenta los tokens (gratis) y
+   * aplica `estimateReservation`. No toma el semáforo, no reserva, no escribe `AiRun` y nunca llama
+   * a `messages`. Un conteo que dice «tope del proveedor» bloquea el mes igual que en `run`.
+   */
+  async estimate<I, O>(
+    task: AiTaskDefinition<I, O>,
+    source: I,
+    options: { readonly signal?: AbortSignal } = {},
+  ): Promise<Result<AiEstimate, AiEstimateError>> {
+    if (!this.settings.enabled) return fail(new AiDisabledError());
+
+    const prepared = prepareTaskRun(task, source, this.settings.knownSecrets);
+    if (!prepared.ok) return fail(prepared.error);
+    const { cacheKey, request } = prepared.value;
+
+    const hit = await this.runs.findSucceededByCacheKey(cacheKey);
+    if (hit && task.outputSchema.safeParse(hit.props.output).success) {
+      return ok({ cached: true, reservationMicroUsd: 0 });
+    }
+
+    const signal = options.signal ?? new AbortController().signal;
+    const counted = await this.llm.countInputTokens(request, signal);
+    if (!counted.ok) {
+      const failure = counted.error;
+      if (failure.kind === 'BudgetExhausted') {
+        const month = budgetMonthOf(this.clock.now());
+        const until = await this.guard.blockProvider(
+          month,
+          failure.resetAt,
+          this.safeMessage(failure.message),
+        );
+        return fail(AiBudgetExhaustedError.provider(until));
+      }
+      return fail(new AiEstimateFailedError(this.safeMessage(failure.message)));
+    }
+    const estimated = estimatedInputTokens(counted.value);
+    if (estimated > this.settings.maxInputTokens) {
+      return fail(new AiInputTooLargeError(estimated, this.settings.maxInputTokens));
+    }
+    return ok({
+      cached: false,
+      reservationMicroUsd: estimateReservation({
+        model: task.model,
+        countedInputTokens: counted.value,
+        maxTokens: task.maxTokens,
+        cacheSystemPrompt: task.cacheSystemPrompt,
+      }),
+    });
   }
 
   private async callAndSettle<I, O>(

@@ -21,8 +21,11 @@ function app(status: ApplicationStatus, appliedAt: string | null = '2026-11-01')
     status,
     appliedAt: status === 'DRAFT' ? null : appliedAt,
     statusChangedAt: T0,
+    nextActionAt: null,
     curatedProfileId: null,
     shareLinkId: null,
+    sentSnapshotAt: null,
+    sentSnapshotPurgedAt: null,
     createdAt: T0,
     updatedAt: T0,
   });
@@ -156,5 +159,81 @@ describe('buildNewApplication', () => {
 
   it('propaga el error de los campos', () => {
     expect(buildNewApplication({ company: '  ', role: 'x' }, NOW).ok).toBe(false);
+  });
+});
+
+describe('Application — próxima acción (D1, D2)', () => {
+  function withDate(status: ApplicationStatus): Application {
+    const base = app(status);
+    const set = base.withNextActionAt('2026-11-25', NOW);
+    return set.ok ? set.value : base;
+  }
+
+  it('fija la fecha en un estado activo y la admite vencida', () => {
+    const result = app('APPLIED').withNextActionAt('2026-11-01', NOW);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.nextActionAt).toBe('2026-11-01');
+  });
+
+  it('Cerrar la vacía: pasar a un estado cerrado deja null', () => {
+    for (const closed of ['REJECTED', 'WITHDRAWN'] as const) {
+      const moved = withDate('INTERVIEWING').transitionTo(closed, NOW);
+      expect(moved.ok).toBe(true);
+      if (moved.ok) expect(moved.value.nextActionAt).toBeNull();
+    }
+    const accepted = withDate('OFFER').transitionTo('ACCEPTED', NOW);
+    expect(accepted.ok && accepted.value.nextActionAt).toBeNull();
+  });
+
+  it('Otro cambio de estado la conserva', () => {
+    const moved = withDate('APPLIED').transitionTo('INTERVIEWING', NOW);
+    expect(moved.ok).toBe(true);
+    if (moved.ok) expect(moved.value.nextActionAt).toBe('2026-11-25');
+  });
+
+  it('reabrir (REJECTED → APPLIED) deja null', () => {
+    const closed = app('INTERVIEWING').withNextActionAt('2026-11-25', NOW).ok
+      ? withDate('INTERVIEWING').transitionTo('REJECTED', NOW)
+      : null;
+    expect(closed?.ok).toBe(true);
+    if (!closed?.ok) return;
+    const reopened = closed.value.transitionTo('APPLIED', NOW);
+    expect(reopened.ok && reopened.value.nextActionAt).toBeNull();
+  });
+
+  it('Cerrada con fecha: withNextActionAt con estado cerrado da ValidationError; null siempre vale', () => {
+    for (const closed of ['ACCEPTED', 'REJECTED', 'WITHDRAWN'] as const) {
+      expect(app(closed).withNextActionAt('2026-11-25', NOW).ok).toBe(false);
+      expect(app(closed).withNextActionAt(null, NOW).ok).toBe(true);
+    }
+  });
+
+  it('rechaza una fecha inválida o lejana', () => {
+    expect(app('APPLIED').withNextActionAt('2026-02-30', NOW).ok).toBe(false);
+    expect(app('APPLIED').withNextActionAt('2028-01-10', NOW).ok).toBe(false);
+  });
+
+  it('buildNewApplication: Sin campo → null; con fecha en estado activo la guarda', () => {
+    const none = buildNewApplication(BASE, NOW);
+    expect(none.ok && none.value.nextActionAt).toBeNull();
+    const dated = buildNewApplication({ ...BASE, nextActionAt: '2026-11-25' }, NOW);
+    expect(dated.ok && dated.value.nextActionAt).toBe('2026-11-25');
+  });
+
+  it('buildNewApplication: Cerrada con fecha (ACCEPTED) da 400; con null no', () => {
+    expect(
+      buildNewApplication({ ...BASE, status: 'ACCEPTED', nextActionAt: '2026-11-25' }, NOW).ok,
+    ).toBe(false);
+    expect(buildNewApplication({ ...BASE, status: 'ACCEPTED', nextActionAt: null }, NOW).ok).toBe(
+      true,
+    );
+  });
+
+  it('withSentSnapshotTaken: fija la fecha de captura y borra la purga (D3)', () => {
+    expect(app('APPLIED').sentSnapshotAt).toBeNull();
+    const taken = app('APPLIED').withSentSnapshotTaken(NOW);
+    expect(taken.sentSnapshotAt).toEqual(NOW);
+    expect(taken.sentSnapshotPurgedAt).toBeNull();
+    expect(taken.status).toBe('APPLIED');
   });
 });

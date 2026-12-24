@@ -7,6 +7,7 @@ import { makeAdminCuratedProfile } from '@/test/fixtures/admin';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { chooseFromRowMenu } from '@/test/row-menu';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -81,7 +82,8 @@ describe('ProfilesPage', () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRouter />, { route: '/admin/perfiles' });
 
-    await user.click(await screen.findByRole('button', { name: 'Duplicar acme-backend' }));
+    await screen.findByRole('link', { name: 'Editar acme-backend' });
+    await chooseFromRowMenu(user, 'acme-backend', 'Duplicar');
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(/Nace privada y sin enumerar/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Duplicar' }));
@@ -99,7 +101,8 @@ describe('ProfilesPage', () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRouter />, { route: '/admin/perfiles' });
 
-    await user.click(await screen.findByRole('button', { name: 'Duplicar acme-backend' }));
+    await screen.findByRole('link', { name: 'Editar acme-backend' });
+    await chooseFromRowMenu(user, 'acme-backend', 'Duplicar');
     const dialog = await screen.findByRole('alertdialog', { name: 'Duplicar perfil curado' });
     expect(dialog.querySelector('h2 svg')).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Duplicar' })).toHaveAttribute(
@@ -123,8 +126,9 @@ describe('ProfilesPage', () => {
     ) as HTMLElement;
     expect(within(fila).getByText('1 visita')).toBeInTheDocument();
 
-    await user.click(within(fila).getByRole('button', { name: 'Borrar acme-backend' }));
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('y su 1 visita registrada.');
+    await chooseFromRowMenu(user, 'acme-backend', 'Borrar');
+    const dialog = await screen.findByRole('alertdialog');
+    await waitFor(() => expect(dialog).toHaveTextContent('Se pierden 1 visita registrada.'));
   });
 });
 

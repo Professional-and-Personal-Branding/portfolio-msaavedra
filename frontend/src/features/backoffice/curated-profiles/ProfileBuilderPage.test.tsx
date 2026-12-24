@@ -9,6 +9,7 @@ import {
 } from '@/test/fixtures/admin';
 import type { AdminCuratedProfile } from '../shared/admin-types';
 import { makeCuratedProfile, makeExperience } from '@/test/fixtures/curated-profile';
+import { makeJobPosting } from '@/test/fixtures/job-postings';
 import { delay } from 'msw';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
@@ -28,9 +29,13 @@ function trackPreviews(bodies: Record<string, unknown>[]) {
   });
 }
 
+// La vista previa depende de un POST con debounce: en un runner cargado puede tardar
+// más que el segundo por defecto de findBy*, y eso daba fallos intermitentes en el CI.
+const PREVIEW_WAIT = { timeout: 5000 };
+
 const openBuilder = async (route = '/admin/perfiles/cp-1') => {
   renderWithProviders(<AppRouter />, { route });
-  await screen.findByTestId('preview-counts');
+  await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 };
 
 describe('ProfileBuilderPage', () => {
@@ -829,7 +834,7 @@ describe('ProfileBuilderPage — aviso de cambios sin guardar', () => {
     server.use(trackPreviews(bodies), ...adminHandlers);
 
     renderWithProviders(<AppRouter />, { route: '/admin/perfiles/nuevo' });
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
     expect(bodies[0]).not.toHaveProperty('slug');
@@ -938,6 +943,112 @@ describe('ProfileBuilderPage — aviso de cambios sin guardar', () => {
 
     expect(await screen.findByLabelText(/Contraseña/)).toBeInTheDocument();
     expect(screen.queryByText(DIALOG_TITLE)).not.toBeInTheDocument();
+  });
+});
+
+// add-application-from-job-posting (D9): «Registrar postulación» en la pestaña Publicación.
+describe('ProfileBuilderPage — Registrar postulación', () => {
+  const openPublicacion = async (route = '/admin/perfiles/cp-1') => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder(route);
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    return user;
+  };
+
+  it('perfil guardado: es un enlace a Postulaciones con el perfil precargado', async () => {
+    await openPublicacion();
+    const link = screen.getByRole('link', { name: 'Registrar postulación' });
+    expect(link).toHaveAttribute('href', '/admin/postulaciones?nueva=1&perfil=cp-1');
+  });
+
+  it('perfil nuevo: el botón está deshabilitado y dice por qué', async () => {
+    await openPublicacion('/admin/perfiles/nuevo');
+    const button = screen.getByRole('button', { name: 'Registrar postulación' });
+    expect(button).toBeDisabled();
+    expect(
+      screen.getByText('Guardá el perfil primero para registrar una postulación.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Registrar postulación' })).toBeNull();
+  });
+
+  it('con cambios sin guardar, navegar pasa por el aviso de salida y no escribe nada', async () => {
+    let writes = 0;
+    server.use(
+      http.patch(`${API}/admin/curated-profiles/:id`, () => {
+        writes += 1;
+        return HttpResponse.json(makeAdminCuratedProfile());
+      }),
+    );
+    const user = await openPublicacion();
+    await user.click(screen.getByRole('tab', { name: 'Identidad' }));
+    await user.type(screen.getByLabelText('Título (es)'), ' X');
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    await user.click(screen.getByRole('link', { name: 'Registrar postulación' }));
+    expect(await screen.findByText('Tenés cambios sin guardar')).toBeInTheDocument();
+    expect(writes).toBe(0);
+  });
+});
+
+// add-intake-smart-defaults (D11): la vacante de origen en la pestaña Publicación.
+describe('ProfileBuilderPage — vacante de origen', () => {
+  const fromPosting = http.get(`${API}/admin/curated-profiles`, () =>
+    HttpResponse.json([makeAdminCuratedProfile({ sourceJobPostingId: 'jp-1' })]),
+  );
+  const openPublicacion = async (...handlers: Parameters<typeof server.use>) => {
+    server.use(trackPreviews([]), fromPosting, ...handlers, ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    return user;
+  };
+
+  it('muestra «Creado desde la vacante» con el título y un enlace a la pantalla de vacantes', async () => {
+    await openPublicacion(
+      http.get(`${API}/admin/job-postings/:id`, () => HttpResponse.json(makeJobPosting())),
+    );
+    const link = await screen.findByRole(
+      'link',
+      { name: 'Senior Platform Engineer' },
+      { timeout: 5000 },
+    );
+    expect(link).toHaveAttribute('href', '/admin/perfiles/desde-vacante?vacante=jp-1');
+    expect(screen.getByText(/Creado desde la vacante/)).toBeInTheDocument();
+  });
+
+  it('Registrar postulación suma la vacante de origen a la URL', async () => {
+    await openPublicacion(
+      http.get(`${API}/admin/job-postings/:id`, () => HttpResponse.json(makeJobPosting())),
+    );
+    expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+      'href',
+      '/admin/postulaciones?nueva=1&perfil=cp-1&vacante=jp-1',
+    );
+  });
+
+  it('con la vacante borrada (404) la línea no aparece y el botón conserva el vínculo', async () => {
+    await openPublicacion(
+      http.get(`${API}/admin/job-postings/:id`, () =>
+        HttpResponse.json({ statusCode: 404, message: 'no' }, { status: 404 }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByText(/Creado desde/)).toBeNull());
+    expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+      'href',
+      '/admin/postulaciones?nueva=1&perfil=cp-1&vacante=jp-1',
+    );
+  });
+
+  it('sin vacante de origen no hay línea y la URL queda como antes', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    expect(screen.queryByText(/Creado desde/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Registrar postulación' })).toHaveAttribute(
+      'href',
+      '/admin/postulaciones?nueva=1&perfil=cp-1',
+    );
   });
 });
 
@@ -1575,7 +1686,7 @@ describe('ProfileBuilderPage — ?tab=', () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const user = userEvent.setup();
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?tab=diseno');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(screen.getByRole('tab', { name: 'Diseño' })).toHaveAttribute('data-state', 'active');
     const entries = router.state.historyAction;
@@ -1588,7 +1699,7 @@ describe('ProfileBuilderPage — ?tab=', () => {
   it('un valor desconocido abre Identidad sin reescribir la URL', async () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?tab=otra');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(screen.getByRole('tab', { name: 'Identidad' })).toHaveAttribute('data-state', 'active');
     expect(router.state.location.search).toBe('?tab=otra');
@@ -1884,7 +1995,7 @@ describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
   it('recargar en Móvil abre el modo Móvil con el marco titulado', async () => {
     server.use(trackPreviews([]), ...adminHandlers);
     renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?vista=movil');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(mode('Móvil')).toBeChecked();
     const frame = await screen.findByTitle(FRAME);
@@ -1903,7 +2014,7 @@ describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
   it('un valor desconocido abre Escritorio y Carta/A4 por defecto sin reescribir la URL', async () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?vista=tablet&papel=a3');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
 
     expect(mode('Escritorio')).toBeChecked();
     expect(screen.queryByTitle(FRAME)).not.toBeInTheDocument();
@@ -1914,7 +2025,7 @@ describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
     server.use(trackPreviews([]), ...adminHandlers);
     const user = userEvent.setup();
     const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1');
-    await screen.findByTestId('preview-counts');
+    await screen.findByTestId('preview-counts', undefined, PREVIEW_WAIT);
     await user.type(title(), ' X');
     await new Promise((resolve) => setTimeout(resolve, 700));
     const writes = watchWrites();
