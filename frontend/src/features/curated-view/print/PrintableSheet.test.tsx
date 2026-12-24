@@ -9,11 +9,12 @@ function renderSheet(
   data = makeCuratedProfile(),
   locale: 'es' | 'en' = 'es',
   profileTokens: unknown = data.theme?.tokens ?? null,
+  presentation?: 'print' | 'screen',
 ) {
   return render(
     <MemoryRouter>
       <ThemeProvider profileTokens={profileTokens}>
-        <PrintableSheet data={data} locale={locale} />
+        <PrintableSheet data={data} locale={locale} presentation={presentation} />
       </ThemeProvider>
     </MemoryRouter>,
   );
@@ -26,6 +27,34 @@ function sheet(container: HTMLElement): HTMLElement {
 }
 
 describe('PrintableSheet', () => {
+  it('por defecto es la hoja de impresión: data-print-sheet, aria-hidden y hidden', () => {
+    const { container } = renderSheet();
+    const el = sheet(container);
+    expect(el).toHaveAttribute('aria-hidden', 'true');
+    expect(el.classList.contains('hidden')).toBe(true);
+    expect(container.querySelector('[data-print-preview]')).toBeNull();
+  });
+
+  it('con presentation="screen" es visible, sin data-print-sheet ni aria-hidden, y dice lo mismo', () => {
+    const data = makeCuratedProfile();
+    const printed = renderSheet(data);
+    const printedText = sheet(printed.container).textContent;
+    printed.unmount();
+    const { container } = renderSheet(data, 'es', data.theme?.tokens ?? null, 'screen');
+    const el = container.querySelector<HTMLElement>('[data-print-preview]');
+    if (!el) throw new Error('no hay hoja de pantalla');
+    expect(container.querySelector('[data-print-sheet]')).toBeNull();
+    expect(el).not.toHaveAttribute('aria-hidden');
+    expect(el.classList.contains('hidden')).toBe(false);
+    expect(el.classList.contains('print:block')).toBe(false);
+    expect(el.textContent).toBe(printedText);
+  });
+
+  it('sin motion en pantalla', () => {
+    const { container } = renderSheet(makeCuratedProfile(), 'es', null, 'screen');
+    expect(container.querySelector('[data-motion]')).toBeNull();
+  });
+
   it('lleva data-print-sheet y está oculta en pantalla, visible al imprimir', () => {
     const { container } = renderSheet();
     const el = sheet(container);
