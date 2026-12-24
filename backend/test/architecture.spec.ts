@@ -795,3 +795,129 @@ describe('Módulo ai (add-ai-foundation)', () => {
     });
   });
 });
+
+// add-ai-translation-assist (D19): `translation-assist` solo propone. Lee por los puertos de los
+// módulos de contenido (nunca los escribe, nunca usa Prisma) y de `ai` toma solo el token del
+// runner, sus tipos y la tarea; jamás `ai/infrastructure`.
+describe('Módulo translation-assist (add-ai-translation-assist)', () => {
+  const translationFiles = (): string[] => walk(path.join(SRC, 'modules', 'translation-assist'));
+
+  /** Receptores que son repositorios de contenido (los inyecta el cargador de lectura). */
+  const REPOSITORY_RECEIVER =
+    '(?:\\w*[Rr]epositor\\w*|profiles|experiences|skills|education|certifications|projects|repositories|socialLinks|curatedProfiles)';
+  const WRITES_FOREIGN_REPOSITORY = new RegExp(
+    `\\b${REPOSITORY_RECEIVER}\\.(?:save|create|update|delete|replace|reorder)\\w*\\s*\\(`,
+  );
+  const USES_PRISMA = /@prisma\/client|PrismaService|\bprisma\b\./;
+
+  /** R5: ni escribe repositorios ajenos ni usa Prisma. */
+  const translationWritesOrUsesPrisma = (files: string[]): string[] =>
+    files
+      .filter((file) => {
+        const source = fs.readFileSync(file, 'utf-8');
+        return WRITES_FOREIGN_REPOSITORY.test(source) || USES_PRISMA.test(source);
+      })
+      .map((file) => path.relative(SRC, file));
+
+  /** Lo único que puede importar de `ai/` (fuera de su módulo, que solo lo importa el módulo propio). */
+  const AI_ALLOWED = [
+    /(^|\/)ai\/application\/ports\/ai-support\.ports$/,
+    /(^|\/)ai\/application\/services\/ai-task-runner$/,
+    /(^|\/)ai\/application\/tasks\/translation-propose-en\.task$/,
+    /(^|\/)ai\/application\/use-cases\/get-ai-usage\.use-case$/,
+    /(^|\/)ai\/domain\/errors\/(ai\.errors|ai-run-failed\.error)$/,
+    /(^|\/)ai\/domain\/estimate-cost$/,
+  ];
+
+  /** R6: de `ai/` solo el token, los tipos del runner, la tarea y sus errores; nunca `infrastructure`. */
+  const translationImportsMoreThanAllowedAi = (files: string[]): string[] =>
+    files.flatMap((file) =>
+      importsOf(file)
+        .filter((imp) => /(^|\/)ai\//.test(imp))
+        .filter(
+          (imp) =>
+            !AI_ALLOWED.some((rule) => rule.test(imp)) &&
+            !(
+              path.basename(file) === 'translation-assist.module.ts' &&
+              /(^|\/)ai\/ai\.module$/.test(imp)
+            ),
+        )
+        .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
+    );
+
+  const withProbe = (name: string, body: string, check: (files: string[]) => string[]) => {
+    const tmp = path.join(__dirname, name);
+    fs.writeFileSync(tmp, body);
+    try {
+      return check([tmp]);
+    } finally {
+      fs.unlinkSync(tmp);
+    }
+  };
+
+  it('existe el módulo translation-assist y tiene archivos que auditar', () => {
+    expect(translationFiles().length).toBeGreaterThan(0);
+  });
+
+  it('no escribe repositorios ajenos ni usa Prisma (R5)', () => {
+    expect(translationWritesOrUsesPrisma(translationFiles())).toEqual([]);
+  });
+
+  it('de ai importa solo el token, los tipos del runner, la tarea y sus errores (R6)', () => {
+    expect(translationImportsMoreThanAllowedAi(translationFiles())).toEqual([]);
+    // La regla no está vacía: realmente importa el token del runner.
+    const imports = translationFiles().flatMap((file) => importsOf(file));
+    expect(imports.some((imp) => /ai\/application\/ports\/ai-support\.ports$/.test(imp))).toBe(
+      true,
+    );
+  });
+
+  describe('autocontrol de las reglas de translation-assist', () => {
+    it('R5 detecta una escritura de repositorio y un uso de Prisma, y deja pasar las lecturas y un replace de texto', () => {
+      const write = withProbe(
+        '__arch_probe_ta5a__.ts',
+        'export class X { constructor(private readonly experiences: { save(x: unknown): void }) {} run() { this.experiences.save({}); } }\n',
+        translationWritesOrUsesPrisma,
+      );
+      expect(write).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta5b__.ts',
+          "import { PrismaClient } from '@prisma/client';\nexport const x = PrismaClient;\n",
+          translationWritesOrUsesPrisma,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta5c__.ts',
+          "export const f = (r: { findAll(): unknown }, t: string) => [r.findAll(), t.replace('a', 'b')];\n",
+          translationWritesOrUsesPrisma,
+        ),
+      ).toEqual([]);
+    });
+
+    it('R6 detecta un import de ai/infrastructure y acepta el token del runner', () => {
+      expect(
+        withProbe(
+          '__arch_probe_ta6a__.ts',
+          "import { X } from '../src/modules/ai/infrastructure/fake/fake-llm.adapter';\nexport const x = X;\n",
+          translationImportsMoreThanAllowedAi,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta6b__.ts',
+          "import { X } from '../src/modules/ai/application/services/budget-guard';\nexport const x = X;\n",
+          translationImportsMoreThanAllowedAi,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta6c__.ts',
+          "import { AI_TASK_RUNNER } from '../src/modules/ai/application/ports/ai-support.ports';\nexport const x = AI_TASK_RUNNER;\n",
+          translationImportsMoreThanAllowedAi,
+        ),
+      ).toEqual([]);
+    });
+  });
+});
