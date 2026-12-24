@@ -38,7 +38,8 @@ import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { UnsavedChangesDialog } from '../shared/UnsavedChangesDialog';
 import { useViewParam } from '../shared/use-view-param';
 import { useUnsavedChangesGuard } from '../shared/use-unsaved-changes-guard';
-import { ChipListField } from '../shared/fields/ChipListField';
+import { TagComboboxField } from '../shared/fields/TagComboboxField';
+import { useTagVocabulary } from '../shared/tags/use-tag-vocabulary';
 import { LocalizedField } from '../shared/fields/LocalizedField';
 import { PageHeader } from '../shared/PageHeader';
 import { SegmentedControl } from '../shared/SegmentedControl';
@@ -222,6 +223,12 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
     [baseTokens, draft.themeOverrides],
   );
   const hasOverrides = draft.themeOverrides !== null;
+  // Vocabulario de los tags de filtrado (D4 de `add-tag-autocomplete`): este perfil cuenta con su
+  // borrador y no con lo guardado.
+  const tagVocabulary = useTagVocabulary({
+    extraFilterTags: draft.filterTags,
+    excludeProfileId: id,
+  });
 
   const tags = useMemo(
     () =>
@@ -440,8 +447,10 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
           </TabsContent>
 
           <TabsContent value="seleccion" className="surface flex flex-col gap-5 p-card">
-            <ChipListField
+            <TagComboboxField
               label="Tags de filtrado"
+              context="filter"
+              vocabulary={tagVocabulary}
               value={draft.filterTags}
               placeholder="dotnet"
               description="Sin tags entran todas las experiencias visibles."
