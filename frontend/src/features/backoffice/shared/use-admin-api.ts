@@ -200,11 +200,18 @@ export function useDeleteSkill() {
 }
 
 // ── Perfiles curados ────────────────────────────────────────────────────────
-export function useCuratedProfilesAdmin() {
+/** Opciones de lectura de los diálogos de borrado (D2 de `add-safe-delete-with-impact`). */
+export interface FreshReadOptions {
+  enabled?: boolean;
+  staleTime?: number;
+}
+
+export function useCuratedProfilesAdmin(options: FreshReadOptions = {}) {
   return useQuery({
     queryKey: adminKeys.curatedProfiles,
     queryFn: async (): Promise<AdminCuratedProfile[]> =>
       unwrap(await api.GET('/api/admin/curated-profiles')),
+    ...options,
   });
 }
 
@@ -319,7 +326,7 @@ export function useCvConsistency() {
 
 // ── Enlaces de seguimiento (add-share-links) ────────────────────────────────
 /** Enlaces del perfil con sus aperturas; `undefined` (perfil sin guardar) no llama a la API. */
-export function useShareLinks(profileId: string | undefined) {
+export function useShareLinks(profileId: string | undefined, options: FreshReadOptions = {}) {
   return useQuery({
     queryKey: adminKeys.shareLinks(profileId ?? ''),
     queryFn: async (): Promise<ShareLink[]> =>
@@ -328,7 +335,8 @@ export function useShareLinks(profileId: string | undefined) {
           params: { path: { id: profileId ?? '' } },
         }),
       ),
-    enabled: profileId !== undefined,
+    ...options,
+    enabled: profileId !== undefined && (options.enabled ?? true),
   });
 }
 

@@ -7,11 +7,14 @@ import type {
   CreateApplicationBody,
   UpdateApplicationBody,
 } from '../shared/admin-types';
-import { adminKeys, invalidate } from '../shared/use-admin-api';
+import { adminKeys, invalidate, type FreshReadOptions } from '../shared/use-admin-api';
 import { statusQuery } from './application-status';
 
 /** Lista filtrada por estados; `undefined` trae todas. */
-export function useApplications(statuses: readonly ApplicationStatus[] | undefined) {
+export function useApplications(
+  statuses: readonly ApplicationStatus[] | undefined,
+  options: FreshReadOptions = {},
+) {
   const status = statusQuery(statuses);
   return useQuery({
     queryKey: adminKeys.applicationList(status ?? 'todas'),
@@ -21,6 +24,7 @@ export function useApplications(statuses: readonly ApplicationStatus[] | undefin
           params: { query: status ? { status } : {} },
         }),
       ),
+    ...options,
   });
 }
 
