@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import type { UnsavedChangesPromptProps } from './UnsavedChangesPrompt';
+import { useSaveShortcut } from './use-save-shortcut';
 import { useWarnBeforeUnload } from './use-warn-before-unload';
 
 export interface DialogDiscardGuard {
@@ -7,23 +8,40 @@ export interface DialogDiscardGuard {
   requestClose: () => void;
   /** Props para `<UnsavedChangesPrompt />`, montado dentro del formulario. */
   promptProps: UnsavedChangesPromptProps;
+  /** Para el `<form ref>`: Ctrl/Cmd+S lo envía con `requestSubmit()`, por el mismo camino que el botón. */
+  formRef: RefObject<HTMLFormElement | null>;
 }
 
 /**
  * Guardián de un formulario en diálogo (D11): intercepta su propio cierre, sin `useBlocker`.
  * El cierre posterior a un guardado exitoso lo hace el padre y no pasa por aquí.
+ *
+ * También registra Ctrl/Cmd+S (D4 de `add-builder-action-bar-and-preview-modes`): con cambios y sin
+ * `saving`, envía el formulario. `open` es falso solo si el guardián vive siempre montado y el
+ * diálogo está cerrado; así el registro sale de la pila y vuelve a atender la pantalla.
  */
 export function useDialogDiscardGuard({
   dirty,
   onClose,
+  saving = false,
+  open = true,
 }: {
   dirty: boolean;
   onClose: () => void;
+  saving?: boolean;
+  open?: boolean;
 }): DialogDiscardGuard {
   const [asking, setAsking] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
   useWarnBeforeUnload(dirty);
+  useSaveShortcut({
+    enabled: dirty && !saving,
+    onSave: () => formRef.current?.requestSubmit(),
+    active: open,
+  });
 
   return {
+    formRef,
     requestClose: () => {
       if (dirty) setAsking(true);
       else onClose();

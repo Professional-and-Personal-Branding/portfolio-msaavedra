@@ -41,6 +41,7 @@ import { ThemeProvider } from '@/themes/theme-provider';
 import { useLogout, useSession } from '../auth/use-session';
 import { ActionBarInsetProvider } from './action-bar-inset';
 import { useActionBarInset } from './use-action-bar-inset';
+import { SaveShortcutProvider } from './save-shortcut';
 import { IconButton } from './IconButton';
 
 const NAV = [
@@ -81,7 +82,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* `--admin-action-bar-h` (4 rem) es el alto de `StickyActionBar`: una constante de diseño del panel, no un token del tema. */}
       <div className="contents" style={{ '--admin-action-bar-h': '4rem' } as CSSProperties}>
         <ActionBarInsetProvider>
-          <div className="flex min-h-screen flex-col">{children}</div>
+          <SaveShortcutProvider>
+            <div className="flex min-h-screen flex-col">{children}</div>
+          </SaveShortcutProvider>
           <ShellToaster />
         </ActionBarInsetProvider>
       </div>
