@@ -131,7 +131,12 @@ export class FakeLlmAdapter implements LlmPort {
     if (!task) return undefined;
     if (!task.fakeOutput) return task.fakeExample;
     const structured = parseDatosBlock(user);
-    return structured === undefined ? undefined : task.fakeOutput(structured);
+    if (structured === undefined) return undefined;
+    try {
+      return task.fakeOutput(structured);
+    } catch {
+      return undefined;
+    }
   }
 
   private success<T>(request: LlmRequest<T>): Result<LlmCompletion<T>, LlmFailure> {
