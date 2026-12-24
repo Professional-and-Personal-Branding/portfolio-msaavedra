@@ -25,6 +25,8 @@
  * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
  * `admin-skills-sin-resultados` («Ningún resultado» con **Limpiar filtros** y cero escrituras) son de
  * `add-admin-list-toolbar` (D10).
+ * `admin-builder-movil` (`?vista=movil`, con axe también dentro del `iframe` «Vista previa en móvil») y
+ * `admin-builder-impresion` (`?vista=impresion&papel=carta`) son de `add-builder-action-bar-and-preview-modes` (D10).
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
@@ -345,6 +347,18 @@ async function waitFor(page, check, ...args) {
     .catch(() => false);
 }
 
+/** Por debajo de `xl` el constructor muestra una columna a la vez: elige «Vista previa». */
+async function showPreviewColumn(page) {
+  await page.evaluate(() => {
+    if (window.innerWidth >= 1280) return;
+    [...document.querySelectorAll('label')]
+      .find((l) => l.textContent?.trim() === 'Vista previa')
+      ?.click();
+  });
+  // El conmutador anima el color (150 ms): axe a mitad de la transición mide un contraste falso.
+  await new Promise((resolve) => setTimeout(resolve, 600));
+}
+
 /** Pulsa el primer botón visible cuyo texto es exactamente `label`; false si no existe. */
 function clickButton(page, label) {
   return page.evaluate((text) => {
@@ -467,6 +481,48 @@ const ERROR_ENTRIES = {
         ),
       );
       return seen ? [] : ['no apareció la lista de secciones con «Encabezado»'];
+    },
+  },
+  // Modo Móvil del constructor (change `add-builder-action-bar-and-preview-modes`, D10): en móvil
+  // elige «Vista previa» (el editor ocupa la pantalla), espera el `h1` dentro del `iframe` e
+  // inyecta axe también en el marco, para que `axe.run(document)` lo recorra. Si el marco no
+  // muestra un `h1` en 5 s, o axe no llega a analizar nodos de su documento, es un problema.
+  'admin-builder-movil': {
+    async prepare(page) {
+      await showPreviewColumn(page);
+      const seen = await waitFor(page, () => {
+        const frame = document.querySelector('iframe[title="Vista previa en móvil"]');
+        return Boolean(frame?.contentDocument?.querySelector('h1'));
+      });
+      if (!seen) return ['el marco «Vista previa en móvil» no mostró un h1 en 5 s'];
+      const frames = page.frames().filter((frame) => frame !== page.mainFrame());
+      for (const frame of frames) await frame.evaluate(axeSource);
+      await page.evaluate(axeSource);
+      const analyzed = await page.evaluate(async () => {
+        const result = await window.axe.run(document, {
+          runOnly: { type: 'rule', values: ['color-contrast'] },
+          resultTypes: ['passes'],
+        });
+        return result.passes.some((rule) => rule.nodes.some((node) => node.target.length > 1));
+      });
+      return analyzed ? [] : ['axe no analizó ningún nodo del documento del marco'];
+    },
+  },
+  // Modo Impresión (`?vista=impresion&papel=carta`): la hoja de pantalla y su aviso a la vista.
+  'admin-builder-impresion': {
+    async prepare(page) {
+      await showPreviewColumn(page);
+      const seen = await waitFor(
+        page,
+        () =>
+          Boolean(document.querySelector('[data-print-preview]')) &&
+          [...document.querySelectorAll('[role="status"]')].some((n) =>
+            /hoja/.test(n.textContent ?? ''),
+          ),
+      );
+      return seen
+        ? []
+        : ['no aparecieron la hoja [data-print-preview] y su aviso en role="status"'];
     },
   },
   'admin-integraciones-error': credentialErrorEntry(),
@@ -871,6 +927,10 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-integraciones-error', '/admin/integraciones'],
     ...(first?.id ? [['admin-builder', `/admin/perfiles/${first.id}`]] : []),
     ...(first?.id ? [['admin-builder-diseno', `/admin/perfiles/${first.id}?tab=diseno`]] : []),
+    ...(first?.id ? [['admin-builder-movil', `/admin/perfiles/${first.id}?vista=movil`]] : []),
+    ...(first?.id
+      ? [['admin-builder-impresion', `/admin/perfiles/${first.id}?vista=impresion&papel=carta`]]
+      : []),
   ].map(([id, path]) => ({
     id,
     path,
