@@ -44,6 +44,15 @@ export class AiInputTooLargeError extends RuleViolationError {
   }
 }
 
+/** No se pudo contar los tokens para estimar el costo de una tarea (→ 422). */
+export class AiEstimateFailedError extends RuleViolationError {
+  readonly code = 'AI_ESTIMATE_FAILED';
+
+  constructor(detail: string) {
+    super(`No se pudo estimar el costo de la IA (${detail})`);
+  }
+}
+
 /** No hay lugar en el semáforo de llamadas simultáneas (→ 503 con `retry-after`). */
 export class AiBusyError extends DomainError {
   readonly code = 'AI_BUSY';

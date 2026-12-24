@@ -10,6 +10,7 @@ import {
 } from '../../application/ports/llm.port';
 import { AiFakeScenario } from '../../domain/fake-scenarios';
 import { LlmUsage } from '../../domain/estimate-cost';
+import { JsonValue } from '../../domain/data-boundary/data-boundary';
 
 /** Uso fijo del proveedor de prueba: 200 de entrada y 50 de salida (≈ 45 micro-USD con Haiku). */
 const FAKE_USAGE: LlmUsage = {
@@ -121,9 +122,22 @@ export class FakeLlmAdapter implements LlmPort {
     }
   }
 
+  /**
+   * Salida de prueba: con `fakeOutput` se deriva de los datos estructurados del mensaje (D13); sin
+   * ella, el `fakeExample` estático. Un mensaje sin bloque legible deja la salida en `undefined`,
+   * que el schema rechaza como `InvalidOutput`.
+   */
+  private candidateOutput(task: AnyAiTask | undefined, user: string): unknown {
+    if (!task) return undefined;
+    if (!task.fakeOutput) return task.fakeExample;
+    const structured = parseDatosBlock(user);
+    return structured === undefined ? undefined : task.fakeOutput(structured);
+  }
+
   private success<T>(request: LlmRequest<T>): Result<LlmCompletion<T>, LlmFailure> {
     const task = this.options.tasks.find((candidate) => candidate.id === request.task);
-    const parsed = request.schema.safeParse(task?.fakeExample);
+    const candidate = this.candidateOutput(task, request.user);
+    const parsed = request.schema.safeParse(candidate);
     if (!parsed.success) {
       return fail({
         kind: 'InvalidOutput',
@@ -139,5 +153,16 @@ export class FakeLlmAdapter implements LlmPort {
       requestId: 'req_fake',
       model: request.model,
     });
+  }
+}
+
+/** Lee el JSON del bloque `<datos>` del mensaje del usuario (los `<` y `>` van escapados como `\u003c`). */
+export function parseDatosBlock(user: string): JsonValue | undefined {
+  const match = /<datos>\n([\s\S]*?)\n<\/datos>/.exec(user);
+  if (!match) return undefined;
+  try {
+    return JSON.parse(match[1]) as JsonValue;
+  } catch {
+    return undefined;
   }
 }
