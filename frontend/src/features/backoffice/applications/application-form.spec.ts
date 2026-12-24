@@ -267,3 +267,27 @@ describe('próxima acción (D1, D2 de add-application-follow-up)', () => {
     );
   });
 });
+
+describe('idioma de la versión enviada (D4 de add-sent-profile-snapshot)', () => {
+  it('con Postulada y un idioma elegido, el cuerpo lo lleva', () => {
+    expect(
+      toApplicationBody({ ...VALID, status: 'APPLIED', appliedAt: TODAY, sentLocale: 'en' }),
+    ).toMatchObject({ status: 'APPLIED', sentLocale: 'en' });
+  });
+
+  it('Automático (vacío) no manda sentLocale', () => {
+    expect(
+      toApplicationBody({ ...VALID, status: 'APPLIED', appliedAt: TODAY, sentLocale: '' }),
+    ).not.toHaveProperty('sentLocale');
+  });
+
+  it('con otro estado no manda sentLocale aunque haya quedado elegido', () => {
+    expect(toApplicationBody({ ...VALID, status: 'INTERVIEWING', sentLocale: 'es' })).not.toHaveProperty(
+      'sentLocale',
+    );
+  });
+
+  it('al editar, el idioma vuelve a Automático', () => {
+    expect(toApplicationValues(makeApplication()).sentLocale).toBe('');
+  });
+});

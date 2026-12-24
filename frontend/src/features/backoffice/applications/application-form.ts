@@ -61,6 +61,8 @@ export interface ApplicationFormValues {
   curatedProfileId: string;
   shareLinkId: string;
   notes: string;
+  /** Idioma de la versión enviada (D4); vacío = *Automático* (no viaja). Solo cuenta al pasar a *Postulada*. */
+  sentLocale: '' | 'es' | 'en';
 }
 
 /**
@@ -103,6 +105,7 @@ export function createApplicationSchema(today: string) {
       curatedProfileId: z.string(),
       shareLinkId: z.string(),
       notes: z.string().trim().max(5000, APPLICATION_MESSAGES.notesMax),
+      sentLocale: z.enum(['', 'es', 'en']),
     })
     .superRefine((values, context) => {
       // La próxima acción solo existe en procesos activos (D2): con uno cerrado no se mira.
@@ -149,6 +152,7 @@ export const EMPTY_APPLICATION: ApplicationFormValues = {
   curatedProfileId: '',
   shareLinkId: '',
   notes: '',
+  sentLocale: '',
 };
 
 export function toApplicationValues(application: Application): ApplicationFormValues {
@@ -163,12 +167,13 @@ export function toApplicationValues(application: Application): ApplicationFormVa
     curatedProfileId: application.curatedProfileId ?? '',
     shareLinkId: application.shareLink?.id ?? '',
     notes: application.notes ?? '',
+    sentLocale: '',
   };
 }
 
 /**
  * Cuerpo para crear o editar. Lo opcional vacío viaja como `null` (en el PATCH, vaciar);
- * la fecha solo viaja fuera de *Por postular* y si hay valor: sin ella el servidor pone hoy. La
+ * `sentLocale` solo viaja con *Postulada* y si se eligió uno; la fecha solo viaja fuera de *Por postular* y si hay valor: sin ella el servidor pone hoy. La
  * próxima acción viaja siempre: la fecha en un estado activo y `null` si falta o el estado es
  * cerrado (D2), así cerrar una postulación desde el diálogo no la rechaza el servidor.
  */
@@ -190,6 +195,10 @@ export function toApplicationBody(values: ApplicationFormValues): CreateApplicat
         : null,
     curatedProfileId: orNull(values.curatedProfileId),
     shareLinkId: orNull(values.shareLinkId),
+    // Idioma de la versión enviada: solo con *Postulada* y si se eligió uno (*Automático* no viaja).
+    ...(values.status === 'APPLIED' && values.sentLocale !== ''
+      ? { sentLocale: values.sentLocale }
+      : {}),
   };
 }
 

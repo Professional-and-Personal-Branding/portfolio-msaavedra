@@ -7,6 +7,7 @@ import type {
   CreateApplicationBody,
   RegisterApplicationBody,
   RegisterApplicationResult,
+  SentSnapshot,
   UpdateApplicationBody,
 } from '../shared/admin-types';
 import { adminKeys, invalidate, type FreshReadOptions } from '../shared/use-admin-api';
@@ -26,6 +27,25 @@ export function useApplications(
           params: { query: status ? { status } : {} },
         }),
       ),
+    ...options,
+  });
+}
+
+/**
+ * Versión enviada de una postulación y su comparación con el perfil de hoy (D6 de
+ * `add-sent-profile-snapshot`). Solo lee; sin reintentos: un error muestra «Reintentar». Cuelga de
+ * `adminKeys.applications`, así que se invalida con cualquier cambio de postulaciones.
+ */
+export function useSentSnapshot(id: string, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...adminKeys.applications, 'sent-snapshot', id] as const,
+    queryFn: async (): Promise<SentSnapshot> =>
+      unwrap(
+        await api.GET('/api/admin/applications/{id}/sent-snapshot', {
+          params: { path: { id } },
+        }),
+      ),
+    retry: false,
     ...options,
   });
 }

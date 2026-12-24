@@ -36,10 +36,13 @@ import {
 import {
   ACTIVE_STATUSES,
   APPLICATION_STATUSES,
+  formatInstant,
   localToday,
   STATUS_LABELS,
 } from './application-status';
 import { addDays } from './follow-up';
+import { SentSnapshotDialog } from './SentSnapshotDialog';
+import { keptMessage, purgedMessage, SENT_SNAPSHOT_MESSAGES } from './sent-snapshot-labels';
 
 interface ApplicationDialogProps {
   /** La postulación que se edita; sin ella, el diálogo crea una. */
@@ -93,6 +96,7 @@ export function ApplicationDialog({
   );
   // Una clave por apertura (D4): se conserva en errores, reautenticación y doble clic.
   const [registrationKey] = useState(() => crypto.randomUUID());
+  const [viewingSent, setViewingSent] = useState(false);
   const [createLink, setCreateLink] = useState(
     () => !application && createLinkByDefault && initial.curatedProfileId !== '',
   );
@@ -127,6 +131,11 @@ export function ApplicationDialog({
   const statuses = application
     ? [application.status, ...application.nextStatuses]
     : APPLICATION_STATUSES;
+
+  // Versión enviada (D11): lo que ya hay guardado y lo que pasaría al elegir *Postulada*.
+  const sent = application?.sentSnapshot ?? null;
+  const liveSent = sent !== null && sent.purgedAt === null;
+  const entersApplied = status === 'APPLIED' && (isNew || application?.status !== 'APPLIED');
 
   // Los enlaces `MANUAL` del perfil elegido; el propio de la postulación siempre figura aunque
   // la lista todavía no haya llegado.
@@ -413,6 +422,21 @@ export function ApplicationDialog({
             </div>
           )}
 
+          {entersApplied && !registering && (
+            <SentSnapshotNote
+              hasProfile={profileId !== ''}
+              keptOn={liveSent ? formatInstant(sent.takenAt) : null}
+              localeField={register('sentLocale')}
+            />
+          )}
+
+          {application && !registering && (
+            <SentSnapshotLine
+              application={application}
+              onView={() => setViewingSent(true)}
+            />
+          )}
+
           <Field id="app-notes" label="Notas" error={errors.notes?.message}>
             <Textarea
               id="app-notes"
@@ -442,8 +466,75 @@ export function ApplicationDialog({
           </DialogFooter>
         </form>
         <UnsavedChangesPrompt {...guard.promptProps} />
+        {viewingSent && application && (
+          <SentSnapshotDialog application={application} onOpenChange={() => setViewingSent(false)} />
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * Al elegir *Postulada* (D11): con perfil, el idioma de lo enviado y qué se va a guardar; sin
+ * perfil, el aviso de que no se guarda; en una reapertura con versión vigente, que se conserva.
+ */
+function SentSnapshotNote({
+  hasProfile,
+  keptOn,
+  localeField,
+}: {
+  hasProfile: boolean;
+  keptOn: string | null;
+  localeField: ReturnType<ReturnType<typeof useForm<ApplicationFormValues>>['register']>;
+}) {
+  if (!hasProfile) {
+    return <p className="text-sm text-text-muted">{SENT_SNAPSHOT_MESSAGES.noProfile}</p>;
+  }
+  if (keptOn !== null) return <p className="text-sm text-text-muted">{keptMessage(keptOn)}</p>;
+  return (
+    <Field id="app-sentLocale" label="Idioma de lo enviado">
+      <select
+        id="app-sentLocale"
+        className={SELECT_CLASS}
+        aria-describedby="app-sentLocale-note"
+        {...localeField}
+      >
+        <option value="">Automático</option>
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+      <p id="app-sentLocale-note" className="text-xs text-text-dim">
+        {SENT_SNAPSHOT_MESSAGES.willSave}
+      </p>
+    </Field>
+  );
+}
+
+/** Estado de la versión enviada de una postulación que se edita: vigente, purgada o ausente. */
+function SentSnapshotLine({
+  application,
+  onView,
+}: {
+  application: Application;
+  onView: () => void;
+}) {
+  const sent = application.sentSnapshot;
+  if (sent === null) {
+    if (application.status === 'DRAFT' || application.appliedAt === null) return null;
+    return <p className="text-sm text-text-muted">{SENT_SNAPSHOT_MESSAGES.missing}</p>;
+  }
+  if (sent.purgedAt !== null) {
+    return <p className="text-sm text-text-muted">{purgedMessage(formatInstant(sent.purgedAt))}</p>;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="text-sm text-text-muted">
+        {`Versión enviada el ${formatInstant(sent.takenAt)}`}
+      </p>
+      <Button type="button" variant="outline" size="sm" onClick={onView}>
+        Ver qué cambió
+      </Button>
+    </div>
   );
 }
 

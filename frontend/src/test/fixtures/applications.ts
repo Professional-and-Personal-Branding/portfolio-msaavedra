@@ -33,6 +33,7 @@ export function makeApplication(overrides: Partial<Application> = {}): Applicati
     profileSlug: null,
     shareLink: null,
     jobPosting: null,
+    sentSnapshot: null,
     nextStatuses: NEXT[status],
     createdAt: '2026-11-05T10:00:00.000Z',
     updatedAt: '2026-11-05T10:00:00.000Z',

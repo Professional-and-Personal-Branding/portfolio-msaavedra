@@ -55,6 +55,9 @@ export type CreateApplicationBody = Schemas['CreateApplicationDto'];
 export type RegisterApplicationBody = Schemas['RegisterApplicationDto'];
 export type RegisterApplicationResult = Schemas['RegisterApplicationResponse'];
 export type UpdateApplicationBody = Schemas['UpdateApplicationDto'];
+// add-sent-profile-snapshot: versión enviada de una postulación y su comparación.
+export type SentSnapshot = Schemas['SentSnapshotResponse'];
+export type SentResumeSection = Schemas['SentResumeSection'];
 
 // add-job-posting-intake: vacantes importadas y borrador de perfil desde una vacante.
 export type JobPosting = Schemas['JobPostingResponse'];

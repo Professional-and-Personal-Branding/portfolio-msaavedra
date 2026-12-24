@@ -19,6 +19,7 @@ import { adminKeys, notifyError, notifySuccess } from '../shared/use-admin-api';
 import { APPLICATION_MESSAGES } from './application-form';
 import { ACTIVE_STATUSES, formatDay, STATUS_LABELS } from './application-status';
 import { addDays } from './follow-up';
+import { SentSnapshotDialog } from './SentSnapshotDialog';
 import { useSaveApplication } from './use-applications-api';
 
 interface ApplicationRowMenuProps {
@@ -41,8 +42,10 @@ export function ApplicationRowMenu({ application, today, onChanged }: Applicatio
   const trigger = useRef<HTMLButtonElement | null>(null);
   const queued = useRef<(() => void) | null>(null);
   const [confirmingAccepted, setConfirmingAccepted] = useState(false);
+  const [viewingSent, setViewingSent] = useState(false);
 
   const active = ACTIVE_STATUSES.includes(application.status);
+  const hasSent = application.sentSnapshot !== null && application.sentSnapshot.purgedAt === null;
   // En *Aceptada* no hay acciones: ni estados siguientes ni próxima acción.
   if (application.nextStatuses.length === 0 && !active) return null;
 
@@ -140,8 +143,19 @@ export function ApplicationRowMenu({ application, today, onChanged }: Applicatio
               </DropdownMenuGroup>
             </>
           )}
+          {hasSent && (
+            <>
+              {(application.nextStatuses.length > 0 || active) && <DropdownMenuSeparator />}
+              <DropdownMenuItem onSelect={() => defer(() => setViewingSent(true))}>
+                Ver versión enviada
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
+      {viewingSent && (
+        <SentSnapshotDialog application={application} onOpenChange={() => setViewingSent(false)} />
+      )}
       <ConfirmDialog
         tone="neutral"
         open={confirmingAccepted}
