@@ -5,6 +5,8 @@ import type {
   CreateApplicationBody,
   RegisterApplicationBody,
 } from '../shared/admin-types';
+import { ACTIVE_STATUSES } from './application-status';
+import { addDays, isCalendarDay } from './follow-up';
 
 /** Mensajes literales: los cita el manual y `manual:check` los busca en este archivo (D11). */
 export const APPLICATION_MESSAGES = {
@@ -18,6 +20,8 @@ export const APPLICATION_MESSAGES = {
   portal: 'Usá solo minúsculas, números y guiones (hasta 32)',
   appliedAtFuture: 'La fecha no puede ser futura',
   appliedAtFormat: 'Usá una fecha válida',
+  nextActionFormat: 'Usá una fecha válida',
+  nextActionTooFar: 'Elegí una fecha dentro del próximo año',
   transition: 'Ese cambio de estado no está permitido. Elegí uno de la lista.',
   shareLinkTaken: 'Ese enlace ya está asociado a otra postulación.',
   // Registro en un paso (change `add-application-from-job-posting`, D10 y D11).
@@ -52,6 +56,8 @@ export interface ApplicationFormValues {
   status: ApplicationStatus;
   /** `AAAA-MM-DD`; vacío con *Por postular*. */
   appliedAt: string;
+  /** `AAAA-MM-DD`; vacío si no hay próxima acción. No aplica a los estados cerrados. */
+  nextActionAt: string;
   curatedProfileId: string;
   shareLinkId: string;
   notes: string;
@@ -93,11 +99,28 @@ export function createApplicationSchema(today: string) {
         'WITHDRAWN',
       ]),
       appliedAt: z.string(),
+      nextActionAt: z.string(),
       curatedProfileId: z.string(),
       shareLinkId: z.string(),
       notes: z.string().trim().max(5000, APPLICATION_MESSAGES.notesMax),
     })
     .superRefine((values, context) => {
+      // La próxima acción solo existe en procesos activos (D2): con uno cerrado no se mira.
+      if (ACTIVE_STATUSES.includes(values.status) && values.nextActionAt !== '') {
+        if (!isCalendarDay(values.nextActionAt)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['nextActionAt'],
+            message: APPLICATION_MESSAGES.nextActionFormat,
+          });
+        } else if (values.nextActionAt > addDays(today, 365)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['nextActionAt'],
+            message: APPLICATION_MESSAGES.nextActionTooFar,
+          });
+        }
+      }
       if (values.status === 'DRAFT' || values.appliedAt === '') return;
       if (!DAY_PATTERN.test(values.appliedAt) || Number.isNaN(Date.parse(values.appliedAt))) {
         context.addIssue({
@@ -122,6 +145,7 @@ export const EMPTY_APPLICATION: ApplicationFormValues = {
   portal: '',
   status: 'DRAFT',
   appliedAt: '',
+  nextActionAt: '',
   curatedProfileId: '',
   shareLinkId: '',
   notes: '',
@@ -135,6 +159,7 @@ export function toApplicationValues(application: Application): ApplicationFormVa
     portal: application.portal ?? '',
     status: application.status,
     appliedAt: application.appliedAt ?? '',
+    nextActionAt: application.nextActionAt ?? '',
     curatedProfileId: application.curatedProfileId ?? '',
     shareLinkId: application.shareLink?.id ?? '',
     notes: application.notes ?? '',
@@ -143,7 +168,9 @@ export function toApplicationValues(application: Application): ApplicationFormVa
 
 /**
  * Cuerpo para crear o editar. Lo opcional vacío viaja como `null` (en el PATCH, vaciar);
- * la fecha solo viaja fuera de *Por postular* y si hay valor: sin ella el servidor pone hoy.
+ * la fecha solo viaja fuera de *Por postular* y si hay valor: sin ella el servidor pone hoy. La
+ * próxima acción viaja siempre: la fecha en un estado activo y `null` si falta o el estado es
+ * cerrado (D2), así cerrar una postulación desde el diálogo no la rechaza el servidor.
  */
 export function toApplicationBody(values: ApplicationFormValues): CreateApplicationBody {
   const orNull = (value: string): string | null => (value.trim() === '' ? null : value.trim());
@@ -157,6 +184,10 @@ export function toApplicationBody(values: ApplicationFormValues): CreateApplicat
     notes: orNull(values.notes),
     status: values.status,
     ...(appliedAt === undefined ? {} : { appliedAt }),
+    nextActionAt:
+      ACTIVE_STATUSES.includes(values.status) && values.nextActionAt !== ''
+        ? values.nextActionAt
+        : null,
     curatedProfileId: orNull(values.curatedProfileId),
     shareLinkId: orNull(values.shareLinkId),
   };

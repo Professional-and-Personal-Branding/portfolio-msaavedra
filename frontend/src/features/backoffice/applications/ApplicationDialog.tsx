@@ -33,7 +33,13 @@ import {
   toRegisterBody,
   type ApplicationFormValues,
 } from './application-form';
-import { APPLICATION_STATUSES, localToday, STATUS_LABELS } from './application-status';
+import {
+  ACTIVE_STATUSES,
+  APPLICATION_STATUSES,
+  localToday,
+  STATUS_LABELS,
+} from './application-status';
+import { addDays } from './follow-up';
 
 interface ApplicationDialogProps {
   /** La postulación que se edita; sin ella, el diálogo crea una. */
@@ -306,6 +312,61 @@ export function ApplicationDialog({
               />
             </Field>
           </div>
+
+          {!registering && ACTIVE_STATUSES.includes(status) && (
+            <Field
+              id="app-nextActionAt"
+              label="Próxima acción"
+              error={errors.nextActionAt?.message}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  id="app-nextActionAt"
+                  type="date"
+                  className="w-auto"
+                  aria-invalid={errors.nextActionAt ? true : undefined}
+                  aria-describedby={errors.nextActionAt ? 'app-nextActionAt-error' : undefined}
+                  {...register('nextActionAt')}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setValue('nextActionAt', addDays(today, 3), {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  En 3 días
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setValue('nextActionAt', addDays(today, 7), {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  En 1 semana
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    setValue('nextActionAt', '', { shouldDirty: true, shouldValidate: true })
+                  }
+                >
+                  Quitar
+                </Button>
+              </div>
+            </Field>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="app-profile" label="Perfil">

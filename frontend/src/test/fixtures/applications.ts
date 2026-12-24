@@ -27,6 +27,8 @@ export function makeApplication(overrides: Partial<Application> = {}): Applicati
     status,
     appliedAt: status === 'DRAFT' ? null : '2026-11-05',
     statusChangedAt: '2026-11-05T10:00:00.000Z',
+    nextActionAt: null,
+    stale: false,
     curatedProfileId: null,
     profileSlug: null,
     shareLink: null,

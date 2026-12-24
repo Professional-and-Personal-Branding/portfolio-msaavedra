@@ -128,6 +128,7 @@ describe('toApplicationBody', () => {
       portal: null,
       notes: null,
       status: 'DRAFT',
+      nextActionAt: null,
       curatedProfileId: null,
       shareLinkId: null,
     });
@@ -219,5 +220,50 @@ describe('registerErrorMessage', () => {
   it('un 400 desconocido o un 500 no tienen mensaje propio', () => {
     expect(registerErrorMessage(400, 'company must be a string')).toBeNull();
     expect(registerErrorMessage(500, 'Error interno')).toBeNull();
+  });
+});
+
+describe('próxima acción (D1, D2 de add-application-follow-up)', () => {
+  it('una fecha dentro del año es válida; vacía también', () => {
+    expect(errorsOf({ status: 'APPLIED', appliedAt: TODAY, nextActionAt: '2026-11-23' })).toEqual(
+      {},
+    );
+    expect(errorsOf({ status: 'APPLIED', appliedAt: TODAY, nextActionAt: '' })).toEqual({});
+  });
+
+  it('Usá una fecha válida: forma inválida o día inexistente', () => {
+    expect(errorsOf({ status: 'APPLIED', appliedAt: TODAY, nextActionAt: '2026-02-30' })).toEqual({
+      nextActionAt: 'Usá una fecha válida',
+    });
+    expect(errorsOf({ status: 'APPLIED', appliedAt: TODAY, nextActionAt: '23/11/2026' })).toEqual({
+      nextActionAt: 'Usá una fecha válida',
+    });
+  });
+
+  it('Demasiado lejos: más de un año del día local', () => {
+    expect(errorsOf({ status: 'APPLIED', appliedAt: TODAY, nextActionAt: '2027-11-20' })).toEqual(
+      {},
+    );
+    expect(errorsOf({ status: 'APPLIED', appliedAt: TODAY, nextActionAt: '2027-11-21' })).toEqual({
+      nextActionAt: 'Elegí una fecha dentro del próximo año',
+    });
+  });
+
+  it('con un estado cerrado la fecha no se mira y el cuerpo manda null', () => {
+    const values = { ...VALID, status: 'WITHDRAWN' as const, appliedAt: TODAY, nextActionAt: '2099-01-01' };
+    expect(errorsOf(values)).toEqual({});
+    expect(toApplicationBody(values)).toMatchObject({ nextActionAt: null });
+  });
+
+  it('en un estado activo manda la fecha, y null si está vacía; la edición la recupera', () => {
+    expect(
+      toApplicationBody({ ...VALID, status: 'APPLIED', appliedAt: TODAY, nextActionAt: '2026-11-23' }),
+    ).toMatchObject({ nextActionAt: '2026-11-23' });
+    expect(toApplicationBody({ ...VALID, status: 'APPLIED', appliedAt: TODAY })).toMatchObject({
+      nextActionAt: null,
+    });
+    expect(toApplicationValues(makeApplication({ nextActionAt: '2026-11-23' })).nextActionAt).toBe(
+      '2026-11-23',
+    );
   });
 });
