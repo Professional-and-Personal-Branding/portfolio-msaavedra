@@ -55,4 +55,46 @@ describe('useViewParam', () => {
     });
     expect(result.current[0]).toBe(90);
   });
+
+  it('Valor por defecto fuera de la URL', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={['/x']}>{children}</MemoryRouter>
+    );
+    const { result } = renderHook(
+      () => ({
+        view: useViewParam<(typeof ALLOWED)[number]>('tab', ALLOWED, 'a', { omitFallback: true }),
+        location: useLocation(),
+      }),
+      { wrapper },
+    );
+    act(() => result.current.view[1]('b'));
+    expect(result.current.location.search).toBe('?tab=b');
+    act(() => result.current.view[1]('a'));
+    expect(result.current.view[0]).toBe('a');
+    expect(result.current.location.search).toBe('');
+  });
+
+  it('Conserva otros parámetros al borrar', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={['/x?tab=b&q=hola&editar=x1']}>{children}</MemoryRouter>
+    );
+    const { result } = renderHook(
+      () => ({
+        view: useViewParam<(typeof ALLOWED)[number]>('tab', ALLOWED, 'a', { omitFallback: true }),
+        location: useLocation(),
+      }),
+      { wrapper },
+    );
+    act(() => result.current.view[1]('a'));
+    const params = new URLSearchParams(result.current.location.search);
+    expect(params.has('tab')).toBe(false);
+    expect(params.get('q')).toBe('hola');
+    expect(params.get('editar')).toBe('x1');
+  });
+
+  it('sin la opción escribe el valor por defecto como siempre', () => {
+    const { result } = setup('/x?tab=b');
+    act(() => result.current.view[1]('a'));
+    expect(result.current.location.search).toBe('?tab=a');
+  });
 });

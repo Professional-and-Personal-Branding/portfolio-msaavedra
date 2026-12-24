@@ -9,7 +9,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { StatusTone } from '../shared/StatusBadge';
-import type { ApplicationStatus } from '../shared/admin-types';
+import type { Application, ApplicationStatus } from '../shared/admin-types';
+import { matchesQuery } from '../shared/text-match';
 
 /** Los siete estados en el orden del camino principal y sus salidas (D4 de `add-application-tracking`). */
 export const APPLICATION_STATUSES: readonly ApplicationStatus[] = [
@@ -71,6 +72,14 @@ export const FILTER_OPTIONS: readonly { value: StatusFilter; label: string }[] =
 /** Valor de `?estado=` → filtro; lo desconocido o ausente vuelve a `Activas`. */
 export function parseFilter(raw: string | null): StatusFilter {
   return FILTER_OPTIONS.find((option) => option.value === raw)?.value ?? DEFAULT_FILTER;
+}
+
+/** Valores de `?estado=` en el orden de las opciones; lista blanca de `useViewParam`. */
+export const FILTER_VALUES: readonly StatusFilter[] = FILTER_OPTIONS.map((option) => option.value);
+
+/** Búsqueda de `?q=` (D7 de `add-admin-list-toolbar`): empresa o puesto, sobre lo que devolvió la API. */
+export function matchesApplication(application: Application, query: string): boolean {
+  return matchesQuery(query, [application.company, application.role]);
 }
 
 /** Estados a pedir al servidor; `undefined` es «todas» (sin parámetro `status`). */

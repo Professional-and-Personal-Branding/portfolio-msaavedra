@@ -1,9 +1,12 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { formatCount } from '@/shared/i18n/plural';
 import type { AdminSkill, AdminSkillCategory } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { filterSkillCategories } from '../curated-profiles/selection-overrides';
+import { ListToolbar } from '../shared/ListToolbar';
+import { NoResults } from '../shared/NoResults';
 import { CategoryDialog, SkillDialog } from './SkillDialogs';
 import {
   toCategoryBody,
@@ -14,7 +17,9 @@ import {
 } from './skills-form';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
+import { useClearParams } from '../shared/use-clear-params';
 import { useEditParam } from '../shared/use-edit-param';
+import { useSearchParamText } from '../shared/use-search-param-text';
 import {
   notifyError,
   notifySuccess,
@@ -33,6 +38,18 @@ export function SkillsPage() {
   const deleteCategory = useDeleteSkillCategory();
   const saveSkill = useSaveSkill();
   const deleteSkill = useDeleteSkill();
+
+  // Búsqueda en la URL (`?q=`): por nombre de skill, el mismo criterio que la pestaña Selección (D5).
+  const [query, setQuery] = useSearchParamText('q');
+  const clearFilters = useClearParams(['q']);
+  const deferredQuery = useDeferredValue(query);
+  const all = categories.data;
+  const filtered = useMemo(
+    () => (all ? filterSkillCategories(all, deferredQuery) : []),
+    [all, deferredQuery],
+  );
+  const totalSkills = all?.reduce((sum, category) => sum + category.skills.length, 0) ?? 0;
+  const shownSkills = filtered.reduce((sum, category) => sum + category.skills.length, 0);
 
   // Valores con los que se abrió cada diálogo (el formulario vive dentro del diálogo, D5).
   const [categoryDraft, setCategoryDraft] = useState<CategoryDraft | null>(null);
@@ -127,37 +144,58 @@ export function SkillsPage() {
         />
       )}
 
-      {categories.data && categories.data.length > 0 && (
+      {all && all.length > 0 && (
         <div className="flex flex-col gap-4">
-          {categories.data.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              onEdit={() => editCategory(category)}
-              onDelete={() =>
-                deleteCategory.mutate(category.id, {
-                  onSuccess: () => notifySuccess('Categoría borrada'),
-                  onError: (error) => notifyError(error, 'No se pudo borrar'),
-                })
-              }
-              onAddSkill={() =>
-                openSkill({
-                  categoryId: category.id,
-                  originalCategoryId: category.id,
-                  name: '',
-                  tags: [],
-                  order: category.skills.length,
-                })
-              }
-              onEditSkill={(skill) => editSkill(category, skill)}
-              onDeleteSkill={(skill) =>
-                deleteSkill.mutate(skill.id, {
-                  onSuccess: () => notifySuccess('Skill borrada'),
-                  onError: (error) => notifyError(error, 'No se pudo borrar'),
-                })
-              }
-            />
-          ))}
+          <ListToolbar
+            searchLabel="Buscar skills"
+            placeholder="Nombre de la skill…"
+            query={query}
+            onQueryChange={setQuery}
+            count={{
+              shown: shownSkills,
+              total: totalSkills,
+              noun: { one: 'skill', other: 'skills' },
+            }}
+          />
+          {filtered.length === 0 ? (
+            <NoResults query={query} onClear={clearFilters} />
+          ) : (
+            filtered.map((shownCategory) => {
+              // La categoría completa manda en el conteo, el orden de alta y el borrado.
+              const category = all.find((candidate) => candidate.id === shownCategory.id);
+              if (!category) return null;
+              return (
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  skills={shownCategory.skills}
+                  onEdit={() => editCategory(category)}
+                  onDelete={() =>
+                    deleteCategory.mutate(category.id, {
+                      onSuccess: () => notifySuccess('Categoría borrada'),
+                      onError: (error) => notifyError(error, 'No se pudo borrar'),
+                    })
+                  }
+                  onAddSkill={() =>
+                    openSkill({
+                      categoryId: category.id,
+                      originalCategoryId: category.id,
+                      name: '',
+                      tags: [],
+                      order: category.skills.length,
+                    })
+                  }
+                  onEditSkill={(skill) => editSkill(category, skill)}
+                  onDeleteSkill={(skill) =>
+                    deleteSkill.mutate(skill.id, {
+                      onSuccess: () => notifySuccess('Skill borrada'),
+                      onError: (error) => notifyError(error, 'No se pudo borrar'),
+                    })
+                  }
+                />
+              );
+            })
+          )}
         </div>
       )}
 
@@ -186,6 +224,8 @@ export function SkillsPage() {
 
 interface CategoryCardProps {
   category: AdminSkillCategory;
+  /** Las skills a pintar: todas, o las que coinciden con la búsqueda. */
+  skills: readonly AdminSkill[];
   onEdit: () => void;
   onDelete: () => void;
   onAddSkill: () => void;
@@ -195,6 +235,7 @@ interface CategoryCardProps {
 
 function CategoryCard({
   category,
+  skills,
   onEdit,
   onDelete,
   onAddSkill,
@@ -237,11 +278,11 @@ function CategoryCard({
         </Button>
       </header>
 
-      {category.skills.length === 0 ? (
+      {skills.length === 0 ? (
         <p className="text-sm text-text-dim">Sin skills todavía.</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
-          {category.skills.map((skill) => (
+          {skills.map((skill) => (
             <li
               key={skill.id}
               className="flex items-center gap-1 rounded-theme-sm border border-border bg-bg-soft py-1 pr-1 pl-3"

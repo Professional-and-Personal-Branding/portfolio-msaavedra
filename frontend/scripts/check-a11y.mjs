@@ -22,6 +22,9 @@
  * (`?tab=diseno`, con recorrido de teclado) son de `fix-admin-quick-frictions` (D11).
  * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
  * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
+ * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
+ * `admin-skills-sin-resultados` («Ningún resultado» con **Limpiar filtros** y cero escrituras) son de
+ * `add-admin-list-toolbar` (D10).
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
@@ -493,7 +496,8 @@ const ERROR_ENTRIES = {
       );
       await new Promise((resolve) => setTimeout(resolve, 300));
       const problems = seen ? [] : ['no se abrió la confirmación «Borrar experiencia»'];
-      if (page.adminDeletes !== 0) problems.push(`salieron ${page.adminDeletes} DELETE a /api/admin/`);
+      if (page.adminDeletes !== 0)
+        problems.push(`salieron ${page.adminDeletes} DELETE a /api/admin/`);
       return problems;
     },
   },
@@ -521,6 +525,44 @@ const ERROR_ENTRIES = {
       // Espera a que termine el fundido de entrada: axe medido a mitad de la animación ve el contraste a medias.
       await new Promise((resolve) => setTimeout(resolve, 600));
       return seen ? [] : [`no apareció el tooltip «${label}» al dar foco`];
+    },
+  },
+  // Perfiles agrupados por tipo de rol (change `add-admin-list-toolbar`, D10): espera al menos un `h2`
+  // de grupo («Backend · 2») en 5 s; si no aparece, la entrada cuenta como problema.
+  'admin-perfiles-agrupados': {
+    async prepare(page) {
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('h2')].some((h) => / · \d+$/.test(h.textContent ?? '')),
+      );
+      return seen ? [] : ['no apareció ningún encabezado de grupo («Backend · 2», …)'];
+    },
+  },
+  // Skills con una búsqueda sin coincidencias (change `add-admin-list-toolbar`, D10): espera el
+  // estado «Ningún resultado» con **Limpiar filtros** y exige cero escrituras a /api/admin/.
+  'admin-skills-sin-resultados': {
+    async setup(page) {
+      page.adminWrites = 0;
+      page.on('request', (request) => {
+        if (
+          ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+          request.url().includes('/api/admin/')
+        )
+          page.adminWrites++;
+      });
+    },
+    async prepare(page) {
+      const seen = await waitFor(
+        page,
+        () =>
+          document.body.innerText.includes('Ningún resultado') &&
+          [...document.querySelectorAll('button')].some(
+            (b) => b.textContent?.trim() === 'Limpiar filtros',
+          ),
+      );
+      const problems = seen ? [] : ['no apareció «Ningún resultado» con «Limpiar filtros»'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
     },
   },
   // Crear desde una vacante: «Analizar vacante» con la URL vacía valida en el cliente y no sale
@@ -808,11 +850,13 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-confirm-destructive', '/admin/experiencias'],
     ['admin-skills', '/admin/skills'],
     ['admin-skills-error', '/admin/skills'],
+    ['admin-skills-sin-resultados', '/admin/skills?q=zzzz-sin-resultados'],
     ['admin-404', '/admin/no-existe'],
     ['admin-formacion', '/admin/formacion'],
     ['admin-proyectos', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
     ['admin-perfiles', '/admin/perfiles'],
+    ['admin-perfiles-agrupados', '/admin/perfiles?agrupar=rol&estado=todos'],
     ['admin-icon-tooltip', '/admin/perfiles'],
     ['admin-postulaciones', '/admin/postulaciones?estado=todas'],
     ['admin-postulaciones-error', '/admin/postulaciones'],

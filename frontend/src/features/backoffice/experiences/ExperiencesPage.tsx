@@ -1,12 +1,18 @@
 import { CircleDot, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import type { AdminExperience, CreateExperienceBody } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { FilterSelect } from '../shared/FilterSelect';
 import { HiddenBadge } from '../shared/HiddenBadge';
+import { ListToolbar } from '../shared/ListToolbar';
+import { NoResults } from '../shared/NoResults';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
+import { useClearParams } from '../shared/use-clear-params';
 import { useEditParam } from '../shared/use-edit-param';
+import { useSearchParamText } from '../shared/use-search-param-text';
+import { useViewParam } from '../shared/use-view-param';
 import {
   notifyError,
   notifySuccess,
@@ -18,6 +24,13 @@ import { ExperienceForm } from './ExperienceForm';
 import { toFormValues, type ExperienceFormValues } from './experience-form';
 import { IconButton } from '../shared/IconButton';
 import { StatusBadge } from '../shared/StatusBadge';
+import {
+  DEFAULT_EXPERIENCE_STATE,
+  EXPERIENCE_STATE_FILTERS,
+  EXPERIENCE_STATE_LABELS,
+  filterExperiences,
+  type ExperienceStateFilter,
+} from './experience-list-filter';
 
 interface Editing {
   id?: string;
@@ -31,6 +44,22 @@ export function ExperiencesPage() {
   const save = useSaveExperience();
   const remove = useDeleteExperience();
   const [editing, setEditing] = useState<Editing | null>(null);
+
+  // Estado de la lista en la URL (D2 de `add-admin-list-toolbar`): `?q=` y `?estado=`.
+  const [query, setQuery] = useSearchParamText('q');
+  const [estado, setEstado] = useViewParam<ExperienceStateFilter>(
+    'estado',
+    EXPERIENCE_STATE_FILTERS,
+    DEFAULT_EXPERIENCE_STATE,
+    { omitFallback: true },
+  );
+  const clearFilters = useClearParams(['q', 'estado']);
+  const deferredQuery = useDeferredValue(query);
+  const all = experiences.data;
+  const visible = useMemo(
+    () => (all ? filterExperiences(all, { q: deferredQuery, estado }) : []),
+    [all, deferredQuery, estado],
+  );
 
   const openEdit = (experience: AdminExperience) =>
     setEditing({
@@ -101,62 +130,89 @@ export function ExperiencesPage() {
         />
       )}
 
-      {experiences.data && experiences.data.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {experiences.data.map((experience) => (
-            <li
-              key={experience.id}
-              data-visible={experience.visible}
-              className={`${experience.visible ? 'surface' : 'surface-hidden'} flex flex-wrap items-center gap-3 px-4 py-3`}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 font-semibold">
-                  {experience.role.es}
-                  {experience.current && (
-                    <StatusBadge icon={CircleDot} tone="success" label="Actual" />
-                  )}
-                  {!experience.visible && <HiddenBadge feminine />}
-                </p>
-                <p className="truncate text-sm text-text-muted">
-                  {experience.company} · {experience.startDate.slice(0, 7)} —{' '}
-                  {experience.endDate ? experience.endDate.slice(0, 7) : 'presente'}
-                </p>
-                {experience.tags.length > 0 && (
-                  <p className="mt-1 truncate text-xs text-text-dim">
-                    {experience.tags.join(' · ')}
-                  </p>
-                )}
-              </div>
+      {all && all.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <ListToolbar
+            searchLabel="Buscar experiencias"
+            placeholder="Empresa, rol, tecnología…"
+            query={query}
+            onQueryChange={setQuery}
+            count={{
+              shown: visible.length,
+              total: all.length,
+              noun: { one: 'experiencia', other: 'experiencias' },
+            }}
+          >
+            <FilterSelect
+              label="Mostrar"
+              value={estado}
+              options={EXPERIENCE_STATE_FILTERS.map((value) => ({
+                value,
+                label: EXPERIENCE_STATE_LABELS[value],
+              }))}
+              onChange={setEstado}
+            />
+          </ListToolbar>
+          {visible.length === 0 ? (
+            <NoResults query={query} onClear={clearFilters} />
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {visible.map((experience) => (
+                <li
+                  key={experience.id}
+                  data-visible={experience.visible}
+                  className={`${experience.visible ? 'surface' : 'surface-hidden'} flex flex-wrap items-center gap-3 px-4 py-3`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      {experience.role.es}
+                      {experience.current && (
+                        <StatusBadge icon={CircleDot} tone="success" label="Actual" />
+                      )}
+                      {!experience.visible && <HiddenBadge feminine />}
+                    </p>
+                    <p className="truncate text-sm text-text-muted">
+                      {experience.company} · {experience.startDate.slice(0, 7)} —{' '}
+                      {experience.endDate ? experience.endDate.slice(0, 7) : 'presente'}
+                    </p>
+                    {experience.tags.length > 0 && (
+                      <p className="mt-1 truncate text-xs text-text-dim">
+                        {experience.tags.join(' · ')}
+                      </p>
+                    )}
+                  </div>
 
-              <span className="text-xs text-text-dim">orden {experience.order}</span>
+                  <span className="text-xs text-text-dim">orden {experience.order}</span>
 
-              <IconButton
-                variant="outline"
-                size="icon-sm"
-                label={`Editar ${experience.company}`}
-                onClick={() => openEdit(experience)}
-              >
-                <Pencil aria-hidden />
-              </IconButton>
-
-              <ConfirmDialog
-                tone="destructive"
-                trigger={
                   <IconButton
                     variant="outline"
                     size="icon-sm"
-                    label={`Borrar ${experience.company}`}
+                    label={`Editar ${experience.company}`}
+                    onClick={() => openEdit(experience)}
                   >
-                    <Trash2 aria-hidden />
+                    <Pencil aria-hidden />
                   </IconButton>
-                }
-                title="Borrar experiencia"
-                description={`Se borrará "${experience.role.es}" en ${experience.company}. Esta acción no se puede deshacer.`}
-                onConfirm={() => handleDelete(experience)}
-              />
-            </li>
-          ))}
-        </ul>
+
+                  <ConfirmDialog
+                    tone="destructive"
+                    trigger={
+                      <IconButton
+                        variant="outline"
+                        size="icon-sm"
+                        label={`Borrar ${experience.company}`}
+                      >
+                        <Trash2 aria-hidden />
+                      </IconButton>
+                    }
+                    title="Borrar experiencia"
+                    description={`Se borrará "${experience.role.es}" en ${experience.company}. Esta acción no se puede deshacer.`}
+                    onConfirm={() => handleDelete(experience)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       {editing && (
