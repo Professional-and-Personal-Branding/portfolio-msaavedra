@@ -18,6 +18,13 @@ import type {
   UpdateCuratedProfileBody,
   UpdateExperienceBody,
 } from './admin-types';
+import {
+  applyOrder,
+  expectNoContent,
+  useReorderMutation,
+  type ReorderVars,
+} from './use-reorder-mutation';
+import { expectOk, useVisibilityMutation } from './use-visibility-mutation';
 
 export const adminKeys = {
   experiences: ['admin', 'experiences'] as const,
@@ -377,5 +384,59 @@ export function useLinkedInShareLink(profileId: string) {
         }),
       ),
     onSuccess: () => invalidate(client, adminKeys.shareLinks(profileId)),
+  });
+}
+
+// ── Visibilidad y orden desde la fila (add-inline-visibility-and-reorder) ──
+export function useSetExperienceVisibility() {
+  return useVisibilityMutation({
+    queryKey: adminKeys.experiences,
+    request: async (id, visible) =>
+      expectOk(
+        await api.PATCH('/api/admin/experiences/{id}', {
+          params: { path: { id } },
+          // El PATCH es parcial: el tipo generado exige los campos con valor por omisión.
+          body: { visible } as UpdateExperienceBody,
+        }),
+      ),
+  });
+}
+
+/** Reordena las experiencias (el panel solo mueve las del mismo mes: D9). */
+export function useReorderExperiences() {
+  return useReorderMutation<AdminExperience[]>({
+    queryKey: adminKeys.experiences,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/experiences/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
+  });
+}
+
+export function useReorderSkillCategories() {
+  return useReorderMutation<AdminSkillCategory[]>({
+    queryKey: adminKeys.skillCategories,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/skill-categories/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
+  });
+}
+
+/** Reordena las skills de UNA categoría: la caché es la de las categorías (D7). */
+export function useReorderSkills() {
+  return useReorderMutation<AdminSkillCategory[], ReorderVars & { categoryId: string }>({
+    queryKey: adminKeys.skillCategories,
+    request: async ({ categoryId, ids }) =>
+      expectNoContent(
+        await api.PUT('/api/admin/skill-categories/{categoryId}/skills/order', {
+          params: { path: { categoryId } },
+          body: { ids },
+        }),
+      ),
+    apply: (categories, { categoryId, ids }) =>
+      categories.map((category) =>
+        category.id === categoryId
+          ? { ...category, skills: applyOrder(category.skills, ids) }
+          : category,
+      ),
   });
 }
