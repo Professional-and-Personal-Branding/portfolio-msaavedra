@@ -332,3 +332,21 @@ describe('ExperiencesPage — aviso al descartar', () => {
     expect(screen.queryByText(PROMPT)).not.toBeInTheDocument();
   });
 });
+
+// add-admin-ui-kit (D4): la confirmación de borrado se distingue de una neutral.
+describe('ExperiencesPage — confirmación destructiva', () => {
+  it('Borrar una experiencia: ícono de advertencia, botón destructivo y foco en Cancelar', async () => {
+    server.use(...adminHandlers);
+    const user = userEvent.setup();
+    await openPage();
+
+    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Borrar experiencia' });
+    expect(dialog.querySelector('h2 svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(dialog).getByRole('button', { name: 'Borrar' })).toHaveAttribute(
+      'data-variant',
+      'destructive',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  });
+});

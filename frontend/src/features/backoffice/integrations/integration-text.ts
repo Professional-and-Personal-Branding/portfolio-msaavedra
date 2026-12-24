@@ -1,3 +1,5 @@
+import { CheckCircle2, CirclePause, Clock, type LucideIcon } from 'lucide-react';
+import type { StatusTone } from '../shared/StatusBadge';
 import type { IntegrationStatus, SyncRunOutcome } from '../shared/admin-types';
 
 const pad = (value: number): string => String(value).padStart(2, '0');
@@ -25,15 +27,20 @@ export const PAUSE_REASONS: Readonly<Record<string, string>> = {
 };
 
 /** Estado del proveedor siempre como texto (el color solo lo refuerza). */
-export function statusLabel(status: IntegrationStatus): { text: string; tone: string } {
-  if (!status.enabled) return { text: 'Pausado', tone: 'text-text-muted' };
+export function statusLabel(status: IntegrationStatus): {
+  text: string;
+  tone: StatusTone;
+  icon: LucideIcon;
+} {
+  if (!status.enabled) return { text: 'Pausado', tone: 'muted', icon: CirclePause };
   if (status.pausedUntil) {
     return {
       text: `En pausa hasta ${formatDateTime(status.pausedUntil)}`,
-      tone: 'text-brand-2-ink',
+      tone: 'brand-2',
+      icon: Clock,
     };
   }
-  return { text: 'Activo', tone: 'text-success-ink' };
+  return { text: 'Activo', tone: 'success', icon: CheckCircle2 };
 }
 
 export const STALE_LABEL = 'Sin sincronizar hace más de 48 h';

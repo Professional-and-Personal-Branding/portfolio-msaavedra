@@ -284,6 +284,18 @@ const MANIFEST = [
   },
   // Dirección del panel que no es ninguna pantalla (change `fix-admin-quick-frictions`, TC-55).
   { id: 'tc55-pantalla-inexistente', ruta: '/admin/no-existe', sesion: true, esperar: 'Esta pantalla no existe' },
+  // Confirmación destructiva abierta (change `add-admin-ui-kit`, TC-56): nunca pulsa «Borrar».
+  {
+    id: 'tc56-confirmar-borrado',
+    ruta: '/admin/experiencias',
+    sesion: true,
+    esperar: 'Cobalto Ejemplo',
+    pasos: [
+      ['click', 'aria/Borrar Cobalto Ejemplo'],
+      ['esperarTexto', 'Borrar experiencia'],
+      ['esperar', 500],
+    ],
+  },
   { id: 'tc25-portada', ruta: '/admin/portada', sesion: true, esperar: 'Identidad y contacto' },
   {
     id: 'bo-portada-idioma',

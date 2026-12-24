@@ -1,3 +1,14 @@
+import {
+  CheckCircle2,
+  Circle,
+  Gift,
+  MessagesSquare,
+  Send,
+  Undo2,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
+import type { StatusTone } from '../shared/StatusBadge';
 import type { ApplicationStatus } from '../shared/admin-types';
 
 /** Los siete estados en el orden del camino principal y sus salidas (D4 de `add-application-tracking`). */
@@ -30,15 +41,17 @@ export const ACTIVE_STATUSES: readonly ApplicationStatus[] = [
   'OFFER',
 ];
 
-/** Color del texto de la insignia: el significado siempre va también en el texto. */
-export const STATUS_TONE: Readonly<Record<ApplicationStatus, string>> = {
-  DRAFT: 'text-text-muted',
-  APPLIED: 'text-brand-ink',
-  INTERVIEWING: 'text-brand-2-ink',
-  OFFER: 'text-success-ink',
-  ACCEPTED: 'text-success-ink',
-  REJECTED: 'text-danger-ink',
-  WITHDRAWN: 'text-text-muted',
+/** Ícono y tono de la insignia de cada estado (D3 de `add-admin-ui-kit`): el significado va en el texto. */
+export const STATUS_BADGE: Readonly<
+  Record<ApplicationStatus, { icon: LucideIcon; tone: StatusTone }>
+> = {
+  DRAFT: { icon: Circle, tone: 'muted' },
+  APPLIED: { icon: Send, tone: 'brand' },
+  INTERVIEWING: { icon: MessagesSquare, tone: 'brand-2' },
+  OFFER: { icon: Gift, tone: 'success' },
+  ACCEPTED: { icon: CheckCircle2, tone: 'success' },
+  REJECTED: { icon: XCircle, tone: 'danger' },
+  WITHDRAWN: { icon: Undo2, tone: 'muted' },
 };
 
 /** Filtro de la lista; vive en la URL como `?estado=` (D11). */

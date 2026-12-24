@@ -1,3 +1,5 @@
+import { Ban, CheckCircle2, Gauge, ShieldAlert, type LucideIcon } from 'lucide-react';
+import type { StatusTone } from '../shared/StatusBadge';
 import type { AiRun, AiUsage, AiUsageState } from '../shared/admin-types';
 import { formatDateTime } from './integration-text';
 
@@ -77,12 +79,14 @@ export function stateText(usage: AiUsage): string | null {
   }
 }
 
-export const STATE_TONE: Readonly<Record<AiUsageState, string>> = {
-  DISABLED: 'text-text-muted',
-  OK: 'text-success-ink',
-  NEAR_LIMIT: 'text-brand-2-ink',
-  EXHAUSTED: 'text-danger-ink',
-  PROVIDER_BLOCKED: 'text-danger-ink',
+/** Ícono y tono de la insignia del estado del presupuesto; `DISABLED` no lleva insignia. */
+export const STATE_BADGE: Readonly<
+  Record<Exclude<AiUsageState, 'DISABLED'>, { icon: LucideIcon; tone: StatusTone }>
+> = {
+  OK: { icon: CheckCircle2, tone: 'success' },
+  NEAR_LIMIT: { icon: Gauge, tone: 'brand-2' },
+  EXHAUSTED: { icon: Ban, tone: 'danger' },
+  PROVIDER_BLOCKED: { icon: ShieldAlert, tone: 'danger' },
 };
 
 export const RUN_STATUS_LABELS: Readonly<Record<AiRun['status'], string>> = {

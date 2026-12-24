@@ -453,3 +453,29 @@ describe('ApplicationsPage — borrar y exportar', () => {
     });
   });
 });
+
+// add-admin-ui-kit (D3): cada estado se lee por ícono y texto, no solo por color.
+describe('ApplicationsPage — insignias de estado', () => {
+  it('Estados de una postulación: los siete llevan texto e ícono oculto', async () => {
+    const statuses = [
+      ['DRAFT', 'Por postular'],
+      ['APPLIED', 'Postulada'],
+      ['INTERVIEWING', 'En entrevistas'],
+      ['OFFER', 'Oferta'],
+      ['ACCEPTED', 'Aceptada'],
+      ['REJECTED', 'Rechazada'],
+      ['WITHDRAWN', 'Retirada'],
+    ] as const;
+    await openPage(
+      statuses.map(([status], index) =>
+        makeApplication({ id: `app-${index}`, company: `Empresa ${index}`, status }),
+      ),
+      '/admin/postulaciones?estado=todas',
+    );
+    const table = await screen.findByRole('table');
+    for (const [, label] of statuses) {
+      const badge = within(table).getByText(label, { selector: '[data-slot="badge"]' });
+      expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+});

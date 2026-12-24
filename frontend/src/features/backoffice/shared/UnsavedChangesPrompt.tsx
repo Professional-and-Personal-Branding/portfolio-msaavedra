@@ -21,6 +21,7 @@ export function UnsavedChangesPrompt({
 }: UnsavedChangesPromptProps) {
   return (
     <ConfirmDialog
+      tone="destructive"
       open={open}
       onOpenChange={(next) => {
         if (!next && open) onStay();

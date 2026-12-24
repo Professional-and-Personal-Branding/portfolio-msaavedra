@@ -166,6 +166,11 @@ describe('Enlaces de seguimiento — pestaña Publicación', () => {
     expect(items[0]).toHaveTextContent('3 aperturas');
     expect(items[1]).toHaveTextContent('Viejo');
     expect(items[1]).toHaveTextContent('Revocado');
+    const revoked = within(items[1] as HTMLElement).getByText('Revocado', {
+      selector: '[data-slot="badge"]',
+    });
+    expect(revoked).toHaveClass('text-text-muted');
+    expect(revoked.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(items[1]).toHaveTextContent('5 aperturas');
     expect(within(items[1] as HTMLElement).queryByRole('button', { name: /Copiar/ })).toBeNull();
     expect(within(items[1] as HTMLElement).queryByRole('button', { name: /Revocar/ })).toBeNull();

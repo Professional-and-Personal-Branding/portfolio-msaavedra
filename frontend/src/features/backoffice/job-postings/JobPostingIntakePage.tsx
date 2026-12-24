@@ -40,6 +40,7 @@ import {
   useJobPostings,
   useJobPostingSuggestion,
 } from './use-job-postings-api';
+import { IconButton } from '../shared/IconButton';
 
 const SOURCE_LABELS: Record<JobPosting['source'], string> = {
   GREENHOUSE: 'Greenhouse',
@@ -625,14 +626,11 @@ function ImportedPostingsTable({
                         Abrir
                       </Button>
                       <ConfirmDialog
+                        tone="destructive"
                         trigger={
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Borrar ${posting.title}`}
-                          >
+                          <IconButton variant="ghost" size="icon" label={`Borrar ${posting.title}`}>
                             <Trash2 aria-hidden />
-                          </Button>
+                          </IconButton>
                         }
                         title="¿Borrar la vacante?"
                         description="Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella no cambian."

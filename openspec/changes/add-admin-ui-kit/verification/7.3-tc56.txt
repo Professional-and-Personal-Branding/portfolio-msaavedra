@@ -1,0 +1,8 @@
+TC-56 en la app real (23-12-2026): vite preview del dist/ en :5174, API :3301, base descartable portfolio_ui_kit_check (borrada al terminar). Sesión por fetch('/api/auth/login').
+- Perfiles: tooltip role=tooltip "Editar ejemplo-backend" = nombre accesible (hover verificado).
+- Experiencias: diálogo "Borrar experiencia": ícono aria-hidden, Borrar data-variant=destructive, foco en Cancelar, 0 tooltips; Cancelar -> 0 DELETE.
+- Postulaciones: 5 insignias con svg aria-hidden=true.
+- Portada: sin cambios Guardar deshabilitado; con cambios status "Cambios sin guardar", barra sticky 64px al pie; Toaster --offset-bottom calc(var(--admin-action-bar-h) + 24px) (88px), región de avisos 24px sobre la barra.
+- 375x812: barra visible (748-812) con el campo a mitad de la página. Teclado virtual real no probado.
+- Consola: solo 401 de /auth/me previo al login.
+Nota: el navegador integrado pausa animaciones (los diálogos cerrados quedan en el DOM con data-state=closed).

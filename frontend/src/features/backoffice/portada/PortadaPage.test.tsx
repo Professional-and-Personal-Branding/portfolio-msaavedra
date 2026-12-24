@@ -424,3 +424,33 @@ describe('PortadaPage — idiomas vacíos', () => {
     expect(await screen.findByRole('dialog', { name: 'Nuevo idioma' })).toBeInTheDocument();
   });
 });
+
+// add-admin-ui-kit (D5): el guardado vive en la barra fija al pie del formulario.
+describe('PortadaPage — barra de acciones fija', () => {
+  it('Sin cambios: Guardar está deshabilitado y la región de estado vacía', async () => {
+    server.use(...handlers({ previews: [], puts: [] }));
+    await openPage();
+
+    expect(screen.getByRole('button', { name: 'Guardar portada' })).toBeDisabled();
+    expect(screen.queryByText('Cambios sin guardar')).toBeNull();
+  });
+
+  it('Guardar sin bajar: la barra es sticky, avisa de los cambios y manda el borrador por PUT', async () => {
+    const log = { previews: [] as Body[], puts: [] as Body[] };
+    server.use(...handlers(log));
+    const user = userEvent.setup();
+    await openPage();
+
+    const location = screen.getByLabelText('Ubicación *');
+    await user.clear(location);
+    await user.type(location, 'La Paz');
+
+    const save = screen.getByRole('button', { name: 'Guardar portada' });
+    expect(save.closest('.sticky')).toHaveClass('bottom-0');
+    expect(screen.getByText('Cambios sin guardar')).toBeVisible();
+    await user.click(save);
+
+    await waitFor(() => expect(log.puts).toHaveLength(1));
+    expect(log.puts[0]).toMatchObject({ location: 'La Paz' });
+  });
+});

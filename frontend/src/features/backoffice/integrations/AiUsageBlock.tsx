@@ -1,6 +1,5 @@
 import { Zap } from 'lucide-react';
 import { useState } from 'react';
-import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import {
   TableBody,
@@ -12,6 +11,7 @@ import {
 import { isHttpError } from '@/shared/lib/api-client';
 import type { AiRun } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { StatusBadge } from '../shared/StatusBadge';
 import { ErrorPanel, LoadingRows } from '../shared/states';
 import {
   AI_CONFIRM_FAKE,
@@ -23,7 +23,7 @@ import {
   durationLabel,
   RUN_STATUS_LABELS,
   spentLine,
-  STATE_TONE,
+  STATE_BADGE,
   stateText,
   tokensLabel,
   usd2,
@@ -94,12 +94,15 @@ export function AiUsageBlock() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
-                  <Badge variant="outline" className={STATE_TONE[usage.data.state]}>
-                    {stateText(usage.data)}
-                  </Badge>
+                  <StatusBadge
+                    icon={STATE_BADGE[usage.data.state].icon}
+                    tone={STATE_BADGE[usage.data.state].tone}
+                    label={stateText(usage.data) ?? ''}
+                  />
                   <span>{spentLine(usage.data)}</span>
                 </p>
                 <ConfirmDialog
+                  tone="neutral"
                   open={confirming}
                   onOpenChange={setConfirming}
                   trigger={

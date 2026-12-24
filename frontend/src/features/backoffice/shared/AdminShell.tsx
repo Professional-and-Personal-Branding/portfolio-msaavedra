@@ -13,7 +13,7 @@ import {
   UserCog,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -39,6 +39,9 @@ import { applyDocumentMeta, restoreDocumentMeta } from '@/shared/lib/document-me
 import { cn } from '@/shared/lib/utils';
 import { ThemeProvider } from '@/themes/theme-provider';
 import { useLogout, useSession } from '../auth/use-session';
+import { ActionBarInsetProvider } from './action-bar-inset';
+import { useActionBarInset } from './use-action-bar-inset';
+import { IconButton } from './IconButton';
 
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -75,9 +78,28 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <ThemeProvider presetSlug="modern-dark">
-      <div className="flex min-h-screen flex-col">{children}</div>
-      <Toaster position="bottom-right" richColors closeButton />
+      {/* `--admin-action-bar-h` (4 rem) es el alto de `StickyActionBar`: una constante de diseño del panel, no un token del tema. */}
+      <div className="contents" style={{ '--admin-action-bar-h': '4rem' } as CSSProperties}>
+        <ActionBarInsetProvider>
+          <div className="flex min-h-screen flex-col">{children}</div>
+          <ShellToaster />
+        </ActionBarInsetProvider>
+      </div>
     </ThemeProvider>
+  );
+}
+
+/** Los avisos suben por encima de la barra fija mientras haya una montada (D6 de `add-admin-ui-kit`). */
+function ShellToaster() {
+  const withBar = useActionBarInset();
+  return (
+    <Toaster
+      position="bottom-right"
+      richColors
+      closeButton
+      offset={withBar ? { bottom: 'calc(var(--admin-action-bar-h) + 24px)' } : undefined}
+      mobileOffset={withBar ? { bottom: 'calc(var(--admin-action-bar-h) + 16px)' } : undefined}
+    />
   );
 }
 
@@ -94,14 +116,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                className="xl:hidden"
-                aria-label="Abrir menú"
-              >
+              <IconButton variant="outline" size="icon-sm" className="xl:hidden" label="Abrir menú">
                 <Menu aria-hidden />
-              </Button>
+              </IconButton>
             </SheetTrigger>
             <SheetContent side="left" className="w-72">
               <SheetHeader>

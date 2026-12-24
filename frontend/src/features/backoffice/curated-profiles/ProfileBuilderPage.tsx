@@ -78,6 +78,7 @@ import {
   type OverrideMode,
 } from './selection-overrides';
 import { usePreview } from './use-preview';
+import { IconButton } from '../shared/IconButton';
 
 const VISIBILITIES: { value: Visibility; label: string }[] = [
   { value: 'PUBLIC', label: 'Público' },
@@ -473,26 +474,26 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                         checked={!hidden}
                         onCheckedChange={() => toggleIn('sectionsHidden', section)}
                       />
-                      <Button
+                      <IconButton
                         type="button"
                         variant="outline"
                         size="icon-xs"
-                        aria-label={`Subir ${SECTION_LABELS[section]}`}
+                        label={`Subir ${SECTION_LABELS[section]}`}
                         disabled={index === 0}
                         onClick={() => update('sectionsOrder', moveSection(list, index, -1))}
                       >
                         <ChevronUp aria-hidden />
-                      </Button>
-                      <Button
+                      </IconButton>
+                      <IconButton
                         type="button"
                         variant="outline"
                         size="icon-xs"
-                        aria-label={`Bajar ${SECTION_LABELS[section]}`}
+                        label={`Bajar ${SECTION_LABELS[section]}`}
                         disabled={index === list.length - 1}
                         onClick={() => update('sectionsOrder', moveSection(list, index, 1))}
                       >
                         <ChevronDown aria-hidden />
-                      </Button>
+                      </IconButton>
                     </li>
                   );
                 })}
@@ -595,6 +596,7 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                     </Button>
                   ) : (
                     <ConfirmDialog
+                      tone="neutral"
                       trigger={
                         <Button
                           type="button"

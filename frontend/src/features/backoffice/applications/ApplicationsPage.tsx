@@ -3,7 +3,6 @@ import { Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
-import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Label } from '@/shared/components/ui/label';
 import {
@@ -30,12 +29,14 @@ import {
   formatInstant,
   parseFilter,
   STATUS_LABELS,
-  STATUS_TONE,
+  STATUS_BADGE,
   type StatusFilter,
 } from './application-status';
 import { ApplicationDialog } from './ApplicationDialog';
 import { downloadApplicationsCsv } from './download-csv';
 import { useApplications, useDeleteApplication, useSaveApplication } from './use-applications-api';
+import { IconButton } from '../shared/IconButton';
+import { StatusBadge } from '../shared/StatusBadge';
 
 interface Editing {
   /** Sin valor, el diálogo crea una postulación. */
@@ -203,9 +204,11 @@ export function ApplicationsPage() {
                     <p className="truncate text-xs text-text-muted">{application.role}</p>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={STATUS_TONE[application.status]}>
-                      {STATUS_LABELS[application.status]}
-                    </Badge>
+                    <StatusBadge
+                      icon={STATUS_BADGE[application.status].icon}
+                      tone={STATUS_BADGE[application.status].tone}
+                      label={STATUS_LABELS[application.status]}
+                    />
                   </TableCell>
                   <TableCell>{application.portal ?? '—'}</TableCell>
                   <TableCell>{application.profileSlug ?? '—'}</TableCell>
@@ -217,23 +220,24 @@ export function ApplicationsPage() {
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-2">
-                      <Button
+                      <IconButton
                         variant="outline"
                         size="icon-sm"
-                        aria-label={`Editar ${application.company}`}
+                        label={`Editar ${application.company}`}
                         onClick={() => openDialog({ application })}
                       >
                         <Pencil aria-hidden />
-                      </Button>
+                      </IconButton>
                       <ConfirmDialog
+                        tone="destructive"
                         trigger={
-                          <Button
+                          <IconButton
                             variant="outline"
                             size="icon-sm"
-                            aria-label={`Borrar ${application.company}`}
+                            label={`Borrar ${application.company}`}
                           >
                             <Trash2 aria-hidden />
-                          </Button>
+                          </IconButton>
                         }
                         title="Borrar postulación"
                         description={`Se borrará la postulación a "${application.role}" en ${application.company}. Esta acción no se puede deshacer.`}
