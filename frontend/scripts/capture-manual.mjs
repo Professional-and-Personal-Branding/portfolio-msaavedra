@@ -368,6 +368,15 @@ const MANIFEST = [
       ['esperar', 500],
     ],
   },
+  // Registrar postulación (change `add-application-from-job-posting`, TC-62): el diálogo precargado desde
+  // `?nueva=1&perfil=` con la casilla «Crear enlace de seguimiento» marcada; nunca pulsa «Registrar».
+  {
+    id: 'tc62-registrar-postulacion',
+    ruta: '/admin/postulaciones?nueva=1&perfil={id:ejemplo-backend}',
+    sesion: true,
+    esperar: 'Nueva postulación',
+    pasos: [['esperarTexto', 'Crear enlace de seguimiento'], ['esperar', 500]],
+  },
   // Perfiles agrupados por tipo de rol (change `add-admin-list-toolbar`, TC-57). Sin escrituras.
   { id: 'tc57-perfiles-agrupados', ruta: '/admin/perfiles?agrupar=rol', sesion: true, esperar: 'Backend' },
   { id: 'tc25-portada', ruta: '/admin/portada', sesion: true, esperar: 'Identidad y contacto' },
