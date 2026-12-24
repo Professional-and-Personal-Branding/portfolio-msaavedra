@@ -63,6 +63,7 @@ import { PAPER_SIZES, PREVIEW_MODES } from './preview-modes';
 import { ResumeDownload } from './ResumeDownload';
 import { ExperiencesBlock, ProjectsBlock, RepositoriesBlock, SkillsBlock } from './SelectionBlocks';
 import { SECTION_LABELS } from './section-labels';
+import { RegisterApplicationButton } from './RegisterApplicationButton';
 import { ShareLinksPanel } from './ShareLinksPanel';
 import type { SavedProfileRef } from './share-link-url';
 import { ShareOnLinkedInButton } from './ShareOnLinkedInButton';
@@ -746,6 +747,8 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
             </div>
 
             <ShareLinksPanel profile={savedRef} dirty={dirty} />
+
+            <RegisterApplicationButton profile={savedRef} />
 
             {saved && (
               <p className="text-xs text-text-dim">

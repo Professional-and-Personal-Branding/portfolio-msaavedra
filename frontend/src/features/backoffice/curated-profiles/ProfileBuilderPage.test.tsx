@@ -941,6 +941,50 @@ describe('ProfileBuilderPage — aviso de cambios sin guardar', () => {
   });
 });
 
+// add-application-from-job-posting (D9): «Registrar postulación» en la pestaña Publicación.
+describe('ProfileBuilderPage — Registrar postulación', () => {
+  const openPublicacion = async (route = '/admin/perfiles/cp-1') => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder(route);
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    return user;
+  };
+
+  it('perfil guardado: es un enlace a Postulaciones con el perfil precargado', async () => {
+    await openPublicacion();
+    const link = screen.getByRole('link', { name: 'Registrar postulación' });
+    expect(link).toHaveAttribute('href', '/admin/postulaciones?nueva=1&perfil=cp-1');
+  });
+
+  it('perfil nuevo: el botón está deshabilitado y dice por qué', async () => {
+    await openPublicacion('/admin/perfiles/nuevo');
+    const button = screen.getByRole('button', { name: 'Registrar postulación' });
+    expect(button).toBeDisabled();
+    expect(
+      screen.getByText('Guardá el perfil primero para registrar una postulación.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Registrar postulación' })).toBeNull();
+  });
+
+  it('con cambios sin guardar, navegar pasa por el aviso de salida y no escribe nada', async () => {
+    let writes = 0;
+    server.use(
+      http.patch(`${API}/admin/curated-profiles/:id`, () => {
+        writes += 1;
+        return HttpResponse.json(makeAdminCuratedProfile());
+      }),
+    );
+    const user = await openPublicacion();
+    await user.click(screen.getByRole('tab', { name: 'Identidad' }));
+    await user.type(screen.getByLabelText('Título (es)'), ' X');
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    await user.click(screen.getByRole('link', { name: 'Registrar postulación' }));
+    expect(await screen.findByText('Tenés cambios sin guardar')).toBeInTheDocument();
+    expect(writes).toBe(0);
+  });
+});
+
 // add-builder-skill-project-overrides: skills y proyectos en la pestaña Selección.
 describe('ProfileBuilderPage — overrides de skills y proyectos', () => {
   /** El perfil guardado que carga la ficha: `filterTags: ['java']` más los overrides pedidos. */
