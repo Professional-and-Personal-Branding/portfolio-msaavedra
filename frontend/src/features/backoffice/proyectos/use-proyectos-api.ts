@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, apiErrorMessage, unwrap } from '@/shared/lib/api-client';
+import { api, apiErrorMessage, HttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   AdminProject,
   AdminRepository,
@@ -42,7 +42,11 @@ export function useDeleteProject() {
   return useMutation({
     mutationFn: async (id: string) => {
       const result = await api.DELETE('/api/admin/projects/{id}', { params: { path: { id } } });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.projects),
   });
@@ -87,7 +91,11 @@ export function useDeleteRepository() {
       const result = await api.DELETE('/api/admin/featured-repositories/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.featuredRepositories),
   });
@@ -132,7 +140,11 @@ export function useDeleteSocialLink() {
       const result = await api.DELETE('/api/admin/social-links/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.socialLinks),
   });
