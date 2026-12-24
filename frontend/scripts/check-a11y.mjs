@@ -47,6 +47,9 @@
  * `/admin/postulaciones?nueva=1&perfil={id}` con el diálogo de alta precargado y la casilla «Crear enlace de
  * seguimiento» marcada, y lo audita **sin pulsar Registrar**: exige 0 escrituras a `/api/admin/`. El paso «Listo»
  * no se audita porque exigiría escribir; se recorre en TC-62.
+ * `admin-version-enviada` (change `add-sent-profile-snapshot`, D14) abre **Editar** de la postulación `APPLIED` de prueba
+ * (creada con perfil, así que la API capturó su versión enviada), pulsa **Ver qué cambió**, espera «Enviada el» y
+ * audita con el diálogo «Versión enviada» abierto; exige 0 escrituras a `/api/admin/`.
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * `admin-dashboard-perfil` (`/admin?perfil=<id de all>`, con la franja «Mostrando solo all» y las filas de «Por enlace») y
@@ -791,6 +794,40 @@ const ERROR_ENTRIES = {
       return problems;
     },
   },
+  // Versión enviada (change `add-sent-profile-snapshot`, D14): abre «Editar» de la postulación `APPLIED` de prueba,
+  // pulsa «Ver qué cambió» y espera «Enviada el» (el diálogo con su fecha) en 5 s; cero escrituras a /api/admin/.
+  'admin-version-enviada': {
+    setup: countAdminWrites,
+    async prepare(page) {
+      const edit = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('button')].find(
+          (b) => b.getAttribute('aria-label') === 'Editar Auditoría a11y 2',
+        );
+        button?.click();
+        return Boolean(button);
+      });
+      if (!edit) return ['no hay ningún botón «Editar Auditoría a11y 2»'];
+      const view = await waitFor(page, () => {
+        const button = [...document.querySelectorAll('[role="dialog"] button')].find(
+          (b) => b.textContent?.trim() === 'Ver qué cambió',
+        );
+        button?.click();
+        return Boolean(button);
+      });
+      if (!view)
+        return ['la postulación de prueba no tiene versión enviada (no apareció «Ver qué cambió»)'];
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="dialog"]')].some((d) =>
+          /Enviada el/.test(d.textContent ?? ''),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const problems = seen ? [] : ['no apareció «Enviada el» en el diálogo en 5 s'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
   // Menú de seguimiento de la fila (change `add-application-follow-up`, D13): da foco al primer
   // «Seguimiento de …», Enter y espera el grupo «Pasar a»; axe corre con el menú abierto y se exige
   // cero escrituras a /api/admin/ (nunca se elige una acción).
@@ -1238,7 +1275,10 @@ async function seedApplications(page, profileId) {
       {
         status: 'APPLIED',
         nextActionAt: today,
-        ...(link ? { curatedProfileId: profile, shareLinkId: link.id } : {}),
+        // Con perfil, al crearla en `APPLIED` la API captura la versión enviada (change
+        // `add-sent-profile-snapshot`, D14): `admin-version-enviada` la abre sin escribir nada.
+        ...(profile ? { curatedProfileId: profile } : {}),
+        ...(link ? { shareLinkId: link.id } : {}),
       },
       { status: 'INTERVIEWING', portal: 'linkedin' },
       { status: 'OFFER' },
@@ -1438,6 +1478,8 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-postulaciones-error', '/admin/postulaciones'],
     // Menú de seguimiento de la fila abierto (change `add-application-follow-up`, D13).
     ['admin-postulaciones-seguimiento', '/admin/postulaciones?estado=todas'],
+    // Diálogo «Versión enviada» abierto desde Editar (change `add-sent-profile-snapshot`, D14).
+    ['admin-version-enviada', '/admin/postulaciones?estado=todas'],
     // El perfil base elegido por `A11Y_CHECK_PROFILE` (D15): precarga el diálogo sin escribir nada.
     ...(baseProfile?.id
       ? [['admin-registrar-postulacion', `/admin/postulaciones?nueva=1&perfil=${baseProfile.id}`]]
