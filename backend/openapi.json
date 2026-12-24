@@ -155,11 +155,11 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
+            "description": "El administrador y `expiresAt`: el `exp` del token presentado. Consultar no prolonga la sesión (no hay renovación sin la contraseña).",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminResponse"
+                  "$ref": "#/components/schemas/CurrentAdminResponse"
                 }
               }
             }
@@ -965,6 +965,66 @@
           }
         ],
         "summary": "Crear experiencia",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/experiences/order": {
+      "put": {
+        "operationId": "AdminExperienceController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de la lista actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar las experiencias (lista completa, permutación exacta)",
         "tags": [
           "admin"
         ]
@@ -2773,6 +2833,145 @@
         ]
       }
     },
+    "/api/admin/skill-categories/order": {
+      "put": {
+        "operationId": "AdminSkillController_reorderAllCategories",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de las categorías actuales",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar las categorías (lista completa, permutación exacta)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/skill-categories/{categoryId}/skills/order": {
+      "put": {
+        "operationId": "AdminSkillController_reorderCategorySkills",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Categoría inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de las skills de la categoría",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar las skills de una categoría (lista completa, permutación exacta)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/skill-categories/{id}": {
       "patch": {
         "operationId": "AdminSkillController_update",
@@ -3392,6 +3591,66 @@
         ]
       }
     },
+    "/api/admin/education/order": {
+      "put": {
+        "operationId": "AdminEducationController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de la lista actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar la formación (lista completa, permutación exacta)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/education/{id}": {
       "get": {
         "operationId": "AdminEducationController_find",
@@ -3659,6 +3918,66 @@
           }
         ],
         "summary": "Crear certificación",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/certifications/order": {
+      "put": {
+        "operationId": "AdminCertificationController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de la lista actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar las certificaciones (lista completa, permutación exacta)",
         "tags": [
           "admin"
         ]
@@ -3992,6 +4311,66 @@
           }
         ],
         "summary": "Crear proyecto",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/projects/order": {
+      "put": {
+        "operationId": "AdminProjectController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de la lista actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar los proyectos (lista completa, permutación exacta)",
         "tags": [
           "admin"
         ]
@@ -4340,6 +4719,66 @@
         ]
       }
     },
+    "/api/admin/featured-repositories/order": {
+      "put": {
+        "operationId": "AdminFeaturedRepositoryController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de la lista actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar los repositorios destacados (lista completa, permutación exacta)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/featured-repositories/{id}": {
       "get": {
         "operationId": "AdminFeaturedRepositoryController_find",
@@ -4678,6 +5117,66 @@
           }
         ],
         "summary": "Crear enlace social",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/social-links/order": {
+      "put": {
+        "operationId": "AdminSocialLinkController_reorder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`ids` no es una permutación exacta de la lista actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reordenar los enlaces sociales (lista completa, permutación exacta)",
         "tags": [
           "admin"
         ]
@@ -5368,6 +5867,84 @@
           }
         ],
         "summary": "Exportar a CSV",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/applications/register": {
+      "post": {
+        "description": "Crea la postulación en `DRAFT` y, con `createShareLink`, emite un enlace de seguimiento `MANUAL` del perfil y lo asocia. Idempotente por `registrationKey`: una clave ya registrada devuelve esa postulación con 200 y `created: false`, sin crear ni emitir nada más.",
+        "operationId": "AdminApplicationController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La clave ya estaba registrada (`created: false`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterApplicationResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registró una nueva",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterApplicationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campo inválido o desconocido, `createShareLink` sin perfil, perfil o vacante inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de administrador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No se pudo generar un código de enlace libre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registrar una postulación en un paso",
         "tags": [
           "admin"
         ]
@@ -6217,6 +6794,35 @@
           "newPassword"
         ]
       },
+      "CurrentAdminResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "clx0admin"
+          },
+          "email": {
+            "type": "string",
+            "example": "admin@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "Manuel Saavedra"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Vencimiento de la sesión: el `exp` del token presentado, en ISO 8601 UTC",
+            "example": "2026-12-24T09:20:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "expiresAt"
+        ]
+      },
       "AvailabilityResponse": {
         "type": "object",
         "properties": {
@@ -6879,6 +7485,22 @@
           "visible",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "ReorderDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "maxItems": 200,
+            "description": "Ids de todos los ítems de la lista, en el orden nuevo (sin repetidos).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids"
         ]
       },
       "CreateExperienceDto": {
@@ -10005,6 +10627,22 @@
           "lastOpenedAt"
         ]
       },
+      "ApplicationJobPostingResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "example": "Backend Senior"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
       "ApplicationResponse": {
         "type": "object",
         "properties": {
@@ -10049,6 +10687,16 @@
             "type": "string",
             "description": "ISO 8601 del último cambio efectivo de estado"
           },
+          "nextActionAt": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-26",
+            "description": "AAAA-MM-DD: próxima acción del owner; nula en los estados cerrados"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "Proceso activo sin cambios de estado desde hace 7 (Por postular), 14 (Postulada), 10 (En entrevistas) o 5 (Oferta) días"
+          },
           "curatedProfileId": {
             "type": "string",
             "nullable": true
@@ -10064,6 +10712,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ApplicationShareLinkResponse"
+              }
+            ]
+          },
+          "jobPosting": {
+            "nullable": true,
+            "description": "Vacante de la que salió el registro; nula en el alta manual o si se borró",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationJobPostingResponse"
               }
             ]
           },
@@ -10093,9 +10751,12 @@
           "status",
           "appliedAt",
           "statusChangedAt",
+          "nextActionAt",
+          "stale",
           "curatedProfileId",
           "profileSlug",
           "shareLink",
+          "jobPosting",
           "nextStatuses",
           "createdAt",
           "updatedAt"
@@ -10175,6 +10836,12 @@
             "description": "`AAAA-MM-DD`. Nula con `DRAFT`; si falta en otro estado, el día UTC del reloj. No puede pasar de mañana (UTC).",
             "example": "2026-11-20"
           },
+          "nextActionAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "`AAAA-MM-DD`: próxima acción. Solo en estados activos y hasta 365 días adelante; el pasado se admite.",
+            "example": "2026-12-26"
+          },
           "curatedProfileId": {
             "type": "string",
             "nullable": true,
@@ -10189,6 +10856,77 @@
         "required": [
           "company",
           "role"
+        ]
+      },
+      "RegisterApplicationDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "description": "Empresa (1 a 120 caracteres tras recortar)",
+            "example": "Globex"
+          },
+          "role": {
+            "type": "string",
+            "description": "Puesto (1 a 160 caracteres)",
+            "example": "Backend Senior"
+          },
+          "jobUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL absoluta http o https de la vacante (hasta 2048)"
+          },
+          "portal": {
+            "type": "string",
+            "nullable": true,
+            "description": "Portal (`[a-z0-9-]`, hasta 32 caracteres); también es el del enlace emitido"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Notas libres (hasta 5000)"
+          },
+          "curatedProfileId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Id del perfil curado; obligatorio con `createShareLink`"
+          },
+          "jobPostingId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Id de la vacante importada de la que sale la postulación"
+          },
+          "createShareLink": {
+            "type": "boolean",
+            "description": "Emitir un enlace de seguimiento `MANUAL` del perfil y asociarlo"
+          },
+          "registrationKey": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID v4 que genera el diálogo al abrirse: una clave ya registrada devuelve esa postulación (200)"
+          }
+        },
+        "required": [
+          "company",
+          "role",
+          "createShareLink",
+          "registrationKey"
+        ]
+      },
+      "RegisterApplicationResponse": {
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "boolean",
+            "description": "`true` si creó la postulación (201); `false` si repitió una registración (200)"
+          },
+          "application": {
+            "$ref": "#/components/schemas/ApplicationResponse"
+          }
+        },
+        "required": [
+          "created",
+          "application"
         ]
       },
       "UpdateApplicationDto": {
@@ -10226,6 +10964,11 @@
             "type": "string",
             "nullable": true,
             "description": "`AAAA-MM-DD`"
+          },
+          "nextActionAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "`AAAA-MM-DD`: próxima acción; `null` la quita. Un estado cerrado con fecha da 400."
           },
           "curatedProfileId": {
             "type": "string",
@@ -10291,7 +11034,8 @@
           "curated.orphan-reference",
           "curated.conflicting-reference",
           "curated.unmatched-filter-tag",
-          "curated.no-experiences"
+          "curated.no-experiences",
+          "curated.no-recent-views"
         ]
       },
       "CvSeverity": {

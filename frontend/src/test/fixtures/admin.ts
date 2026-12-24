@@ -7,10 +7,12 @@ import type {
 } from '@/features/backoffice/shared/admin-types';
 import type { components } from '@/shared/types/api';
 
-export const ADMIN: components['schemas']['AdminResponse'] = {
+/** Sesión vigente de las pruebas: vence lejos, para que el aviso de sesión por vencer no aparezca. */
+export const ADMIN: components['schemas']['CurrentAdminResponse'] = {
   id: 'admin-1',
   email: 'admin@example.com',
   name: 'Ada Administradora',
+  expiresAt: '2099-01-01T00:00:00.000Z',
 };
 
 export function makeAdminExperience(overrides: Partial<AdminExperience> = {}): AdminExperience {

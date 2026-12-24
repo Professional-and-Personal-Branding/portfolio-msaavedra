@@ -20,4 +20,15 @@ export interface SkillCategoryRepository {
   /** Persiste el estado completo (incluida la categoría destino); null si no existe. */
   updateSkill(skill: Skill): Promise<Skill | null>;
   deleteSkill(id: string): Promise<boolean>;
+
+  /**
+   * Asigna `order` = posición (0, 1, 2…) a cada categoría en una sola transacción. `false` (sin
+   * cambios) si alguna ya no existe.
+   */
+  applyCategoryOrder(ids: readonly string[]): Promise<boolean>;
+  /**
+   * Igual para las skills de UNA categoría (`categoryId` va en el filtro: una skill de otra
+   * categoría cuenta como inexistente). `false` (sin cambios) si alguna no se actualiza.
+   */
+  applySkillOrder(categoryId: string, ids: readonly string[]): Promise<boolean>;
 }

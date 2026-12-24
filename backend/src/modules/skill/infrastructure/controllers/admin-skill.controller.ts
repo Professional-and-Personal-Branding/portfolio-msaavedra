@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
@@ -20,10 +21,12 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { adminValidationPipe } from '../../../../shared/infrastructure/http/admin-validation.pipe';
 import { toHttpException } from '../../../../shared/infrastructure/http/domain-error.mapper';
 import { ErrorResponseDto } from '../../../../shared/infrastructure/http/error-response.dto';
+import { ReorderDto } from '../../../../shared/infrastructure/http/reorder.dto';
 import { JwtAuthGuard } from '../../../auth/infrastructure/security/jwt-auth.guard';
 import {
   AdminSkillCategoryOutput,
@@ -35,6 +38,8 @@ import {
   DeleteSkillCategoryUseCase,
   DeleteSkillUseCase,
   ListSkillCategoriesAdminUseCase,
+  ReorderSkillCategoriesUseCase,
+  ReorderSkillsUseCase,
   UpdateSkillCategoryUseCase,
   UpdateSkillUseCase,
 } from '../../application/use-cases/admin/skill-admin.use-cases';
@@ -65,6 +70,8 @@ export class AdminSkillController {
     private readonly createSkill: CreateSkillUseCase,
     private readonly updateSkill: UpdateSkillUseCase,
     private readonly deleteSkill: DeleteSkillUseCase,
+    private readonly reorderCategories: ReorderSkillCategoriesUseCase,
+    private readonly reorderSkills: ReorderSkillsUseCase,
   ) {}
 
   @Get('skill-categories')
@@ -72,6 +79,40 @@ export class AdminSkillController {
   @ApiOkResponse({ type: [AdminSkillCategoryResponse] })
   async list(): Promise<AdminSkillCategoryOutput[]> {
     return (await this.listCategories.execute()).value;
+  }
+
+  @Put('skill-categories/order')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Reordenar las categorías (lista completa, permutación exacta)' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorResponseDto,
+    description: '`ids` no es una permutación exacta de las categorías actuales',
+  })
+  async reorderAllCategories(@Body() dto: ReorderDto): Promise<void> {
+    const result = await this.reorderCategories.execute({ ids: dto.ids });
+    if (!result.ok) throw toHttpException(result.error);
+  }
+
+  @Put('skill-categories/:categoryId/skills/order')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Reordenar las skills de una categoría (lista completa, permutación exacta)',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Categoría inexistente' })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorResponseDto,
+    description: '`ids` no es una permutación exacta de las skills de la categoría',
+  })
+  async reorderCategorySkills(
+    @Param('categoryId') categoryId: string,
+    @Body() dto: ReorderDto,
+  ): Promise<void> {
+    const result = await this.reorderSkills.execute({ categoryId, ids: dto.ids });
+    if (!result.ok) throw toHttpException(result.error);
   }
 
   @Post('skill-categories')

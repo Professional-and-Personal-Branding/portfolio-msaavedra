@@ -1,0 +1,5 @@
+# 6.3 capturas
+MANUAL_CAPTURE_DISPOSABLE_DB=1 npm run manual:capture -- http://localhost:5174 --only tc64-tags-sugerencias,tc64-tag-nuevo
+ok tc64-tags-sugerencias.jpg  77.5 KB
+ok tc64-tag-nuevo.jpg  78.4 KB
+2/2 capturas; 0 sobre 150 KB. Sin escrituras a /api/admin/ (los pasos solo escriben en el campo y no guardan).

@@ -65,6 +65,10 @@ export const CV_ISSUE_TEMPLATES: Readonly<Record<CvIssueCode, Readonly<Record<Lo
     es: 'Con sus criterios actuales no muestra ninguna experiencia.',
     en: 'With its current criteria it shows no experiences.',
   },
+  'curated.no-recent-views': {
+    es: 'Es público y figura en los listados, pero nadie lo visitó en {days} días: considerá archivarlo.',
+    en: 'It is public and listed, but nobody visited it in {days} days: consider archiving it.',
+  },
 };
 
 /** Variables que la plantilla puede usar además de los `params` de la regla. */

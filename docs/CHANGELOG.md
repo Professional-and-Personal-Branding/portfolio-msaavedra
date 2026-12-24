@@ -1,5 +1,63 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-tag-autocomplete`)
+
+Autocompletado de tags en el panel, solo en el frontend (sin cambios de contrato, de base, de dependencias ni de tokens; el arranque público no cambia: 151,2 KB gzip).
+
+- **Vocabulario.** `buildTagVocabulary`, `suggestTags`, `findExistingTag` y `describeTagEvidence` (puros, en `shared/tags/`) arman, con las cinco listas que el panel ya pide, los tags de experiencias, skills, proyectos, repositorios y de los `filterTags` de los perfiles no archivados, con cuántos ítems (y cuántos visibles) y perfiles los usan. `tagUniverse` se mudó ahí y se re-exporta desde `profile-draft.ts`.
+- **Campo.** `TagComboboxField`: combobox de la APG (`aria-expanded`, `aria-activedescendant`, lista de hasta 8 en el mismo árbol, sin dependencias) para **Tags** de experiencias, skills, proyectos y repositorios y **Tags de filtrado** del constructor. Lo escrito que ya existe salvo mayúsculas se agrega con la forma existente; las marcas «tag nuevo: no lo usa ningún perfil», «ningún perfil lo filtra», «ningún ítem lo usa» y «solo en ítems ocultos» son texto visible dentro del nombre accesible. Si una lista falla, el campo agrega lo escrito, sin sugerencias.
+- **Escape.** `DialogContent` evita el descarte cuando el origen es un combobox expandido: el primer Escape cierra la lista y el segundo, el diálogo. Ctrl/Cmd+S sigue guardando con la lista abierta.
+- **Auditoría y manual.** `a11y:check` suma `admin-tags-combobox` (lista abierta, `aria-activedescendant`, recorrido de Escape, cero escrituras; falla si se quita el `preventDefault` de `DialogContent`); manual con TC-64, B4, B5, B7 y B10 al día y las capturas `tc64-tags-sugerencias` y `tc64-tag-nuevo` nuevas.
+
+## Update — Diciembre 2026 (`add-application-follow-up`)
+
+Seguimiento de postulaciones: próxima acción, postulaciones estancadas y «Para hacer hoy». Suma campos al contrato (`nextActionAt` y `stale` en `ApplicationResponse`, `nextActionAt` en el alta y la edición, el código `curated.no-recent-views` en `CvIssueCode`) y una migración aditiva (`add_application_next_action`); no agrega rutas.
+
+- **Base.** `Application.nextActionAt` (`DATE`, nula): las filas existentes quedan intactas y sin próxima acción.
+- **Backend.** `validateNextActionAt` (solo estados en curso, hasta 365 días adelante, el pasado se admite) y `isStale` (umbrales de 7, 14, 10 y 5 días) son servicios puros del dominio; pasar a un estado cerrado vacía la próxima acción y `stale` sale calculado con el reloj del servidor (`CLOCK`). La regla `curated.no-recent-views` (sugerencia, 30 días, solo visitas de persona, perfiles públicos, listados, no archivados y no el base) usa el puerto de visitas de `analytics` por token y corre solo en la **Revisión**: `cv:lint` sigue con las 14 reglas de contenido.
+- **Frontend.** Campo **Próxima acción** en el diálogo, columna **Seguimiento** (Hoy, Vencida, **Estancada** y «La abrieron…»), bloque **Para hacer hoy**, filtro `?seguimiento=` y menú de la fila (**Seguimiento de …**) para cambiar de estado y agendar sin abrir el diálogo. «Para hoy» se decide con el día local del navegador.
+- **Auditoría y manual.** `a11y:check` suma `admin-postulaciones-seguimiento` (menú abierto, cero escrituras) y deja una próxima acción de hoy en la postulación de ejemplo; manual con TC-63, B15 y B16 («Las 15 reglas») al día, y las capturas `tc63-para-hacer-hoy` y `bo-postulaciones` regeneradas.
+- **Despliegue.** Las migraciones de la 1.0.0 pasan de 16 a 17 (`docs/DEPLOY.md`, `docs/DEPLOY-RAILWAY.md` y `docs/DEPLOY-ARCHITECTURE.md`).
+
+## Update — Diciembre 2026 (`add-application-from-job-posting`)
+
+Postulación registrada en un paso desde la vacante o desde Publicación. Suma una ruta al contrato (`POST /api/admin/applications/register`) y una migración aditiva (`add_application_job_posting`); no toca los tokens de diseño ni la ruta pública.
+
+- **Base.** `Application.jobPostingId` (clave foránea `SET NULL`: borrar la vacante conserva la postulación) y `Application.registrationKey` (`@unique`, nulas): las filas existentes quedan intactas. Son 16 migraciones.
+- **Backend.** `RegisterApplicationUseCase` crea la postulación `DRAFT` y, si se pide, su enlace de seguimiento por el puerto `SHARE_LINK_ISSUER` de `curated-profile` (el módulo no importa `job-posting` ni escribe en `ShareLink`: lo comprueba `architecture.spec.ts`). Es idempotente por `registrationKey` (201 la primera vez, 200 después), reanuda una fila sin enlace y compensa borrando la postulación si el enlace falla; un mutex por clave dentro del proceso evita dos enlaces en una carrera. El alta y el `PATCH` manuales rechazan `jobPostingId` (400) y las respuestas traen `jobPosting {id, title}`.
+- **Frontend.** **Registrar postulación** en el resumen de la vacante y en **Publicación**; el diálogo se precarga desde `?nueva=1&vacante=&perfil=`, ofrece **Crear enlace de seguimiento** y termina en el paso **Listo** con **Copiar enlace**. La edición enlaza a la vacante de origen.
+- **Auditoría y manual.** `a11y:check` suma `admin-registrar-postulacion` (cero escrituras); manual con TC-62, B12, B15 y B17 al día y la captura `tc62-registrar-postulacion` nueva.
+
+## Update — Diciembre 2026 (`add-safe-delete-with-impact`)
+
+Borrado que dice qué se pierde, solo en el frontend (sin cambios de contrato, de base ni de tokens; el arranque público no cambia).
+
+- **Impacto.** `computeDeleteImpact` cruza los ids con `includeIds` y `excludeIds` de `GET /api/admin/curated-profiles` (pedido al abrir el diálogo, sin caché): el diálogo de Experiencias, Skills, Formación, Proyectos y Repositorios dice qué perfiles curados lo incluyen o lo excluyen a mano, las referencias que quedan huérfanas y que deja de verse donde entraba por sus tags. La categoría de Skills muestra la cascada en el botón («Borrar categoría y sus N skills»).
+- **Perfiles.** El diálogo detalla las visitas, los enlaces de seguimiento activos y las postulaciones que quedan sin perfil vinculado (omite lo que vale cero) y ofrece **Archivar en su lugar**.
+- **Alternativas.** **Ocultar en su lugar** (un `PATCH` con solo `visible`) donde el ítem tiene visibilidad.
+- **Menú «Más».** **Borrar** (y **Duplicar** en Perfiles) pasan a un menú **Más acciones de …** no modal; el diálogo se abre al cerrarse el menú y, al borrar, el foco pasa al **Más** de la fila siguiente.
+- **Auditoría y manual.** `a11y:check` suma `admin-menu-mas` y `admin-borrar-con-impacto` (cero escrituras) y abre `admin-confirm-destructive` desde «Más»; manual con TC-61, B4 a B8, TC-21 y TC-56 al día, dos capturas nuevas y ocho regeneradas.
+
+## Update — Diciembre 2026 (`add-inline-visibility-and-reorder`)
+
+Visibilidad y orden desde la fila en las seis pantallas de contenido del panel. Suma ocho rutas `PUT …/order` al contrato (schema nuevo `ReorderDto`); no toca la base ni los tokens de diseño y el arranque público no cambia.
+
+- **Backend.** Ocho `PUT` de orden (experiencias, educación, certificaciones, proyectos, enlaces sociales, repositorios, categorías de skills y las skills de una categoría), cada uno con su `Reorder*UseCase`: la lista de ids debe ser una permutación exacta de las filas actuales (`checkExactPermutation`, `ReorderMismatchError` → 422), sin ids en el mensaje, y se aplica en una transacción (si una fila falta, nada cambia). Responden 204; el cuerpo lo valida `ReorderDto` (400).
+- **Visibilidad.** Cada fila trae el interruptor **Visible en el portafolio** (un `PATCH` con solo `visible`, optimista, con vuelta atrás y aviso si falla). En Experiencias, una fila que sale del filtro al ocultarla pasa el foco al interruptor de la siguiente.
+- **Modo mover.** **Mover** con flechas (en las skills, también izquierda y derecha), Inicio, Fin, Enter o **Listo** para guardar y Escape, **Cancelar**, Tab hacia fuera o un clic afuera para cancelar; anuncios en un `role="status"`; una sola fila a la vez; un solo `PUT` por movimiento, optimista y con vuelta atrás; mientras hay un `PUT` en vuelo los **Mover** se bloquean; con la sesión vencida el `PUT` se retiene y se reenvía una vez (change `add-admin-session-reauth`).
+- **Experiencias.** El orden público sigue siendo cronológico: una leyenda lo explica y **Mover** solo aparece entre las que empiezan el mismo mes; con una búsqueda o un filtro no hay **Mover**.
+- **Auditoría y manual.** `a11y:check` suma `admin-mover-item` (cero escrituras); manual con TC-60 y B4 a B7 al día, la captura `tc60-mover-item` nueva y cuatro regeneradas.
+
+## Update — Diciembre 2026 (`add-admin-session-reauth`)
+
+Reautenticación en el lugar cuando vence la sesión del panel. Suma un campo al contrato (`expiresAt` en `GET /api/auth/me`, schema nuevo `CurrentAdminResponse`) y no toca la base ni los tokens de diseño; el arranque público no cambia.
+
+- **Backend.** `GET /api/auth/me` devuelve `id`, `email`, `name` y `expiresAt` (ISO 8601, del `exp` del token): nunca `sv`, `iat` ni el token. `parseSessionExpiry` (dominio) y `GetCurrentAdminUseCase` rechazan con `SessionRevokedError` un token sin `exp` válido. No hay `/api/auth/refresh` ni renovación deslizante (P2 del owner).
+- **Reautenticación.** Con la sesión vencida el panel abre el `alertdialog` **Tu sesión venció** sin desmontar la pantalla (lo escrito queda como estaba). Un middleware de `openapi-fetch` retiene los `PATCH` y `PUT` a `/api/admin/*` que responden 401 y los reenvía **una sola vez** al volver a entrar; los `POST` y los `DELETE` no se reenvían y la franja dice «N acciones no se completaron: volvé a hacerlas». Las dos rutas de `preview` se reintentan (son lecturas). Si entra otra cuenta, vuelve al Dashboard.
+- **Aviso.** Desde 5 minutos antes del vencimiento una franja avisa «Tu sesión vence a las HH:MM» con **Renovar sesión**; sin cuenta regresiva, reprogramada con `setTimeout` y al volver a la pestaña. Cambiar la contraseña la reprograma con el vencimiento nuevo.
+- **Borrador.** **Ir al login** guarda una copia del borrador del constructor solo en memoria (sin `localStorage` ni `sessionStorage`) y la ficha ofrece **Recuperar / Descartar**, con aviso si el perfil cambió después; una recarga o cerrar sesión la borran.
+- **Auditoría y manual.** `a11y:check` suma `admin-sesion-por-vencer` (franja y cuadro, sin enviar ningún login) y `manual:capture` las capturas `tc59-sesion-por-vencer` y `tc59-reautenticar` con la misma interceptación de `/me`; manual con TC-59 y B1, B9, B14, § 8 y el glosario al día.
+
 ## Update — Diciembre 2026 (`add-builder-action-bar-and-preview-modes`)
 
 Barra de acciones, Ctrl/Cmd+S y modos de la vista previa del constructor, solo en el frontend (sin cambios de contrato ni de tokens; el arranque público crece 53 bytes gzip, dentro del límite de 500).

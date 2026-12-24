@@ -44,6 +44,7 @@ export interface UpdateApplicationInput {
   notes?: string | null;
   status?: ApplicationStatus;
   appliedAt?: string | null;
+  nextActionAt?: string | null;
   curatedProfileId?: string | null;
   shareLinkId?: string | null;
 }
@@ -54,11 +55,12 @@ export class ListApplicationsUseCase {
   constructor(
     @Inject(APPLICATION_REPOSITORY) private readonly applications: ApplicationRepository,
     @Inject(PROFILE_VIEW_REPOSITORY) private readonly views: ProfileViewRepository,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async execute(input: ListApplicationsInput): Promise<ApplicationOutput[]> {
     const rows = await this.applications.list({ statuses: input.statuses });
-    return buildApplicationOutputs(this.views, rows);
+    return buildApplicationOutputs(this.views, rows, this.clock.now());
   }
 }
 
@@ -67,6 +69,7 @@ export class GetApplicationUseCase {
   constructor(
     @Inject(APPLICATION_REPOSITORY) private readonly applications: ApplicationRepository,
     @Inject(PROFILE_VIEW_REPOSITORY) private readonly views: ProfileViewRepository,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   async execute(input: {
@@ -74,7 +77,7 @@ export class GetApplicationUseCase {
   }): Promise<Result<ApplicationOutput, ApplicationNotFoundError>> {
     const row = await this.applications.findById(input.id);
     if (!row) return fail(new ApplicationNotFoundError(input.id));
-    const [output] = await buildApplicationOutputs(this.views, [row]);
+    const [output] = await buildApplicationOutputs(this.views, [row], this.clock.now());
     return ok(output);
   }
 }
@@ -106,14 +109,14 @@ export class CreateApplicationUseCase {
     }
     const created = await this.applications.create(props.value);
     if (!created.ok) return created;
-    const [output] = await buildApplicationOutputs(this.views, [created.value]);
+    const [output] = await buildApplicationOutputs(this.views, [created.value], this.clock.now());
     return ok(output);
   }
 }
 
 /**
  * Edición parcial en una sola escritura (D9): se arma la postulación nueva en memoria (campos,
- * estado, fecha, vínculos) y, si algo falla —incluida una transición inválida—, no se escribe nada.
+ * estado, fecha, próxima acción, vínculos) y, si algo falla —incluida una transición inválida—, no se escribe nada.
  */
 @Injectable()
 export class UpdateApplicationUseCase {
@@ -160,6 +163,11 @@ export class UpdateApplicationUseCase {
       if (!dated.ok) return dated;
       application = dated.value;
     }
+    if (input.nextActionAt !== undefined) {
+      const planned = application.withNextActionAt(input.nextActionAt, now);
+      if (!planned.ok) return planned;
+      application = planned.value;
+    }
 
     const linksChanged = input.curatedProfileId !== undefined || input.shareLinkId !== undefined;
     if (linksChanged) {
@@ -183,7 +191,7 @@ export class UpdateApplicationUseCase {
 
     const saved = await this.applications.update(application);
     if (!saved.ok) return saved;
-    const [output] = await buildApplicationOutputs(this.views, [saved.value]);
+    const [output] = await buildApplicationOutputs(this.views, [saved.value], now);
     return ok(output);
   }
 }
@@ -229,7 +237,8 @@ export class ExportApplicationsUseCase {
 
   async execute(input: ListApplicationsInput): Promise<{ filename: string; csv: string }> {
     const rows = await this.applications.list({ statuses: input.statuses });
-    const outputs = await buildApplicationOutputs(this.views, rows);
-    return { filename: applicationCsvFilename(this.clock.now()), csv: toApplicationCsv(outputs) };
+    const now = this.clock.now();
+    const outputs = await buildApplicationOutputs(this.views, rows, now);
+    return { filename: applicationCsvFilename(now), csv: toApplicationCsv(outputs) };
   }
 }
