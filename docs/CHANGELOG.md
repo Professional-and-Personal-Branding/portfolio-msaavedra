@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-dashboard-profile-filter`)
+
+Dashboard por perfil y bloque «Actividad» en Publicación. Suma `profileId` y `previous` al contrato de `GET /api/admin/analytics/views` (aditivo); **sin migraciones**, sin dependencias y sin tocar el arranque público.
+
+- **API.** `profileId` opcional limita todo el agregado (también `byKind`, `byShareLink`, `bySource`) a un perfil; 404 si no existe, 200 con un perfil archivado y 400 por rango invertido antes que el 404. `previous {from, to, total}` es el período inmediatamente anterior de la misma longitud (`previousRange`, función pura) y solo cuenta visitas de personas. `byProfile` suma `profileId` por fila.
+- **Arquitectura.** `ViewScope` y `ProfileRef` en el puerto de visitas, con `countHuman` y `findProfileRef`; el caso de uso sigue siendo uno solo y lee todo en un único `Promise.all`.
+- **Panel.** Selector **Perfil** y `?perfil=` (conserva `?dias=`), franja «Mostrando solo <slug>», **Solo este** en Por perfil, comparación sin porcentajes, y bloque **Actividad · últimos 30 días** en Publicación con la misma clave de consulta que el Dashboard filtrado. La cifra de 30 días coincide con `humanViews30d` de «Antes de publicar» (hay un test e2e).
+- **Defecto corregido.** Los botones «Copiar link» y «Revocar» de Enlaces de seguimiento heredaban el color atenuado de la fila y no llegaban a 4,5:1; lo encontró la entrada nueva de `a11y:check`.
+- **Auditoría y manual.** `a11y:check` suma `admin-dashboard-perfil` y `admin-builder-actividad`; manual con TC-66, B2 y B12 al día, las capturas `tc66-dashboard-perfil` y `tc66-actividad` nuevas y `tc18-dashboard` regenerada.
+
 ## Update — Diciembre 2026 (`add-curated-profile-health`)
 
 Salud del perfil curado «Antes de publicar»: dos rutas de lectura nuevas en el módulo `cv-consistency`, el semáforo en Perfiles, el bloque en Publicación y el contador en Revisión. Suma dos rutas y esquemas al contrato (`CuratedProfileHealth*`); **sin migraciones**, sin dependencias y sin tocar la ruta pública, el head, el sitemap ni el JSON Resume (el arranque público no cambia: 151,2 KB gzip).
