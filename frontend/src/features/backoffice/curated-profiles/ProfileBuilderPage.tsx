@@ -748,6 +748,8 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                 data={preview.data}
                 locale={previewLocale}
                 pending={preview.isPlaceholderData}
+                curatedProfileId={savedRef?.id}
+                isDirty={dirty}
               />
             </div>
 
