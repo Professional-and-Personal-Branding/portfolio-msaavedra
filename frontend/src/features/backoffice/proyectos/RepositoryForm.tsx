@@ -52,6 +52,7 @@ export function RepositoryForm({
   const guard = useDialogDiscardGuard({
     dirty: JSON.stringify(toRepositoryBody(values)) !== JSON.stringify(toRepositoryBody(initial)),
     onClose: () => onOpenChange(false),
+    saving,
   });
 
   const set = <K extends keyof RepositoryFormValues>(key: K, value: RepositoryFormValues[K]) =>
@@ -91,7 +92,12 @@ export function RepositoryForm({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form
+          ref={(node) => guard.bindForm(node)}
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           <TextField
             id="repository-url"
             label="URL de GitHub"

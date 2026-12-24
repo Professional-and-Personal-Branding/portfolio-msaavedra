@@ -456,3 +456,54 @@ describe('ExperiencesPage — búsqueda y filtro', () => {
     expect(screen.queryByRole('search')).toBeNull();
   });
 });
+
+// add-builder-action-bar-and-preview-modes (D4): Ctrl/Cmd+S en el diálogo, con la misma validación que Guardar.
+describe('ExperiencesPage — Ctrl/Cmd+S', () => {
+  it('Nueva experiencia: un solo POST y el diálogo se cierra como con Guardar', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${API}/admin/experiences`, async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json(makeAdminExperience({ id: 'exp-nueva' }), { status: 201 });
+      }),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    await openPage();
+    await user.click(screen.getByRole('button', { name: /Nueva experiencia/ }));
+    const fill = async (label: string, text: string) => {
+      await user.click(screen.getByLabelText(label));
+      await user.paste(text);
+    };
+    await fill('Empresa *', 'Umbrella');
+    await fill('Ubicación *', 'Remoto');
+    await fill('Rol (es)', 'Arquitecto');
+    await user.type(screen.getByLabelText('Inicio *'), '2024-01');
+    await fill('Resumen (es)', 'Diseño de plataformas');
+    await user.keyboard('{Control>}s{/Control}');
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(bodies).toHaveLength(1);
+  });
+
+  it('Editar sin tocar nada: ninguna petición y el diálogo sigue abierto', async () => {
+    let patched = false;
+    server.use(
+      http.patch(`${API}/admin/experiences/:id`, () => {
+        patched = true;
+        return HttpResponse.json(makeAdminExperience());
+      }),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    await openPage();
+    await user.click(screen.getByRole('button', { name: 'Editar Globex' }));
+    await user.click(screen.getByLabelText('Empresa *'));
+    await user.keyboard('{Control>}s{/Control}');
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(patched).toBe(false);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});

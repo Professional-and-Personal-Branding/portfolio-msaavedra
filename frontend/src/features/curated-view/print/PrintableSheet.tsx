@@ -16,6 +16,8 @@ import {
 interface PrintableSheetProps {
   data: CuratedProfile;
   locale: Locale;
+  /** `'screen'`: la hoja visible de la vista previa del panel; por defecto `'print'` (solo al imprimir). */
+  presentation?: 'print' | 'screen';
 }
 
 /**
@@ -24,7 +26,7 @@ interface PrintableSheetProps {
  * Solo renderiza el modelo de `buildPrintSheet`: no decide qué entra. No usa `MotionSection`
  * ni `motion` (D7), ni degradés, sombras o texto recortado: es HTML estático y siempre visible.
  */
-export function PrintableSheet({ data, locale }: PrintableSheetProps) {
+export function PrintableSheet({ data, locale, presentation = 'print' }: PrintableSheetProps) {
   const { tokens } = useTheme();
   const origin = globalThis.location?.origin ?? '';
   const model = useMemo(() => buildPrintSheet(data, locale, origin), [data, locale, origin]);
@@ -33,13 +35,17 @@ export function PrintableSheet({ data, locale }: PrintableSheetProps) {
     [tokens],
   );
   const { header } = model;
+  const screen = presentation === 'screen';
 
   return (
     <div
-      data-print-sheet
-      aria-hidden="true"
+      {...(screen ? { 'data-print-preview': '' } : { 'data-print-sheet': '', 'aria-hidden': true })}
       lang={locale}
-      className="hidden bg-bg font-sans text-[9.5pt] leading-[1.3] text-text print:block"
+      className={
+        screen
+          ? 'bg-bg font-sans text-[9.5pt] leading-[1.3] text-text'
+          : 'hidden bg-bg font-sans text-[9.5pt] leading-[1.3] text-text print:block'
+      }
       style={style}
     >
       <header className="mb-1.5 border-b-2 border-brand pb-1.5">

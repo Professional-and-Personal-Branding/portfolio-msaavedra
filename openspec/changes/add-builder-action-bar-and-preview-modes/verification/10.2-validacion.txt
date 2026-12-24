@@ -1,0 +1,9 @@
+10.2 · openspec validate · 2026-12-24
+$ npx --no-install openspec validate add-builder-action-bar-and-preview-modes --strict
+Change 'add-builder-action-bar-and-preview-modes' is valid
+
+$ npx --no-install openspec validate --all --strict
+✓ spec/web-accessibility
+✓ spec/web-performance
+Totals: 52 passed, 0 failed (52 items)
+Sin 'Archive would refuse'.

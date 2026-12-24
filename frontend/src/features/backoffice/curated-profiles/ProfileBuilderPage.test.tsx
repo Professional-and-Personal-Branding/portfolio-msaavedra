@@ -9,6 +9,7 @@ import {
 } from '@/test/fixtures/admin';
 import type { AdminCuratedProfile } from '../shared/admin-types';
 import { makeCuratedProfile, makeExperience } from '@/test/fixtures/curated-profile';
+import { delay } from 'msw';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
@@ -138,6 +139,9 @@ describe('ProfileBuilderPage', () => {
 
     await openBuilder();
 
+    // Guardar está deshabilitado sin cambios (add-builder-action-bar-and-preview-modes, D2).
+    expect(screen.getByRole('button', { name: /Guardar/ })).toBeDisabled();
+    await user.type(screen.getByLabelText('Título (es)'), ' X');
     await user.click(screen.getByRole('button', { name: /Guardar/ }));
     await waitFor(() => expect(body).toBeDefined());
     expect(await screen.findByText('Perfil guardado')).toBeInTheDocument();
@@ -477,6 +481,7 @@ describe('ThemeCustomizerPanel', () => {
       await user.click(within(switcher()).getByRole('tab', { name: 'en' }));
       await waitFor(() => expect(calls.at(-1)?.locale).toBe('en'));
 
+      await user.type(screen.getByLabelText('Título (es)'), ' X');
       await user.click(screen.getByRole('button', { name: /Guardar/ }));
       await waitFor(() => expect(saved).toBeDefined());
       expect(JSON.stringify(saved)).not.toMatch(/locale|lang/i);
@@ -571,6 +576,8 @@ describe('ProfileBuilderPage — aviso de faltantes de traducción', () => {
     expect(notice).toHaveTextContent('Acme Corp — Senior Backend: Logros');
     // Sin datos del preview para exp-3, cae al id.
     expect(notice).toHaveTextContent('exp-3: Logros');
+    // Los faltantes no bloquean: con un cambio cualquiera, Guardar se habilita.
+    await user.click(screen.getByRole('switch', { name: 'Enumerar en la home y el sitemap' }));
     expect(screen.getByRole('button', { name: /Guardar/ })).toBeEnabled();
   });
 
@@ -705,6 +712,7 @@ describe('ProfileBuilderPage — aviso de faltantes de traducción', () => {
       expect(screen.getByTestId('missing-translations')).toHaveTextContent('Faltan 3'),
     );
 
+    await user.click(screen.getByRole('switch', { name: 'Enumerar en la home y el sitemap' }));
     await user.click(screen.getByRole('button', { name: /Guardar/ }));
     await waitFor(() => expect(saves).toBe(1));
     // Puede quedar el aviso de una prueba anterior en pantalla: basta con que haya alguno.
@@ -1072,9 +1080,10 @@ describe('ProfileBuilderPage — overrides de skills y proyectos', () => {
 
     expect(screen.getByText('Ninguna skill coincide con "zzz"')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Skills' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Guardar/ }));
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({ includeIds: [], excludeIds: [] });
+    // Buscar no es un cambio: el borrador sigue igual y Guardar no se habilita.
+    expect(screen.getByRole('button', { name: /Guardar/ })).toBeDisabled();
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+    expect(sent).toHaveLength(0);
   });
 
   it('solo buscar no ensucia la ficha: Volver navega sin diálogo', async () => {
@@ -1206,9 +1215,12 @@ describe('ProfileBuilderPage — overrides de skills y proyectos', () => {
     // El resto de la ficha sigue usable.
     expect(button('Incluir Kotlin')).toBeInTheDocument();
 
+    // Con un cambio ajeno a los proyectos, el PATCH conserva los ids de la lista que no cargó.
+    await user.click(button('Incluir Kotlin'));
     await user.click(screen.getByRole('button', { name: /Guardar/ }));
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({ includeIds: ['proj-1'], excludeIds: ['ya-no-existe'] });
+    expect(sent[0]).toMatchObject({ excludeIds: ['ya-no-existe'] });
+    expect(sent[0]?.includeIds).toEqual(expect.arrayContaining(['proj-1']));
   });
 
   it('el tag de un proyecto que nada más usa aparece entre los tags disponibles', async () => {
@@ -1617,5 +1629,362 @@ describe('ProfileBuilderPage — ?tab=', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/perfiles/cp-nuevo'));
     expect(router.state.location.search).toBe('?tab=diseno');
+  });
+});
+
+// add-builder-action-bar-and-preview-modes (D2, D4): barra fija y Ctrl/Cmd+S.
+describe('ProfileBuilderPage — barra de acciones y Ctrl/Cmd+S', () => {
+  const patchOk = (saves: Record<string, unknown>[] = []) =>
+    http.patch(`${API}/admin/curated-profiles/:id`, async ({ request }) => {
+      saves.push((await request.json()) as Record<string, unknown>);
+      return HttpResponse.json(makeAdminCuratedProfile());
+    });
+  const save = () => screen.getByRole('button', { name: 'Guardar' });
+  const title = () => screen.getByLabelText('Título (es)');
+  /** `fireEvent` devuelve `false` si alguien canceló el evento. */
+  const press = (target: Element, init: KeyboardEventInit) =>
+    !fireEvent.keyDown(target, { key: 's', cancelable: true, ...init });
+  const wait = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /** Cuenta las peticiones a `/api/admin/` que salen desde que se llama. */
+  const watchAdminRequests = () => {
+    const seen: string[] = [];
+    const onStart = ({ request }: { request: Request }) => {
+      if (request.url.includes('/api/admin/')) seen.push(`${request.method} ${request.url}`);
+    };
+    server.events.on('request:start', onStart);
+    return {
+      seen,
+      stop: () => server.events.removeListener('request:start', onStart),
+    };
+  };
+
+  it('abrir sin cambios: Guardar deshabilitado, estado vacío y el encabezado sin botones', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    await openBuilder();
+
+    expect(save()).toBeDisabled();
+    expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument();
+    const header = screen
+      .getByRole('heading', { level: 1, name: 'Backend en Acme' })
+      .closest('header');
+    expect(header?.querySelector('button, a')).toBeNull();
+  });
+
+  it('con cambios: «Cambios sin guardar» y Guardar habilitado', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+
+    await user.type(title(), ' X');
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    expect(save()).toBeEnabled();
+  });
+
+  it('un solo Guardar y un solo Volver, los dos en la barra', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    await openBuilder();
+
+    expect(screen.getAllByRole('button', { name: 'Guardar' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /Volver/ })).toHaveLength(1);
+    const bar = save().closest('.sticky');
+    expect(bar).toHaveClass('bottom-0');
+    expect(bar).toContainElement(screen.getByRole('link', { name: /Volver/ }));
+  });
+
+  it('guardar desde la barra en la pestaña Selección: PATCH, aviso y Guardar vuelve a deshabilitarse', async () => {
+    const saves: Record<string, unknown>[] = [];
+    server.use(patchOk(saves), trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Selección' }));
+    await user.click(screen.getByRole('button', { name: 'Excluir Globex' }));
+
+    await user.click(save());
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0]).toMatchObject({ excludeIds: ['exp-2'] });
+    expect((await screen.findAllByText('Perfil guardado')).length).toBeGreaterThan(0);
+    await waitFor(() => expect(save()).toBeDisabled());
+  });
+
+  it('Ctrl+S con el foco en un campo: un PATCH, evento cancelado y la barra queda limpia', async () => {
+    const saves: Record<string, unknown>[] = [];
+    server.use(patchOk(saves), trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.type(title(), ' X');
+
+    expect(press(title(), { ctrlKey: true })).toBe(true);
+    await waitFor(() => expect(saves).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText('Cambios sin guardar')).not.toBeInTheDocument());
+    expect(saves).toHaveLength(1);
+  });
+
+  it('Cmd+S sin cambios: evento cancelado y ninguna petición a /api/admin/', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    await openBuilder();
+    await wait(600); // deja pasar el preview inicial
+    const watcher = watchAdminRequests();
+
+    expect(press(title(), { metaKey: true })).toBe(true);
+    await wait();
+    watcher.stop();
+    expect(watcher.seen).toEqual([]);
+  });
+
+  it('guardar por atajo limpia la ficha: Volver navega sin diálogo', async () => {
+    server.use(patchOk(), trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.type(title(), ' X');
+    press(title(), { ctrlKey: true });
+    await waitFor(() => expect(save()).toBeDisabled());
+
+    await user.click(screen.getByRole('link', { name: /Volver/ }));
+    expect(await screen.findByRole('heading', { name: 'Perfiles curados' })).toBeInTheDocument();
+    expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+  });
+
+  it('perfil nuevo con dos pulsaciones: un solo POST y la ficha pasa al id sin diálogo', async () => {
+    let posts = 0;
+    const creado = makeAdminCuratedProfile({ id: 'cp-9', slug: 'perfil-nuevo' });
+    server.use(
+      http.post(`${API}/admin/curated-profiles`, async () => {
+        posts += 1;
+        await delay(60);
+        return HttpResponse.json(creado, { status: 201 });
+      }),
+      http.get(`${API}/admin/curated-profiles`, () => HttpResponse.json([creado])),
+      trackPreviews([]),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    const router = renderWithRouter(<AppRouter />, '/admin/perfiles/nuevo');
+    await user.type(await screen.findByLabelText('Slug *'), 'perfil-nuevo');
+    await user.type(title(), 'Perfil nuevo');
+
+    press(title(), { ctrlKey: true });
+    press(title(), { ctrlKey: true });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/perfiles/cp-9'));
+    expect(posts).toBe(1);
+    expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+  });
+
+  it('un 409 por slug duplicado muestra el error y la ficha sigue sucia', async () => {
+    server.use(
+      http.patch(`${API}/admin/curated-profiles/:id`, () =>
+        HttpResponse.json(
+          { statusCode: 409, message: 'El slug ya existe', error: 'Conflict' },
+          { status: 409 },
+        ),
+      ),
+      trackPreviews([]),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.type(screen.getByLabelText('Slug *'), 'x');
+    press(screen.getByLabelText('Slug *'), { ctrlKey: true });
+
+    expect(await screen.findByText('Ya existe un perfil con ese slug')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /Volver/ }));
+    expect(await screen.findByText('Tenés cambios sin guardar')).toBeInTheDocument();
+  });
+
+  it('Protegido sin token: no llama a la API y el campo lo pide, como el botón', async () => {
+    const saves: Record<string, unknown>[] = [];
+    server.use(patchOk(saves), trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    await user.click(screen.getByRole('combobox', { name: 'Visibilidad' }));
+    await user.click(await screen.findByRole('option', { name: 'Protegido con token' }));
+
+    press(screen.getByLabelText(/Token de acceso/), { ctrlKey: true });
+    expect(
+      await screen.findByText('Un perfil protegido necesita un token de acceso'),
+    ).toBeInTheDocument();
+    expect(saves).toHaveLength(0);
+  });
+
+  it('con el aviso de cambios sin guardar abierto, Ctrl+S no guarda y Seguir editando conserva el borrador', async () => {
+    const saves: Record<string, unknown>[] = [];
+    server.use(patchOk(saves), trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.type(title(), ' X');
+    await user.click(screen.getByRole('link', { name: /Volver/ }));
+    const prompt = await screen.findByRole('alertdialog');
+
+    expect(
+      press(within(prompt).getByRole('button', { name: 'Seguir editando' }), { ctrlKey: true }),
+    ).toBe(true);
+    await wait();
+    expect(saves).toHaveLength(0);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(title()).toHaveValue('Backend en Acme X');
+  });
+});
+
+// add-builder-action-bar-and-preview-modes (D5 a D8): conmutador de columnas y modos de la vista previa.
+describe('ProfileBuilderPage — vista previa: conmutador y modos', () => {
+  const FRAME = 'Vista previa en móvil';
+  const mode = (name: string) => screen.getByRole('radio', { name });
+  const title = () => screen.getByLabelText('Título (es)');
+
+  /** Cuenta los `POST …/preview` y los `PATCH` desde que se llama. */
+  const watchWrites = () => {
+    const seen: string[] = [];
+    const onStart = ({ request }: { request: Request }) => {
+      const url = new URL(request.url);
+      if (
+        (request.method === 'POST' && url.pathname.endsWith('/curated-profiles/preview')) ||
+        request.method === 'PATCH'
+      ) {
+        seen.push(`${request.method} ${url.pathname}`);
+      }
+    };
+    server.events.on('request:start', onStart);
+    return { seen, stop: () => server.events.removeListener('request:start', onStart) };
+  };
+
+  it('por debajo de xl el conmutador empieza en Editar y no cambia el borrador ni pide un preview', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(trackPreviews(bodies), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.type(title(), ' X');
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const before = bodies.length;
+
+    const group = screen.getByRole('group', { name: 'Mostrar' });
+    expect(group).toHaveClass('xl:hidden');
+    expect(within(group).getByRole('radio', { name: 'Editar' })).toBeChecked();
+    // Ninguna columna se desmonta: la no elegida solo lleva `max-xl:hidden`.
+    const editor = screen.getByRole('tab', { name: 'Identidad' }).closest('[data-slot="tabs"]');
+    const preview = screen.getByRole('region', { name: 'Vista previa' }).parentElement;
+    expect(editor).not.toHaveClass('max-xl:hidden');
+    expect(preview).toHaveClass('max-xl:hidden', 'xl:sticky');
+
+    await user.click(within(group).getByRole('radio', { name: 'Vista previa' }));
+    expect(editor).toHaveClass('max-xl:hidden');
+    expect(preview).not.toHaveClass('max-xl:hidden');
+    expect(title()).toBeInTheDocument();
+    await user.click(within(group).getByRole('radio', { name: 'Editar' }));
+
+    expect(title()).toHaveValue('Backend en Acme X');
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(bodies.length).toBe(before);
+  });
+
+  it('recargar en Móvil abre el modo Móvil con el marco titulado', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?vista=movil');
+    await screen.findByTestId('preview-counts');
+
+    expect(mode('Móvil')).toBeChecked();
+    const frame = await screen.findByTitle(FRAME);
+    await waitFor(() =>
+      expect((frame as HTMLIFrameElement).contentDocument?.body.textContent).toContain(
+        'Ada Ejemplo',
+      ),
+    );
+    // Sin animaciones de entrada dentro del marco: ninguna sección queda oculta esperando `inView`.
+    const doc = (frame as HTMLIFrameElement).contentDocument;
+    expect(doc?.querySelectorAll('[data-motion="on"]')).toHaveLength(0);
+    // El lienzo desplazable se alcanza con el teclado (axe: `scrollable-region-focusable`).
+    expect(screen.getByTestId('preview-canvas')).toHaveAttribute('tabindex', '0');
+  });
+
+  it('un valor desconocido abre Escritorio y Carta/A4 por defecto sin reescribir la URL', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1?vista=tablet&papel=a3');
+    await screen.findByTestId('preview-counts');
+
+    expect(mode('Escritorio')).toBeChecked();
+    expect(screen.queryByTitle(FRAME)).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('?vista=tablet&papel=a3');
+  });
+
+  it('cambiar de modo y de papel con cambios: sin POST preview ni PATCH, sin diálogo, y escribe la URL', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    const router = renderWithRouter(<AppRouter />, '/admin/perfiles/cp-1');
+    await screen.findByTestId('preview-counts');
+    await user.type(title(), ' X');
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const writes = watchWrites();
+
+    await user.click(mode('Impresión'));
+    await user.click(mode('Carta'));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    writes.stop();
+
+    expect(writes.seen).toEqual([]);
+    expect(router.state.location.search).toBe('?vista=impresion&papel=carta');
+    expect(screen.getByText('Cambios sin guardar')).toBeInTheDocument();
+    expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('print-page').style.width).toBe('215.9mm');
+  });
+
+  it('con el conmutador en EN, Impresión muestra la hoja en inglés', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(
+      within(screen.getByRole('tablist', { name: 'Idioma de la vista previa' })).getByRole('tab', {
+        name: 'en',
+      }),
+    );
+    await user.click(mode('Impresión'));
+
+    const sheet = document.querySelector<HTMLElement>('[data-print-preview]');
+    expect(sheet).toHaveAttribute('lang', 'en');
+    expect(
+      within(sheet as HTMLElement).getByRole('heading', { level: 2, name: 'Experience' }),
+    ).toBeInTheDocument();
+  });
+
+  it('el modo Móvil no pide la ruta pública ni registra visitas', async () => {
+    const requested: string[] = [];
+    server.use(trackPreviews([]), ...adminHandlers);
+    const onStart = ({ request }: { request: Request }) => requested.push(request.url);
+    server.events.on('request:start', onStart);
+    const user = userEvent.setup();
+    await openBuilder();
+    await user.click(mode('Móvil'));
+    await screen.findByTitle(FRAME);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    server.events.removeListener('request:start', onStart);
+
+    expect(requested.filter((url) => /\/api\/curated-profiles\//.test(url))).toEqual([]);
+  });
+
+  it('crear un perfil conserva toda la query: pestaña, modo y papel', async () => {
+    server.use(
+      trackPreviews([]),
+      http.post(`${API}/admin/curated-profiles`, () =>
+        HttpResponse.json(makeAdminCuratedProfile({ id: 'cp-nuevo' }), { status: 201 }),
+      ),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    const router = renderWithRouter(
+      <AppRouter />,
+      '/admin/perfiles/nuevo?tab=publicacion&vista=impresion&papel=carta',
+    );
+    await screen.findByRole('tab', { name: 'Publicación' });
+    await user.click(screen.getByRole('tab', { name: 'Identidad' }));
+    await user.type(screen.getByLabelText(/Slug/), 'nuevo-perfil');
+    await user.type(title(), 'Nuevo');
+    await user.click(screen.getByRole('tab', { name: 'Publicación' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/perfiles/cp-nuevo'));
+    expect(router.state.location.search).toBe('?tab=publicacion&vista=impresion&papel=carta');
   });
 });

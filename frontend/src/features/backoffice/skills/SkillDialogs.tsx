@@ -77,7 +77,7 @@ export function CategoryDialog({ initial, saving, onSubmit, onClose }: CategoryD
         order: values.order ?? 0,
       }),
     ) !== JSON.stringify(toCategoryBody(initial));
-  const guard = useDialogDiscardGuard({ dirty, onClose });
+  const guard = useDialogDiscardGuard({ dirty, onClose, saving });
 
   const submit = handleSubmit((parsed) =>
     onSubmit({ ...initial, name: parsed.name, order: parsed.order }),
@@ -93,6 +93,7 @@ export function CategoryDialog({ initial, saving, onSubmit, onClose }: CategoryD
           </DialogDescription>
         </DialogHeader>
         <form
+          ref={(node) => guard.bindForm(node)}
           onSubmit={(event) => {
             const form = event.currentTarget;
             void submit(event).then(() => focusFirstInvalid(form));
@@ -174,7 +175,7 @@ export function SkillDialog({ initial, categories, saving, onSubmit, onClose }: 
       order: values.order ?? 0,
       categoryId: values.categoryId ?? initial.categoryId,
     }) !== skillDirtyKey(initial);
-  const guard = useDialogDiscardGuard({ dirty, onClose });
+  const guard = useDialogDiscardGuard({ dirty, onClose, saving });
 
   const submit = handleSubmit((parsed) => onSubmit({ ...initial, ...parsed }));
   const ordered = [...categories].sort((a, b) => a.name.es.localeCompare(b.name.es, 'es'));
@@ -189,6 +190,7 @@ export function SkillDialog({ initial, categories, saving, onSubmit, onClose }: 
           </DialogDescription>
         </DialogHeader>
         <form
+          ref={(node) => guard.bindForm(node)}
           onSubmit={(event) => {
             const form = event.currentTarget;
             void submit(event).then(() => focusFirstInvalid(form));

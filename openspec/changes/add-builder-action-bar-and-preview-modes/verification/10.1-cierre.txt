@@ -1,0 +1,8 @@
+10.1 · cierre de verificación (frontend y contrato) · 2026-12-24
+npm run lint: sin errores
+npx tsc -b (typecheck): sin errores
+npm test: 111 archivos, 1572 tests, todos pasan
+npm run build: ok
+npm run perf:budget: arranque index-34q0hCQq.js 150,0 KB gzip (total 151,2 KB; tope 155); gzip -9 = 149805 bytes frente a 149755 de 1.1: +50 bytes (límite 500); un solo JS de módulo
+npm run manual:check: 58 casos alineados, 67 imágenes (4,78 MB), index.html 427 KB, 243 ids
+backend: npm run openapi:export (64 rutas, 113 schemas) -> git diff de backend/openapi.json y frontend/src/shared/types/api.d.ts: vacío
