@@ -671,7 +671,7 @@ const ERROR_ENTRIES = {
   },
   // Menú de seguimiento de la fila (change `add-application-follow-up`, D13): da foco al primer
   // «Seguimiento de …», Enter y espera el grupo «Pasar a»; axe corre con el menú abierto y se exige
-  // cero escrituras a /api/admin/ (nunca se elige una acción). Escape al terminar.
+  // cero escrituras a /api/admin/ (nunca se elige una acción).
   'admin-postulaciones-seguimiento': {
     setup: countAdminWrites,
     async prepare(page) {
@@ -693,7 +693,6 @@ const ERROR_ENTRIES = {
       const problems = seen ? [] : ['no se abrió el menú con el grupo «Pasar a» en 5 s'];
       if (page.adminWrites !== 0)
         problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
-      await page.keyboard.press('Escape');
       return problems;
     },
   },
