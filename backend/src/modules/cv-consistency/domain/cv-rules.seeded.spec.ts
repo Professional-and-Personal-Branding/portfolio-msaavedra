@@ -1,12 +1,18 @@
-import { CV_ISSUE_CODES, CV_ISSUE_SEVERITY, CvIssueCode } from './cv-issue';
+import {
+  CV_CONTENT_ISSUE_CODES,
+  CV_ISSUE_CODES,
+  CV_ISSUE_SEVERITY,
+  CvContentIssueCode,
+} from './cv-issue';
 import { AS_OF, cleanSnapshot, SEEDED_MUTATIONS } from './cv-rules.seeded.fixture';
 import { runCvRules } from './run-cv-rules';
 
 const ctx = { asOf: AS_OF };
 
 describe('errores sembrados (D14)', () => {
-  it('el catálogo tiene 14 códigos y cada uno una severidad', () => {
-    expect(CV_ISSUE_CODES).toHaveLength(14);
+  it('el catálogo tiene 14 códigos de contenido, 15 en total, y cada uno una severidad', () => {
+    expect(CV_CONTENT_ISSUE_CODES).toHaveLength(14);
+    expect(CV_ISSUE_CODES).toHaveLength(15);
     for (const code of CV_ISSUE_CODES) expect(CV_ISSUE_SEVERITY[code]).toBeDefined();
   });
 
@@ -15,12 +21,12 @@ describe('errores sembrados (D14)', () => {
   });
 
   it('cada código del catálogo tiene su mutación (el 100 % es verificable)', () => {
-    expect(Object.keys(SEEDED_MUTATIONS).sort()).toEqual([...CV_ISSUE_CODES].sort());
+    expect(Object.keys(SEEDED_MUTATIONS).sort()).toEqual([...CV_CONTENT_ISSUE_CODES].sort());
   });
 
-  it.each(CV_ISSUE_CODES.map((code) => [code]))(
+  it.each(CV_CONTENT_ISSUE_CODES.map((code) => [code]))(
     '%s: la mutación produce ese código sobre el ítem y el campo esperados',
-    (code: CvIssueCode) => {
+    (code: CvContentIssueCode) => {
       const seeded = SEEDED_MUTATIONS[code];
       const issues = runCvRules(seeded.mutate(cleanSnapshot()), ctx);
 

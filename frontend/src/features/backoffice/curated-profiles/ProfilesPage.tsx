@@ -9,9 +9,8 @@ import {
   Pencil,
   Plus,
   Shield,
-  Trash2,
 } from 'lucide-react';
-import { useDeferredValue, useId, useMemo } from 'react';
+import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -25,16 +24,21 @@ import { FilterSelect } from '../shared/FilterSelect';
 import { ListToolbar } from '../shared/ListToolbar';
 import { NoResults } from '../shared/NoResults';
 import { PageHeader } from '../shared/PageHeader';
+import { RowDelete } from '../shared/RowDelete';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { useClearParams } from '../shared/use-clear-params';
 import { useSearchParamText } from '../shared/use-search-param-text';
 import { useViewParam } from '../shared/use-view-param';
+import { useApplications } from '../applications/use-applications-api';
+import { useRowFocusAfterRemoval, type RowFocus } from '../shared/use-row-focus-after-removal';
 import {
   notifyError,
   notifySuccess,
+  useArchiveCuratedProfile,
   useCuratedProfilesAdmin,
   useDeleteCuratedProfile,
   useDuplicateCuratedProfile,
+  useShareLinks,
 } from '../shared/use-admin-api';
 import { IconButton } from '../shared/IconButton';
 import {
@@ -58,6 +62,7 @@ export function ProfilesPage() {
   const profiles = useCuratedProfilesAdmin();
   const remove = useDeleteCuratedProfile();
   const duplicate = useDuplicateCuratedProfile();
+  const archive = useArchiveCuratedProfile();
   const navigate = useNavigate();
 
   // Estado de la lista en la URL (D2 de `add-admin-list-toolbar`): `?q=`, `?estado=` y `?agrupar=`.
@@ -85,12 +90,38 @@ export function ProfilesPage() {
   const archivedCount = all?.filter((profile) => profile.archivedAt !== null).length ?? 0;
   const groupingId = useId();
 
+  // Foco después de borrar o archivar desde el diálogo (D9 de `add-safe-delete-with-impact`).
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const rowIds = useMemo(
+    () =>
+      (agrupar === 'rol' ? groups.flatMap((group) => group.profiles) : visible).map(
+        (profile) => profile.id,
+      ),
+    [agrupar, groups, visible],
+  );
+  const focus = useRowFocusAfterRemoval(rowIds, () => emptyAction.current);
+
   const rowActions = (profile: AdminCuratedProfile) => ({
+    focus,
+    deleting: remove.isPending && remove.variables === profile.id,
+    // Con *Activos*, archivar saca la fila de la lista: el foco pasa a la vecina.
+    archiveLeavesList: estado === 'activos',
     onDelete: () =>
       remove.mutate(profile.id, {
         onSuccess: () => notifySuccess('Perfil borrado'),
-        onError: (error) => notifyError(error, 'No se pudo borrar'),
+        onError: (error) => {
+          focus.cancelRemoval(profile.id);
+          notifyError(error, 'No se pudo borrar');
+        },
       }),
+    onArchive: () =>
+      archive.mutate(
+        { id: profile.id, archive: true },
+        {
+          onSuccess: () => notifySuccess(`${profile.title.es} quedó archivado.`),
+          onError: (error) => notifyError(error, 'No se pudo archivar'),
+        },
+      ),
     onDuplicate: () =>
       duplicate.mutate(profile.id, {
         onSuccess: (copy) => {
@@ -132,7 +163,7 @@ export function ProfilesPage() {
           title="Todavía no hay perfiles curados"
           description="Creá el primero para generar un link a medida de una vacante."
           action={
-            <Button onClick={() => void navigate('/admin/perfiles/nuevo')}>
+            <Button ref={emptyAction} onClick={() => void navigate('/admin/perfiles/nuevo')}>
               <Plus aria-hidden />
               Nuevo perfil
             </Button>
@@ -215,11 +246,61 @@ export function ProfilesPage() {
 
 interface ProfileRowProps {
   profile: AdminCuratedProfile;
+  focus: RowFocus;
+  deleting: boolean;
+  archiveLeavesList: boolean;
   onDelete: () => void;
+  onArchive: () => void;
   onDuplicate: () => void;
 }
 
-function ProfileRow({ profile, onDelete, onDuplicate }: ProfileRowProps) {
+/**
+ * Lo que se pierde al borrar un perfil (D7 de `add-safe-delete-with-impact`): visitas, enlaces de
+ * seguimiento activos y postulaciones que quedan sin perfil. Se monta con el diálogo abierto, así
+ * que los datos se piden recién entonces; si fallan, **Borrar** sigue habilitado.
+ */
+function ProfileLossDetails({ profile }: { profile: AdminCuratedProfile }) {
+  const links = useShareLinks(profile.id, { staleTime: 0 });
+  const applications = useApplications(undefined, { staleTime: 0 });
+  if (links.isError || applications.isError) {
+    return <p>No se pudo comprobar los enlaces y las postulaciones.</p>;
+  }
+  if (!links.data || !applications.data) return <p>Buscando enlaces y postulaciones…</p>;
+
+  const activeLinks = links.data.filter((link) => link.revokedAt === null).length;
+  const linked = applications.data.filter(
+    (application) => application.curatedProfileId === profile.id,
+  ).length;
+  const lost = [
+    profile.views > 0
+      ? formatCount(profile.views, { one: 'visita registrada', other: 'visitas registradas' })
+      : null,
+    activeLinks > 0
+      ? formatCount(activeLinks, {
+          one: 'enlace de seguimiento activo',
+          other: 'enlaces de seguimiento activos',
+        })
+      : null,
+  ].filter((part): part is string => part !== null);
+  const clauses = [
+    lost.length > 0 ? `Se pierden ${lost.join(' y ')}` : null,
+    linked > 0
+      ? `${formatCount(linked, { one: 'postulación queda', other: 'postulaciones quedan' })} sin perfil vinculado`
+      : null,
+  ].filter((part): part is string => part !== null);
+  return clauses.length > 0 ? <p>{clauses.join('; ')}.</p> : null;
+}
+
+function ProfileRow({
+  profile,
+  focus,
+  deleting,
+  archiveLeavesList,
+  onDelete,
+  onArchive,
+  onDuplicate,
+}: ProfileRowProps) {
+  const [duplicating, setDuplicating] = useState(false);
   const meta = VISIBILITY_META[profile.visibility];
   return (
     <li className="surface flex flex-wrap items-center gap-3 px-4 py-3">
@@ -266,30 +347,36 @@ function ProfileRow({ profile, onDelete, onDuplicate }: ProfileRowProps) {
         </Link>
       </IconButton>
 
-      <ConfirmDialog
-        tone="neutral"
-        trigger={
-          <IconButton variant="outline" size="icon-sm" label={`Duplicar ${profile.slug}`}>
-            <Copy aria-hidden />
-          </IconButton>
-        }
-        title="Duplicar perfil curado"
-        description={`Se crea una copia de "${profile.title.es}" con toda su configuración. Nace privada y sin enumerar, sin token ni visitas, y se abre para que la ajustes.`}
-        confirmLabel="Duplicar"
-        onConfirm={onDuplicate}
-      />
-
-      <ConfirmDialog
-        tone="destructive"
-        trigger={
-          <IconButton variant="outline" size="icon-sm" label={`Borrar ${profile.slug}`}>
-            <Trash2 aria-hidden />
-          </IconButton>
-        }
+      <RowDelete
+        rowId={profile.id}
+        name={profile.slug}
+        focus={focus}
         title="Borrar perfil curado"
-        description={`Se borrará "${profile.title.es}" (/${profile.slug}) y ${profile.views === 1 ? 'su' : 'sus'} ${formatCount(profile.views, { one: 'visita registrada', other: 'visitas registradas' })}. Para retirarlo conservando las visitas, archivalo desde su pestaña Publicación.`}
+        description={`Se borrará "${profile.title.es}" (/${profile.slug}). Esta acción no se puede deshacer.${profile.archivedAt ? '' : ' Para retirarlo sin perder nada, archivalo: el link deja de funcionar y las visitas, los enlaces y las postulaciones se conservan; se puede desarchivar.'}`}
+        details={<ProfileLossDetails profile={profile} />}
+        deleting={deleting}
+        secondary={
+          profile.archivedAt
+            ? undefined
+            : {
+                label: 'Archivar en su lugar',
+                onSelect: onArchive,
+                leavesList: archiveLeavesList,
+              }
+        }
+        items={[{ label: 'Duplicar', icon: Copy, onSelect: () => setDuplicating(true) }]}
         onConfirm={onDelete}
-      />
+      >
+        <ConfirmDialog
+          tone="neutral"
+          open={duplicating}
+          onOpenChange={setDuplicating}
+          title="Duplicar perfil curado"
+          description={`Se crea una copia de "${profile.title.es}" con toda su configuración. Nace privada y sin enumerar, sin token ni visitas, y se abre para que la ajustes.`}
+          confirmLabel="Duplicar"
+          onConfirm={onDuplicate}
+        />
+      </RowDelete>
     </li>
   );
 }

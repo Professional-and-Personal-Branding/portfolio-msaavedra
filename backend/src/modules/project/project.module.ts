@@ -3,6 +3,7 @@ import {
   CreateProjectUseCase,
   DeleteProjectUseCase,
   GetProjectAdminUseCase,
+  ReorderProjectsUseCase,
   ListAllProjectsUseCase,
   UpdateProjectUseCase,
 } from './application/use-cases/admin/project-admin.use-cases';
@@ -26,6 +27,7 @@ import { PrismaProjectRepository } from './infrastructure/persistence/prisma-pro
     CreateProjectUseCase,
     UpdateProjectUseCase,
     DeleteProjectUseCase,
+    ReorderProjectsUseCase,
   ],
   exports: [PROJECT_REPOSITORY],
 })

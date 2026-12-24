@@ -101,6 +101,7 @@ describe('Visitas en segundo plano (e2e)', () => {
               countByShareLink: real.countByShareLink.bind(real),
               countBySource: real.countBySource.bind(real),
               countOpensByShareLink: real.countOpensByShareLink.bind(real),
+              countHumanViewsByProfileSince: real.countHumanViewsByProfileSince.bind(real),
             } satisfies ProfileViewRepository;
           },
           inject: [PrismaService],

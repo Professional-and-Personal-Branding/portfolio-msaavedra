@@ -1,0 +1,31 @@
+== antes (migraciones hasta el change 8) ==
+a1|Acme|Dev||||APPLIED|2026-12-01|2026-12-24 05:57:27.531|||2026-12-24 05:57:27.531|2026-12-24 05:57:27.531||
+a2|Beta|Dev||||REJECTED|2026-11-01|2026-12-24 05:57:27.531|||2026-12-24 05:57:27.531|2026-12-24 05:57:27.531||
+a3|Gamma|Dev||||DRAFT||2026-12-24 05:57:27.531|||2026-12-24 05:57:27.531|2026-12-24 05:57:27.531|j1|
+== despues (con add_application_next_action; solo suma la columna nextActionAt nula) ==
+a1|Acme|Dev||||APPLIED|2026-12-01|2026-12-24 05:57:27.531|||2026-12-24 05:57:27.531|2026-12-24 05:57:27.531|||
+a2|Beta|Dev||||REJECTED|2026-11-01|2026-12-24 05:57:27.531|||2026-12-24 05:57:27.531|2026-12-24 05:57:27.531|||
+a3|Gamma|Dev||||DRAFT||2026-12-24 05:57:27.531|||2026-12-24 05:57:27.531|2026-12-24 05:57:27.531|j1||
+== SQL ==
+-- AlterTable
+ALTER TABLE "Application" ADD COLUMN     "nextActionAt" DATE;
+
+== deploy en base vacia ==
+      
+All migrations have been successfully applied.
+
+17 migrations found in prisma/migrations
+
+Database schema is up to date!
+📦 Creando 0 repositorios destacados...
+🎨 Creando 5 temas preset...
+⭐ Creando 13 perfiles curados...
+✅ Seed completado con éxito.
+  ✅ ai-software-engineer     PUBLIC listed=true archivado=no layout=classic tema=modern-dark accent=#6D28D9
+  ✅ fullstack-microsoft      PUBLIC listed=true archivado=no layout=classic tema=modern-dark accent=#0078D4
+  ✅ devops-azure             PUBLIC listed=true archivado=no layout=classic tema=modern-dark accent=#0078D4
+  ✅ software-architect       PUBLIC listed=true archivado=no layout=classic tema=modern-dark accent=#1E293B
+  ✅ backend-payments-ror     PUBLIC listed=true archivado=no layout=classic tema=modern-dark accent=#9B1C2E
+  ✅ tech-lead-dotnet         PUBLIC listed=true archivado=no layout=classic tema=modern-dark accent=#5B2C87
+  ✅ generalist-polyglot      PUBLIC listed=true archivado=no layout=classic tema=modern-dark accent=#0F766E
+✅ La base coincide con cv-data.json.

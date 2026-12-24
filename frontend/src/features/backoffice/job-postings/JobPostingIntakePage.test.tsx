@@ -350,6 +350,39 @@ describe('JobPostingIntakePage — vacantes importadas', () => {
     expect(calls.deletes).toEqual(['jp-2']);
   });
 
+  it('Registrar postulación navega a Postulaciones con la vacante y no escribe nada', async () => {
+    const user = userEvent.setup();
+    let writes = 0;
+    server.use(
+      http.post(`${API}/admin/applications/register`, () => {
+        writes += 1;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', { list });
+    const link = await screen.findByRole('link', { name: 'Registrar postulación' });
+    expect(link).toHaveAttribute('href', '/admin/postulaciones?nueva=1&vacante=jp-1');
+    await user.click(link);
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/admin/postulaciones?nueva=1&vacante=jp-1',
+      ),
+    );
+    expect(writes).toBe(0);
+  });
+
+  it('la confirmación de borrar avisa que las postulaciones se conservan sin el vínculo', async () => {
+    const user = userEvent.setup();
+    await openPage('/admin/perfiles/desde-vacante', { list });
+    await user.click(await screen.findByRole('button', { name: 'Borrar Data Engineer' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(
+      within(dialog).getByText(
+        'Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella no cambian y sus postulaciones se conservan, sin el vínculo.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('con el texto purgado dice cuándo se borró y no muestra la descripción', async () => {
     await openPage('/admin/perfiles/desde-vacante?vacante=jp-1', {
       posting: makeJobPosting({ description: null, textPurged: true }),

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CLOCK, systemClock } from '../../shared/domain/clock';
+import { AnalyticsModule } from '../analytics/analytics.module';
 import { AuthModule } from '../auth/auth.module';
 import { CuratedProfileModule } from '../curated-profile/curated-profile.module';
 import { EducationModule } from '../education/education.module';
@@ -14,11 +15,12 @@ import { AdminCvConsistencyController } from './infrastructure/controllers/admin
 
 /**
  * Revisión de consistencia del CV (`add-cv-consistency-rules`). No tiene persistencia propia:
- * lee por los puertos que ya exportan los demás módulos.
+ * lee por los puertos que ya exportan los demás módulos (incluido el de visitas de `analytics`).
  */
 @Module({
   imports: [
     AuthModule,
+    AnalyticsModule,
     ProfileModule,
     ExperienceModule,
     SkillModule,

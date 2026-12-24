@@ -2,6 +2,7 @@ import { Result } from '../../../../shared/domain/result';
 import { ApplicationStatus } from '../application-status';
 import { Application, NewApplicationProps } from '../entities/application.entity';
 import { ApplicationNotFoundError } from '../errors/application-not-found.error';
+import { RegistrationKeyTakenError } from '../errors/registration-key-taken.error';
 import { ShareLinkAlreadyTrackedError } from '../errors/share-link-already-tracked.error';
 
 export const APPLICATION_REPOSITORY = Symbol('ApplicationRepository');
@@ -14,10 +15,23 @@ export interface ApplicationShareLinkRef {
   readonly revoked: boolean;
 }
 
-/** Una postulación con el `slug` del perfil y los datos del enlace, leídos en la misma consulta. */
+/** La vacante de la que salió una postulación, leída en la misma consulta (D3). */
+export interface ApplicationJobPostingRef {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** Lo que solo fija el registro (D4, D6): la vacante de origen y la clave de idempotencia. */
+export interface ApplicationRegistration {
+  readonly jobPostingId: string | null;
+  readonly registrationKey: string;
+}
+
+/** Una postulación con el `slug` del perfil, el enlace y la vacante, leídos en la misma consulta. */
 export interface ApplicationWithRefs {
   readonly application: Application;
   readonly profileSlug: string | null;
+  readonly jobPosting: ApplicationJobPostingRef | null;
   readonly shareLink: ApplicationShareLinkRef | null;
 }
 
@@ -30,10 +44,16 @@ export interface ApplicationRepository {
   /** `updatedAt` descendente e `id` descendente; una sola consulta con los datos de referencia. */
   list(filter: ApplicationFilter): Promise<ApplicationWithRefs[]>;
   findById(id: string): Promise<ApplicationWithRefs | null>;
-  /** El enlace repetido (único) se traduce a `ShareLinkAlreadyTrackedError`. */
+  /** La postulación registrada con esa clave de idempotencia, o `null`. */
+  findByRegistrationKey(registrationKey: string): Promise<ApplicationWithRefs | null>;
+  /**
+   * El enlace repetido (único) se traduce a `ShareLinkAlreadyTrackedError`; con `registration`,
+   * una clave ya usada se traduce a `RegistrationKeyTakenError`.
+   */
   create(
     props: NewApplicationProps,
-  ): Promise<Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError>>;
+    registration?: ApplicationRegistration,
+  ): Promise<Result<ApplicationWithRefs, ShareLinkAlreadyTrackedError | RegistrationKeyTakenError>>;
   /** Una sola escritura con todos los campos; falla si la postulación ya no existe. */
   update(
     application: Application,

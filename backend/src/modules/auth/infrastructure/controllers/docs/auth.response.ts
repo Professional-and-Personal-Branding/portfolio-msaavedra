@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AdminOutput, LoginOutput } from '../../../application/dto/auth.output';
+import { AdminOutput, CurrentAdminOutput, LoginOutput } from '../../../application/dto/auth.output';
 
 export class AdminResponse implements AdminOutput {
   @ApiProperty({ example: 'clx0admin' })
@@ -10,6 +10,15 @@ export class AdminResponse implements AdminOutput {
 
   @ApiProperty({ example: 'Manuel Saavedra' })
   name!: string;
+}
+
+export class CurrentAdminResponse extends AdminResponse implements CurrentAdminOutput {
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Vencimiento de la sesión: el `exp` del token presentado, en ISO 8601 UTC',
+    example: '2026-12-24T09:20:00.000Z',
+  })
+  expiresAt!: string;
 }
 
 export class LoginResponse implements LoginOutput {

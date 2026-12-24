@@ -3,6 +3,7 @@ import {
   CreateExperienceUseCase,
   DeleteExperienceUseCase,
   GetExperienceAdminUseCase,
+  ReorderExperiencesUseCase,
   ListAllExperiencesUseCase,
   UpdateExperienceUseCase,
 } from './application/use-cases/admin/experience-admin.use-cases';
@@ -25,6 +26,7 @@ import { PrismaExperienceRepository } from './infrastructure/persistence/prisma-
     CreateExperienceUseCase,
     UpdateExperienceUseCase,
     DeleteExperienceUseCase,
+    ReorderExperiencesUseCase,
   ],
   exports: [ListExperiencesUseCase, GetExperienceByIdUseCase, EXPERIENCE_REPOSITORY],
 })

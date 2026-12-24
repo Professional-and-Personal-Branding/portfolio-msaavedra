@@ -6,7 +6,9 @@ import { AppRouter } from '@/app/router';
 import { ADMIN_EXPERIENCES, makeAdminExperience } from '@/test/fixtures/admin';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
+import { expirableSession } from '@/test/reauth-helpers';
 import { renderWithProviders } from '@/test/render';
+import { chooseFromRowMenu, confirmDelete, readyDeleteDialog } from '@/test/row-menu';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -226,14 +228,14 @@ describe('ExperiencesPage', () => {
 
     await openPage();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
     expect(deleted).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
-    const dialog = await screen.findByRole('alertdialog');
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
+    const dialog = await readyDeleteDialog();
     expect(dialog).toHaveTextContent('Backend Senior');
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    await confirmDelete(user, dialog);
 
     await waitFor(() => expect(deleted).toEqual(['exp-1']));
   });
@@ -341,7 +343,7 @@ describe('ExperiencesPage — confirmación destructiva', () => {
     const user = userEvent.setup();
     await openPage();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Acme Corp' }));
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
     const dialog = await screen.findByRole('alertdialog', { name: 'Borrar experiencia' });
     expect(dialog.querySelector('h2 svg')).toHaveAttribute('aria-hidden', 'true');
     expect(within(dialog).getByRole('button', { name: 'Borrar' })).toHaveAttribute(
@@ -505,5 +507,36 @@ describe('ExperiencesPage — Ctrl/Cmd+S', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(patched).toBe(false);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+// add-admin-session-reauth (D6): un DELETE con la sesión vencida no se reintenta.
+describe('ExperiencesPage — sesión vencida', () => {
+  it('un DELETE no se reintenta: un solo DELETE, la experiencia sigue y se informa', async () => {
+    const session = expirableSession();
+    const deleted: string[] = [];
+    server.use(
+      http.delete(`${API}/admin/experiences/:id`, ({ params }) => {
+        deleted.push(String(params.id));
+        return session.guard(() => new HttpResponse(null, { status: 204 }))();
+      }),
+      ...session.handlers,
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+    await openPage();
+
+    session.state.expired = true;
+    await chooseFromRowMenu(user, 'Acme Corp', 'Borrar');
+    await confirmDelete(user);
+
+    const box = await screen.findByRole('alertdialog', { name: 'Tu sesión venció' });
+    await user.type(within(box).getByLabelText('Contraseña'), 'clave-de-prueba');
+    await user.click(within(box).getByRole('button', { name: 'Volver a entrar' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('1 acción no se completó: volvé a hacerla')).toBeInTheDocument();
+    expect(deleted).toEqual(['exp-1']);
+    expect(screen.getByRole('button', { name: 'Más acciones de Acme Corp' })).toBeInTheDocument();
   });
 });
