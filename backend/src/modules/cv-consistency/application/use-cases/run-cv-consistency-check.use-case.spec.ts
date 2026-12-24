@@ -1,4 +1,5 @@
 import { Clock } from '../../../../shared/domain/clock';
+import { LoadCvContent } from '../load-cv-content';
 import { RunCvConsistencyCheckUseCase } from './run-cv-consistency-check.use-case';
 
 /** Dobles mínimos: el caso de uso solo lee los campos que `toCvSnapshot` copia. */
@@ -103,7 +104,7 @@ function build(
     countHumanViewsByProfileSince: jest.fn().mockResolvedValue(overrides.humanViews ?? []),
   };
   const clock: Clock = { now: () => overrides.now ?? new Date('2026-11-15T12:00:00Z') };
-  const useCase = new RunCvConsistencyCheckUseCase(
+  const content = new LoadCvContent(
     repos.profile,
     repos.experience as never,
     repos.skills as never,
@@ -113,9 +114,8 @@ function build(
     repos.repositories as never,
     repos.socialLinks as never,
     repos.curated as never,
-    views as never,
-    clock,
   );
+  const useCase = new RunCvConsistencyCheckUseCase(content, views as never, clock);
   return { useCase, repos, views };
 }
 

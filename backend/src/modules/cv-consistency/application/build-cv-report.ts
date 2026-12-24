@@ -8,10 +8,16 @@ import { runCvRules } from '../domain/run-cv-rules';
 import { cvEntityLabel, cvIssueMessage } from './cv-issue-messages';
 import { CvConsistencyReport, CvIssueOutput } from './cv-consistency.output';
 
+/** Lo que mira el orden de los hallazgos: lo comparten Revisión y la salud de los perfiles. */
+export type SortableOutput = Pick<
+  CvIssueOutput,
+  'severity' | 'entityType' | 'entityLabel' | 'entityId' | 'field' | 'params'
+> & { readonly code: string };
+
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Orden de D10: severidad, tipo de entidad (el de D8), etiqueta y código. Determinista. */
-function compareOutputs(a: CvIssueOutput, b: CvIssueOutput): number {
+export function compareOutputs(a: SortableOutput, b: SortableOutput): number {
   return (
     CV_SEVERITIES.indexOf(a.severity) - CV_SEVERITIES.indexOf(b.severity) ||
     CV_ENTITY_TYPES.indexOf(a.entityType) - CV_ENTITY_TYPES.indexOf(b.entityType) ||

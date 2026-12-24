@@ -1,13 +1,22 @@
 import { SUPPORTED_LOCALES } from '../../../shared/domain/i18n';
+import { SECTION_IDS, SectionId } from '../../curated-profile/domain/services/resolve-sections';
 import { CV_ISSUE_CODES, CvIssue } from '../domain/cv-issue';
 import { AS_OF, cleanSnapshot, SEEDED_MUTATIONS } from '../domain/cv-rules.seeded.fixture';
+import {
+  CURATED_HEALTH_CHECK_CODES,
+  CURATED_HEALTH_SECTION_CODES,
+  sectionIssue,
+} from '../domain/health/curated-health';
 import { noRecentViewsRule } from '../domain/rules/no-recent-views.rule';
 import { runCvRules } from '../domain/run-cv-rules';
 import {
   CV_ISSUE_TEMPLATES,
   cvEntityLabel,
   cvIssueMessage,
+  CURATED_HEALTH_TEMPLATES,
   DERIVED_TEMPLATE_VARIABLES,
+  healthIssueMessage,
+  SECTION_NAMES,
   templateVariables,
 } from './cv-issue-messages';
 
@@ -135,5 +144,87 @@ describe('cv-issue-messages', () => {
     it('si el ítem ya no está, cae al id', () => {
       expect(label('experience', 'no-esta')).toBe('no-esta');
     });
+  });
+});
+
+describe('mensajes de los chequeos de secciones de la salud (D5)', () => {
+  const single = (section: string, items = 1) =>
+    sectionIssue('section.single-item', 'cp1', { section, items });
+  const empty = (section: string, items: number, min: number) =>
+    sectionIssue('section.empty', 'cp1', { section, items, min });
+
+  it('cada código de sección tiene plantilla en español e inglés', () => {
+    for (const code of CURATED_HEALTH_SECTION_CODES) {
+      for (const locale of SUPPORTED_LOCALES) {
+        expect(CURATED_HEALTH_TEMPLATES[code][locale].trim().length).toBeGreaterThan(0);
+      }
+    }
+    expect(Object.keys(CURATED_HEALTH_TEMPLATES).sort()).toEqual(
+      [...CURATED_HEALTH_SECTION_CODES].sort(),
+    );
+  });
+
+  it('todos los códigos de la salud (15 de Revisión y 2 de secciones) dan mensaje sin variables', () => {
+    const issues = [
+      ...CV_ISSUE_CODES.map(emitted),
+      single('experience'),
+      empty('projects', 0, 1),
+      empty('repositories', 1, 2),
+    ];
+    expect(new Set(issues.map((i) => i.code)).size).toBe(CURATED_HEALTH_CHECK_CODES.length);
+    for (const found of issues) {
+      for (const locale of SUPPORTED_LOCALES) {
+        expect(healthIssueMessage(found, locale)).not.toMatch(/[{}]/);
+      }
+    }
+  });
+
+  it('mensajes literales en español', () => {
+    expect(healthIssueMessage(single('experience'), 'es')).toBe(
+      'La sección Experiencia muestra un solo ítem.',
+    );
+    expect(healthIssueMessage(empty('projects', 0, 1), 'es')).toBe(
+      'La sección Proyectos no se muestra: no tiene ítems.',
+    );
+    expect(healthIssueMessage(empty('repositories', 1, 2), 'es')).toBe(
+      'La sección Repositorios no se muestra: tiene 1 y necesita 2.',
+    );
+  });
+
+  it('Mensajes en inglés', () => {
+    expect(healthIssueMessage(single('skills'), 'en')).toBe(
+      'The Skills section shows a single item.',
+    );
+    expect(healthIssueMessage(empty('projects', 0, 1), 'en')).toBe(
+      'The Projects section is not shown: it has no items.',
+    );
+    expect(healthIssueMessage(empty('repositories', 1, 2), 'en')).toBe(
+      'The Repositories section is not shown: it has 1 and needs 2.',
+    );
+  });
+
+  it('los hallazgos de Revisión salen igual que en cvIssueMessage', () => {
+    const found = emitted('curated.unmatched-filter-tag');
+    expect(healthIssueMessage(found, 'es')).toBe(cvIssueMessage(found, 'es'));
+  });
+
+  // Los nombres en español son los de `SECTION_LABELS` del panel (frontend/src/features/
+  // backoffice/curated-profiles/section-labels.ts), copiados acá como fixture: si el panel
+  // renombra una sección, este test y el del frontend tienen que cambiar juntos.
+  it('los nombres de sección en español son los de SECTION_LABELS del panel', () => {
+    const SECTION_LABELS_FIXTURE: Record<SectionId, string> = {
+      hero: 'Encabezado',
+      stats: 'Estadísticas',
+      experience: 'Experiencia',
+      skills: 'Skills',
+      projects: 'Proyectos',
+      repositories: 'Repositorios',
+      education: 'Educación',
+      certifications: 'Certificaciones',
+      presence: 'Presencia',
+      contact: 'Contacto',
+    };
+    expect(Object.keys(SECTION_NAMES).sort()).toEqual([...SECTION_IDS].sort());
+    for (const id of SECTION_IDS) expect(SECTION_NAMES[id].es).toBe(SECTION_LABELS_FIXTURE[id]);
   });
 });
