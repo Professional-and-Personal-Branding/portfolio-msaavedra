@@ -13,10 +13,14 @@ import type {
 } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { HiddenBadge } from '../shared/HiddenBadge';
+import { MoveHandle, MoveStatus } from '../shared/MoveHandle';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { notifyError, notifySuccess } from '../shared/use-admin-api';
 import { useEditParam } from '../shared/use-edit-param';
+import { useMoveMode, type MoveMode } from '../shared/use-move-mode';
+import { useReorderPending } from '../shared/use-reorder-mutation';
+import { VisibilitySwitch } from '../shared/VisibilitySwitch';
 import { ProjectForm } from './ProjectForm';
 import {
   toProjectValues,
@@ -34,10 +38,16 @@ import {
   useDeleteRepository,
   useDeleteSocialLink,
   useProjects,
+  useReorderProjects,
+  useReorderRepositories,
+  useReorderSocialLinks,
   useRepositories,
   useSaveProject,
   useSaveRepository,
   useSaveSocialLink,
+  useSetProjectVisibility,
+  useSetRepositoryVisibility,
+  useSetSocialLinkVisibility,
   useSocialLinks,
 } from './use-proyectos-api';
 import { IconButton } from '../shared/IconButton';
@@ -67,24 +77,38 @@ export function ProyectosPage() {
         : undefined,
     onFound: () => undefined,
   });
+  // Un solo modo mover para toda la pantalla: una fila a la vez, también entre las tres listas.
+  const reorderProjects = useReorderProjects();
+  const reorderRepositories = useReorderRepositories();
+  const reorderLinks = useReorderSocialLinks();
+  const move = useMoveMode({
+    onCommit: (scope, ids) => {
+      if (scope === 'projects') reorderProjects.mutate({ ids });
+      else if (scope === 'repositories') reorderRepositories.mutate({ ids });
+      else reorderLinks.mutate({ ids });
+    },
+  });
   return (
     <>
       <PageHeader
         title="Proyectos, repositorios y enlaces"
         description="Proyectos destacados, repositorios de GitHub y enlaces sociales que se muestran en la vista pública."
       />
+      <MoveStatus message={move.announcement} />
       <div className="flex flex-col gap-8">
-        <ProjectsSection />
-        <RepositoriesSection />
-        <SocialLinksSection />
+        <ProjectsSection move={move} />
+        <RepositoriesSection move={move} />
+        <SocialLinksSection move={move} />
       </div>
     </>
   );
 }
 
 // ── Proyectos destacados ────────────────────────────────────────────────────
-function ProjectsSection() {
+function ProjectsSection({ move }: { move: MoveMode }) {
   const projects = useProjects();
+  const setVisibility = useSetProjectVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveProject();
   const remove = useDeleteProject();
   const [editing, setEditing] = useState<Editing<ProjectFormValues> | null>(null);
@@ -151,7 +175,7 @@ function ProjectsSection() {
 
       {projects.data && projects.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {projects.data.map((project) => (
+          {move.orderFor('projects', projects.data).map((project) => (
             <li
               key={project.id}
               data-visible={project.visible}
@@ -184,6 +208,26 @@ function ProjectsSection() {
               </div>
 
               <span className="text-xs text-text-dim">orden {project.order}</span>
+
+              <VisibilitySwitch
+                name={project.name}
+                visible={project.visible}
+                disabled={setVisibility.isPending(project.id)}
+                onChange={(next) =>
+                  setVisibility.setVisible({ id: project.id, visible: next, name: project.name })
+                }
+              />
+
+              {projects.data.length >= 2 && (
+                <MoveHandle
+                  move={move}
+                  scope="projects"
+                  id={project.id}
+                  name={project.name}
+                  ids={projects.data.map((entry) => entry.id)}
+                  disabled={reorderPending}
+                />
+              )}
 
               <IconButton
                 variant="outline"
@@ -224,8 +268,10 @@ function ProjectsSection() {
 }
 
 // ── Repositorios destacados (add-featured-repositories, D12) ────────────────
-function RepositoriesSection() {
+function RepositoriesSection({ move }: { move: MoveMode }) {
   const repositories = useRepositories();
+  const setVisibility = useSetRepositoryVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveRepository();
   const remove = useDeleteRepository();
   const [editing, setEditing] = useState<Editing<RepositoryFormValues> | null>(null);
@@ -308,7 +354,7 @@ function RepositoriesSection() {
 
       {repositories.data && repositories.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {repositories.data.map((repository) => (
+          {move.orderFor('repositories', repositories.data).map((repository) => (
             <li
               key={repository.id}
               data-visible={repository.visible}
@@ -341,6 +387,30 @@ function RepositoriesSection() {
               </div>
 
               <span className="text-xs text-text-dim">orden {repository.order}</span>
+
+              <VisibilitySwitch
+                name={repository.name}
+                visible={repository.visible}
+                disabled={setVisibility.isPending(repository.id)}
+                onChange={(next) =>
+                  setVisibility.setVisible({
+                    id: repository.id,
+                    visible: next,
+                    name: repository.name,
+                  })
+                }
+              />
+
+              {repositories.data.length >= 2 && (
+                <MoveHandle
+                  move={move}
+                  scope="repositories"
+                  id={repository.id}
+                  name={repository.name}
+                  ids={repositories.data.map((entry) => entry.id)}
+                  disabled={reorderPending}
+                />
+              )}
 
               <IconButton
                 variant="outline"
@@ -387,8 +457,10 @@ function RepositoriesSection() {
 }
 
 // ── Enlaces sociales ────────────────────────────────────────────────────────
-function SocialLinksSection() {
+function SocialLinksSection({ move }: { move: MoveMode }) {
   const links = useSocialLinks();
+  const setVisibility = useSetSocialLinkVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveSocialLink();
   const remove = useDeleteSocialLink();
   const [editing, setEditing] = useState<Editing<SocialLinkFormValues> | null>(null);
@@ -451,7 +523,7 @@ function SocialLinksSection() {
 
       {links.data && links.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {links.data.map((link) => (
+          {move.orderFor('links', links.data).map((link) => (
             <li
               key={link.id}
               data-visible={link.visible}
@@ -480,6 +552,26 @@ function SocialLinksSection() {
               </div>
 
               <span className="text-xs text-text-dim">orden {link.order}</span>
+
+              <VisibilitySwitch
+                name={link.platform}
+                visible={link.visible}
+                disabled={setVisibility.isPending(link.id)}
+                onChange={(next) =>
+                  setVisibility.setVisible({ id: link.id, visible: next, name: link.platform })
+                }
+              />
+
+              {links.data.length >= 2 && (
+                <MoveHandle
+                  move={move}
+                  scope="links"
+                  id={link.id}
+                  name={link.platform}
+                  ids={links.data.map((entry) => entry.id)}
+                  disabled={reorderPending}
+                />
+              )}
 
               <IconButton
                 variant="outline"

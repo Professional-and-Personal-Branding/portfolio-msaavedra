@@ -20,6 +20,8 @@
  * entorno: sin él (p. ej. producción, sin proveedores) la entrada audita la pantalla tal cual está.
  * `admin-skills-error` (categoría vacía, sin POST), `admin-404` (`/admin/no-existe`) y `admin-builder-diseno`
  * (`?tab=diseno`, con recorrido de teclado) son de `fix-admin-quick-frictions` (D11).
+ * `admin-mover-item` (modo mover de una certificación con el teclado, cero escrituras) es de
+ * `add-inline-visibility-and-reorder` (D10).
  * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
  * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
  * `admin-perfiles-agrupados` (`?agrupar=rol&estado=todos`, con al menos un `h2` de grupo) y
@@ -27,6 +29,9 @@
  * `add-admin-list-toolbar` (D10).
  * `admin-builder-movil` (`?vista=movil`, con axe también dentro del `iframe` «Vista previa en móvil») y
  * `admin-builder-impresion` (`?vista=impresion&papel=carta`) son de `add-builder-action-bar-and-preview-modes` (D10).
+ * `admin-sesion-por-vencer` (change `add-admin-session-reauth`, D10) responde `GET /api/auth/me` desde el navegador con
+ * `expiresAt` a 4 minutos, audita con la franja a la vista, pulsa «Renovar sesión» y audita con el
+ * `alertdialog` abierto; sin escribir en los campos y exigiendo 0 `POST /api/auth/login`.
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
@@ -621,6 +626,44 @@ const ERROR_ENTRIES = {
       return problems;
     },
   },
+  // Modo mover de una fila (change `add-inline-visibility-and-reorder`, D10): da foco a «Mover …» de la
+  // primera certificación, Enter, Flecha abajo y espera el anuncio «posición 2 de» en 5 s; axe corre con
+  // el modo mover activo (nunca se guarda) y se exige cero escrituras a /api/admin/ (nunca se guarda).
+  'admin-mover-item': {
+    async setup(page) {
+      page.adminWrites = 0;
+      page.on('request', (request) => {
+        if (
+          ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+          request.url().includes('/api/admin/')
+        )
+          page.adminWrites++;
+      });
+    },
+    async prepare(page) {
+      const focused = await page.evaluate(() => {
+        const region = [...document.querySelectorAll('section')].find(
+          (s) => s.getAttribute('aria-label') === 'Certificaciones',
+        );
+        const button = region?.querySelector('button[aria-label^="Mover "]');
+        button?.focus();
+        return Boolean(button);
+      });
+      if (!focused) return ['no hay ningún botón «Mover …» en Certificaciones'];
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('ArrowDown');
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="status"]')].some((n) =>
+          /posición 2 de/.test(n.textContent ?? ''),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const problems = seen ? [] : ['no se anunció «posición 2 de …» al mover con el teclado'];
+      if (page.adminWrites !== 0)
+        problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+      return problems;
+    },
+  },
   // Crear desde una vacante: «Analizar vacante» con la URL vacía valida en el cliente y no sale
   // ningún POST (no hay importación ni red).
   'admin-desde-vacante-error': {
@@ -678,6 +721,70 @@ const dashboardTablesEntry = {
 };
 ERROR_ENTRIES['admin-dashboard-tablas'] = dashboardTablesEntry;
 
+/**
+ * Franja «Tu sesión vence a las HH:MM» y diálogo de reautenticación a la vista (change
+ * `add-admin-session-reauth`, D10). Solo `GET /api/auth/me` se intercepta: se pide la respuesta real
+ * (con la cookie de la sesión de la auditoría) y se devuelve el mismo cuerpo con `expiresAt` en ahora
+ * + 4 min; el resto va a la API. Axe corre dos veces: con la franja y con el `alertdialog` abierto
+ * (las dos pasadas se suman a las violaciones de la entrada). No se escribe nada en los campos y se
+ * exige 0 `POST /api/auth/login`.
+ */
+const sessionExpiringEntry = {
+  async setup(page) {
+    page.loginPosts = 0;
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (request.method() === 'POST' && url.pathname === '/api/auth/login') page.loginPosts++;
+      if (request.method() === 'GET' && url.pathname === '/api/auth/me') {
+        void (async () => {
+          try {
+            const cookie = (await page.cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+            const real = await fetch(`${BASE}/api/auth/me`, { headers: { cookie } });
+            if (!real.ok)
+              return void request.respond({ status: real.status, body: await real.text() });
+            const body = {
+              ...(await real.json()),
+              expiresAt: new Date(Date.now() + 4 * 60_000).toISOString(),
+            };
+            await request.respond({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify(body),
+            });
+          } catch {
+            await request.continue().catch(() => undefined);
+          }
+        })();
+      } else {
+        void request.continue();
+      }
+    });
+  },
+  async prepare(page) {
+    const strip = await waitFor(page, () =>
+      [...document.querySelectorAll('[role="status"]')].some((e) =>
+        /Tu sesión vence a las/.test(e.textContent ?? ''),
+      ),
+    );
+    if (!strip) return ['no apareció la franja «Tu sesión vence a las»'];
+    // Primera pasada: con la franja a la vista. La segunda la corre `audit` con el diálogo abierto.
+    page.preAxe = await runAxe(page);
+    if (!(await clickButton(page, 'Renovar sesión'))) return ['no hay botón «Renovar sesión»'];
+    const dialog = await waitFor(page, () => {
+      const box = document.querySelector('[role="alertdialog"]');
+      const input = box?.querySelector('input[type="password"]');
+      return Boolean(box && input && document.activeElement === input);
+    });
+    // Que termine la animación de entrada: axe a mitad de la transición mide un contraste falso.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const problems = dialog ? [] : ['a los 5 s no hay un alertdialog con la contraseña enfocada'];
+    if (page.loginPosts !== 0) problems.push(`salieron ${page.loginPosts} POST a /api/auth/login`);
+    return problems;
+  },
+};
+ERROR_ENTRIES['admin-sesion-por-vencer'] = sessionExpiringEntry;
+
 async function audit(entry, viewportName, { keyboard = false, skipLink = true } = {}) {
   const page = await browser.newPage();
   await page.setViewport(VIEWPORTS[viewportName]);
@@ -690,7 +797,8 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
   await page.goto(BASE + entry.path, { waitUntil: 'domcontentloaded' });
   await settle(page);
   const prepareProblems = (await errorEntry?.prepare(page)) ?? [];
-  const violations = await runAxe(page);
+  // Las entradas de dos pasadas (franja y diálogo) dejan la primera en `page.preAxe`.
+  const violations = [...(page.preAxe ?? []), ...(await runAxe(page))];
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;
   if (keyboard) row.keyboard = await keyboardWalk(page, { expectSkipLink: skipLink });
@@ -909,8 +1017,11 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-skills-sin-resultados', '/admin/skills?q=zzzz-sin-resultados'],
     ['admin-404', '/admin/no-existe'],
     ['admin-formacion', '/admin/formacion'],
+    ['admin-mover-item', '/admin/formacion'],
     ['admin-proyectos', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
+    // Franja de sesión por vencer y diálogo de reautenticación (change `add-admin-session-reauth`, D10).
+    ['admin-sesion-por-vencer', '/admin/cuenta'],
     ['admin-perfiles', '/admin/perfiles'],
     ['admin-perfiles-agrupados', '/admin/perfiles?agrupar=rol&estado=todos'],
     ['admin-icon-tooltip', '/admin/perfiles'],

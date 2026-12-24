@@ -1,0 +1,3 @@
+# 4.3 test/reorder.e2e-spec.ts contra portfolio_reorder_e2e (Postgres 5434, migrada con prisma migrate deploy y sembrada)
+reorder.e2e-spec.ts: 50 tests pasan (las ocho rutas PUT …/order: 204, 422 por faltante/desconocido/duplicado, 400 por cuerpo inválido o campo de más, 401 sin sesión, 404 de categoría inexistente, ocultos incluidos, orden público intacto en experiencias (cronológico), perfil all y certificaciones, PATCH visible=false y rollback de la transacción con un id fantasma).
+Suite e2e completa (npm run test:e2e): Test Suites 35 passed, Tests 551 passed.

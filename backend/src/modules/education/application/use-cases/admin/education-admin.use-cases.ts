@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ValidationError } from '../../../../../shared/domain/errors';
+import { ValidationError, ReorderMismatchError } from '../../../../../shared/domain/errors';
+import { checkExactPermutation } from '../../../../../shared/domain/ordering/check-exact-permutation';
 import { fail, ok, Ok, Result } from '../../../../../shared/domain/result';
 import { NewCertificationProps } from '../../../domain/entities/certification.entity';
 import { NewEducationProps } from '../../../domain/entities/education.entity';
@@ -171,6 +172,40 @@ export class DeleteCertificationUseCase {
   async execute(input: { id: string }): Promise<Result<void, CertificationNotFoundError>> {
     const deleted = await this.certifications.delete(input.id);
     if (!deleted) return fail(new CertificationNotFoundError(input.id));
+    return ok(undefined);
+  }
+}
+
+/** Reordena la formación: `ids` es la lista completa (ocultos incluidos), permutación exacta. */
+@Injectable()
+export class ReorderEducationUseCase {
+  constructor(@Inject(EDUCATION_REPOSITORY) private readonly repo: EducationRepository) {}
+
+  async execute(input: { ids: readonly string[] }): Promise<Result<void, ReorderMismatchError>> {
+    const current = (await this.repo.findAll()).map((item) => item.id);
+    const valid = checkExactPermutation(current, input.ids);
+    if (!valid.ok) return valid;
+    // false: algún ítem desapareció entre la lectura y la escritura; la transacción no cambió nada.
+    if (!(await this.repo.applyOrder(input.ids))) {
+      return fail(new ReorderMismatchError({ missing: 1, unknown: 0, duplicated: 0 }));
+    }
+    return ok(undefined);
+  }
+}
+
+/** Reordena las certificaciones: `ids` es la lista completa (ocultos incluidos), permutación exacta. */
+@Injectable()
+export class ReorderCertificationsUseCase {
+  constructor(@Inject(CERTIFICATION_REPOSITORY) private readonly repo: CertificationRepository) {}
+
+  async execute(input: { ids: readonly string[] }): Promise<Result<void, ReorderMismatchError>> {
+    const current = (await this.repo.findAll()).map((item) => item.id);
+    const valid = checkExactPermutation(current, input.ids);
+    if (!valid.ok) return valid;
+    // false: algún ítem desapareció entre la lectura y la escritura; la transacción no cambió nada.
+    if (!(await this.repo.applyOrder(input.ids))) {
+      return fail(new ReorderMismatchError({ missing: 1, unknown: 0, duplicated: 0 }));
+    }
     return ok(undefined);
   }
 }

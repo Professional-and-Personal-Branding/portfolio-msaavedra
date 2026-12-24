@@ -10,6 +10,7 @@ import type {
   Visibility,
 } from '../shared/admin-types';
 import { toLocalizedPayload } from '../shared/fields/localized';
+import { moveItem } from '../shared/move-item';
 
 export interface ProfileDraft {
   slug: string;
@@ -189,15 +190,7 @@ export function tagUniverse(
 
 /** Mueve una sección una posición arriba o abajo (spec `curated-profile-builder`). */
 export function moveSection<T>(sections: T[], index: number, direction: -1 | 1): T[] {
-  const target = index + direction;
-  if (index < 0 || index >= sections.length || target < 0 || target >= sections.length) {
-    return sections;
-  }
-  const next = [...sections];
-  const moved = next[index]!;
-  next[index] = next[target]!;
-  next[target] = moved;
-  return next;
+  return moveItem(sections, index, index + direction);
 }
 
 /** Todas las secciones conocidas, con el orden del perfil primero. */

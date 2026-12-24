@@ -38,6 +38,7 @@ import { translate } from '@/shared/i18n/messages';
 import { applyDocumentMeta, restoreDocumentMeta } from '@/shared/lib/document-meta';
 import { cn } from '@/shared/lib/utils';
 import { ThemeProvider } from '@/themes/theme-provider';
+import { SessionExpiryNotice } from '../auth/SessionExpiryNotice';
 import { useLogout, useSession } from '../auth/use-session';
 import { ActionBarInsetProvider } from './action-bar-inset';
 import { useActionBarInset } from './use-action-bar-inset';
@@ -191,6 +192,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+
+      <SessionExpiryNotice />
 
       <main
         id={MAIN_CONTENT_ID}

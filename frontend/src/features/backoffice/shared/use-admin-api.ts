@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, apiErrorMessage, unwrap } from '@/shared/lib/api-client';
+import { api, apiErrorMessage, HttpError, isHttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   AdminCuratedProfile,
   AdminExperience,
@@ -18,6 +18,13 @@ import type {
   UpdateCuratedProfileBody,
   UpdateExperienceBody,
 } from './admin-types';
+import {
+  applyOrder,
+  expectNoContent,
+  useReorderMutation,
+  type ReorderVars,
+} from './use-reorder-mutation';
+import { expectOk, useVisibilityMutation } from './use-visibility-mutation';
 
 export const adminKeys = {
   experiences: ['admin', 'experiences'] as const,
@@ -52,6 +59,8 @@ export function notifySuccess(message: string): void {
 }
 
 export function notifyError(error: unknown, fallback = 'No se pudo guardar'): void {
+  // Un 401 lo explica el diálogo de reautenticación; «Unauthorized» no le dice nada al owner.
+  if (isHttpError(error, 401)) return;
   toast.error(apiErrorMessage(error) ?? (error instanceof Error ? error.message : fallback));
 }
 
@@ -98,7 +107,11 @@ export function useDeleteExperience() {
       const result = await api.DELETE('/api/admin/experiences/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.experiences),
   });
@@ -136,7 +149,11 @@ export function useDeleteSkillCategory() {
       const result = await api.DELETE('/api/admin/skill-categories/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.skillCategories),
   });
@@ -172,7 +189,11 @@ export function useDeleteSkill() {
   return useMutation({
     mutationFn: async (id: string) => {
       const result = await api.DELETE('/api/admin/skills/{id}', { params: { path: { id } } });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.skillCategories),
   });
@@ -218,7 +239,11 @@ export function useDeleteCuratedProfile() {
       const result = await api.DELETE('/api/admin/curated-profiles/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.curatedProfiles),
   });
@@ -359,5 +384,59 @@ export function useLinkedInShareLink(profileId: string) {
         }),
       ),
     onSuccess: () => invalidate(client, adminKeys.shareLinks(profileId)),
+  });
+}
+
+// ── Visibilidad y orden desde la fila (add-inline-visibility-and-reorder) ──
+export function useSetExperienceVisibility() {
+  return useVisibilityMutation({
+    queryKey: adminKeys.experiences,
+    request: async (id, visible) =>
+      expectOk(
+        await api.PATCH('/api/admin/experiences/{id}', {
+          params: { path: { id } },
+          // El PATCH es parcial: el tipo generado exige los campos con valor por omisión.
+          body: { visible } as UpdateExperienceBody,
+        }),
+      ),
+  });
+}
+
+/** Reordena las experiencias (el panel solo mueve las del mismo mes: D9). */
+export function useReorderExperiences() {
+  return useReorderMutation<AdminExperience[]>({
+    queryKey: adminKeys.experiences,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/experiences/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
+  });
+}
+
+export function useReorderSkillCategories() {
+  return useReorderMutation<AdminSkillCategory[]>({
+    queryKey: adminKeys.skillCategories,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/skill-categories/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
+  });
+}
+
+/** Reordena las skills de UNA categoría: la caché es la de las categorías (D7). */
+export function useReorderSkills() {
+  return useReorderMutation<AdminSkillCategory[], ReorderVars & { categoryId: string }>({
+    queryKey: adminKeys.skillCategories,
+    request: async ({ categoryId, ids }) =>
+      expectNoContent(
+        await api.PUT('/api/admin/skill-categories/{categoryId}/skills/order', {
+          params: { path: { categoryId } },
+          body: { ids },
+        }),
+      ),
+    apply: (categories, { categoryId, ids }) =>
+      categories.map((category) =>
+        category.id === categoryId
+          ? { ...category, skills: applyOrder(category.skills, ids) }
+          : category,
+      ),
   });
 }
