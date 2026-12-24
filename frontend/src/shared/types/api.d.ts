@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: 61471b3e44b2dadec35c2c8b33c8480910bf3c73542d8537861fd9c3f9542775
+// openapi-sha256: abdbd67f879ea1f3611f4f52c60a5b0c1e9d124d2b01636fa0db08fe455b1f01
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -106,6 +106,26 @@ export interface paths {
          * @description Campos parciales, incluido `status`, en una sola escritura: si la transición es inválida, 422 y nada cambia.
          */
         patch: operations["AdminApplicationController_update"];
+        trace?: never;
+    };
+    "/api/admin/applications/{id}/sent-snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versión enviada de una postulación y qué cambió
+         * @description Lo que se guardó al pasar a Postulada (JSON Resume) y su comparación por sección con el perfil enviado de hoy, en el mismo idioma. No registra visitas. `Cache-Control: private, no-store`.
+         */
+        get: operations["AdminApplicationController_sentSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/applications/export": {
@@ -1772,6 +1792,8 @@ export interface components {
             profileSlug: string | null;
             /** @example Backend Senior */
             role: string;
+            /** @description Versión enviada al pasar a Postulada (solo fechas: el documento sale por `GET /admin/applications/{id}/sent-snapshot`) */
+            sentSnapshot: components["schemas"]["ApplicationSentSnapshotResponse"] | null;
             shareLink: components["schemas"]["ApplicationShareLinkResponse"] | null;
             /** @description Proceso activo sin cambios de estado desde hace 7 (Por postular), 14 (Postulada), 10 (En entrevistas) o 5 (Oferta) días */
             stale: boolean;
@@ -1780,6 +1802,12 @@ export interface components {
             statusChangedAt: string;
             /** @description ISO 8601 */
             updatedAt: string;
+        };
+        ApplicationSentSnapshotResponse: {
+            /** @description ISO 8601 de la purga (180 días después de cerrar); nula si sigue vigente */
+            purgedAt: string | null;
+            /** @description ISO 8601 de la captura (al pasar a Postulada) */
+            takenAt: string;
         };
         ApplicationShareLinkResponse: {
             /**
@@ -1989,6 +2017,11 @@ export interface components {
              * @example Backend Senior
              */
             role: string;
+            /**
+             * @description Idioma de la versión enviada si el alta es en `APPLIED` con perfil; por omisión, el de la vacante o `es`
+             * @enum {string}
+             */
+            sentLocale?: "es" | "en";
             /** @description Id de un enlace `MANUAL` de ese perfil; requiere `curatedProfileId` */
             shareLinkId?: string | null;
             /**
@@ -3116,6 +3149,62 @@ export interface components {
         };
         /** @enum {string} */
         SectionId: "hero" | "stats" | "experience" | "skills" | "projects" | "repositories" | "education" | "certifications" | "presence" | "contact";
+        SentResumeChangedItemResponse: {
+            /**
+             * @example [
+             *       "highlights"
+             *     ]
+             */
+            fields: string[];
+            /** @example Acme — Tech Lead */
+            item: string;
+        };
+        SentResumeDiffResponse: {
+            /** @description ISO 8601 del momento de la comparación */
+            comparedAt: string;
+            sections: components["schemas"]["SentResumeSectionDiffResponse"][];
+            /** @description Nada cambió desde el envío (`sections` vacía) */
+            unchanged: boolean;
+        };
+        /** @enum {string} */
+        SentResumeSection: "basics" | "work" | "education" | "certificates" | "skills" | "languages" | "projects";
+        SentResumeSectionDiffResponse: {
+            /** @description Ítems que hoy están y no se enviaron */
+            added: string[];
+            changed: components["schemas"]["SentResumeChangedItemResponse"][];
+            /** @description Ítems enviados que hoy ya no están */
+            removed: string[];
+            section: components["schemas"]["SentResumeSection"];
+        };
+        SentSnapshotProfileResponse: {
+            id: string;
+            /** @example ejemplo-backend */
+            slug: string;
+        };
+        SentSnapshotResponse: {
+            /** @description Comparación con el perfil enviado de hoy, en el mismo idioma; nula si ya no existe */
+            diff: components["schemas"]["SentResumeDiffResponse"] | null;
+            /** @description Lo enviado: documento JSON Resume v1.0.0 (https://jsonresume.org/schema), el mismo de `resume.json` */
+            document: {
+                [key: string]: unknown;
+            };
+            /**
+             * @description Idioma en que se guardó lo enviado
+             * @enum {string}
+             */
+            locale: "es" | "en";
+            /** @description El perfil vinculado hoy a la postulación (puede no ser el enviado), si existe */
+            profile: components["schemas"]["SentSnapshotProfileResponse"] | null;
+            /** @description El perfil enviado ya no existe: solo se puede ver lo enviado */
+            profileGone: boolean;
+            /**
+             * @description Slug del perfil al enviar
+             * @example ejemplo-backend
+             */
+            sentSlug: string;
+            /** @description ISO 8601 de la captura */
+            takenAt: string;
+        };
         SetIntegrationEnabledDto: {
             /** @description `false` pausa el proveedor a mano; `true` lo reanuda */
             enabled: boolean;
@@ -3233,6 +3322,11 @@ export interface components {
             portal?: string | null;
             /** @description Puesto (1 a 160 caracteres) */
             role?: string;
+            /**
+             * @description Idioma de la versión enviada; solo cuenta si el pedido hace entrar en `APPLIED` con perfil (si no, se ignora)
+             * @enum {string}
+             */
+            sentLocale?: "es" | "en";
             shareLinkId?: string | null;
             /** @description Estado nuevo: una transición inválida da 422 y no cambia nada */
             status?: components["schemas"]["ApplicationStatus"];
@@ -3852,6 +3946,45 @@ export interface operations {
             };
             /** @description Transición de estado inválida (no se cambia nada) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminApplicationController_sentSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentSnapshotResponse"];
+                };
+            };
+            /** @description Sin sesión de administrador */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description La postulación no existe, no tiene versión enviada o se purgó */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

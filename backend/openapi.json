@@ -6038,6 +6038,63 @@
         ]
       }
     },
+    "/api/admin/applications/{id}/sent-snapshot": {
+      "get": {
+        "description": "Lo que se guardó al pasar a Postulada (JSON Resume) y su comparación por sección con el perfil enviado de hoy, en el mismo idioma. No registra visitas. `Cache-Control: private, no-store`.",
+        "operationId": "AdminApplicationController_sentSnapshot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentSnapshotResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de administrador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La postulación no existe, no tiene versión enviada o se purgó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Versión enviada de una postulación y qué cambió",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/applications/{id}": {
       "get": {
         "operationId": "AdminApplicationController_get",
@@ -10994,6 +11051,24 @@
           "title"
         ]
       },
+      "ApplicationSentSnapshotResponse": {
+        "type": "object",
+        "properties": {
+          "takenAt": {
+            "type": "string",
+            "description": "ISO 8601 de la captura (al pasar a Postulada)"
+          },
+          "purgedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 8601 de la purga (180 días después de cerrar); nula si sigue vigente"
+          }
+        },
+        "required": [
+          "takenAt",
+          "purgedAt"
+        ]
+      },
       "ApplicationResponse": {
         "type": "object",
         "properties": {
@@ -11076,6 +11151,16 @@
               }
             ]
           },
+          "sentSnapshot": {
+            "nullable": true,
+            "description": "Versión enviada al pasar a Postulada (solo fechas: el documento sale por `GET /admin/applications/{id}/sent-snapshot`)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationSentSnapshotResponse"
+              }
+            ]
+          },
           "nextStatuses": {
             "type": "array",
             "description": "Estados a los que puede pasar desde el actual (vacío si es final)",
@@ -11108,6 +11193,7 @@
           "profileSlug",
           "shareLink",
           "jobPosting",
+          "sentSnapshot",
           "nextStatuses",
           "createdAt",
           "updatedAt"
@@ -11202,6 +11288,14 @@
             "type": "string",
             "nullable": true,
             "description": "Id de un enlace `MANUAL` de ese perfil; requiere `curatedProfileId`"
+          },
+          "sentLocale": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en"
+            ],
+            "description": "Idioma de la versión enviada si el alta es en `APPLIED` con perfil; por omisión, el de la vacante o `es`"
           }
         },
         "required": [
@@ -11280,6 +11374,178 @@
           "application"
         ]
       },
+      "SentSnapshotProfileResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "example": "ejemplo-backend"
+          }
+        },
+        "required": [
+          "id",
+          "slug"
+        ]
+      },
+      "SentResumeSection": {
+        "type": "string",
+        "enum": [
+          "basics",
+          "work",
+          "education",
+          "certificates",
+          "skills",
+          "languages",
+          "projects"
+        ]
+      },
+      "SentResumeChangedItemResponse": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string",
+            "example": "Acme — Tech Lead"
+          },
+          "fields": {
+            "example": [
+              "highlights"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "item",
+          "fields"
+        ]
+      },
+      "SentResumeSectionDiffResponse": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentResumeSection"
+              }
+            ]
+          },
+          "added": {
+            "description": "Ítems que hoy están y no se enviaron",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "description": "Ítems enviados que hoy ya no están",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentResumeChangedItemResponse"
+            }
+          }
+        },
+        "required": [
+          "section",
+          "added",
+          "removed",
+          "changed"
+        ]
+      },
+      "SentResumeDiffResponse": {
+        "type": "object",
+        "properties": {
+          "comparedAt": {
+            "type": "string",
+            "description": "ISO 8601 del momento de la comparación"
+          },
+          "unchanged": {
+            "type": "boolean",
+            "description": "Nada cambió desde el envío (`sections` vacía)"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentResumeSectionDiffResponse"
+            }
+          }
+        },
+        "required": [
+          "comparedAt",
+          "unchanged",
+          "sections"
+        ]
+      },
+      "SentSnapshotResponse": {
+        "type": "object",
+        "properties": {
+          "takenAt": {
+            "type": "string",
+            "description": "ISO 8601 de la captura"
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en"
+            ],
+            "description": "Idioma en que se guardó lo enviado"
+          },
+          "sentSlug": {
+            "type": "string",
+            "example": "ejemplo-backend",
+            "description": "Slug del perfil al enviar"
+          },
+          "profile": {
+            "nullable": true,
+            "description": "El perfil vinculado hoy a la postulación (puede no ser el enviado), si existe",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentSnapshotProfileResponse"
+              }
+            ]
+          },
+          "document": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Lo enviado: documento JSON Resume v1.0.0 (https://jsonresume.org/schema), el mismo de `resume.json`"
+          },
+          "diff": {
+            "nullable": true,
+            "description": "Comparación con el perfil enviado de hoy, en el mismo idioma; nula si ya no existe",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SentResumeDiffResponse"
+              }
+            ]
+          },
+          "profileGone": {
+            "type": "boolean",
+            "description": "El perfil enviado ya no existe: solo se puede ver lo enviado"
+          }
+        },
+        "required": [
+          "takenAt",
+          "locale",
+          "sentSlug",
+          "profile",
+          "document",
+          "diff",
+          "profileGone"
+        ]
+      },
       "UpdateApplicationDto": {
         "type": "object",
         "properties": {
@@ -11328,6 +11594,14 @@
           "shareLinkId": {
             "type": "string",
             "nullable": true
+          },
+          "sentLocale": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en"
+            ],
+            "description": "Idioma de la versión enviada; solo cuenta si el pedido hace entrar en `APPLIED` con perfil (si no, se ignora)"
           }
         }
       },
