@@ -9,10 +9,14 @@ import type {
 } from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { HiddenBadge } from '../shared/HiddenBadge';
+import { MoveHandle, MoveStatus } from '../shared/MoveHandle';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { notifyError, notifySuccess } from '../shared/use-admin-api';
 import { useEditParam } from '../shared/use-edit-param';
+import { useMoveMode, type MoveMode } from '../shared/use-move-mode';
+import { useReorderPending } from '../shared/use-reorder-mutation';
+import { VisibilitySwitch } from '../shared/VisibilitySwitch';
 import { CertificationForm, EducationForm } from './FormacionForms';
 import {
   toCertificationValues,
@@ -25,8 +29,12 @@ import {
   useDeleteCertification,
   useDeleteEducation,
   useEducation,
+  useReorderCertifications,
+  useReorderEducation,
   useSaveCertification,
   useSaveEducation,
+  useSetCertificationVisibility,
+  useSetEducationVisibility,
 } from './use-formacion-api';
 import { IconButton } from '../shared/IconButton';
 
@@ -51,22 +59,34 @@ export function FormacionPage() {
         : undefined,
     onFound: () => undefined,
   });
+  // Un solo modo mover para toda la pantalla: una fila a la vez, también entre las dos listas.
+  const reorderEducation = useReorderEducation();
+  const reorderCertifications = useReorderCertifications();
+  const move = useMoveMode({
+    onCommit: (scope, ids) =>
+      scope === 'education'
+        ? reorderEducation.mutate({ ids })
+        : reorderCertifications.mutate({ ids }),
+  });
   return (
     <>
       <PageHeader
         title="Formación"
         description="Títulos y certificaciones del sitio. Ocultá un item para sacarlo de la vista pública sin borrarlo."
       />
+      <MoveStatus message={move.announcement} />
       <div className="flex flex-col gap-8">
-        <EducationSection />
-        <CertificationsSection />
+        <EducationSection move={move} />
+        <CertificationsSection move={move} />
       </div>
     </>
   );
 }
 
-function EducationSection() {
+function EducationSection({ move }: { move: MoveMode }) {
   const education = useEducation();
+  const setVisibility = useSetEducationVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveEducation();
   const remove = useDeleteEducation();
   const [editing, setEditing] = useState<Editing<EducationFormValues> | null>(null);
@@ -131,7 +151,7 @@ function EducationSection() {
       )}
       {education.data && education.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {education.data.map((item) => (
+          {move.orderFor('education', education.data).map((item) => (
             <Row
               key={item.id}
               visible={item.visible}
@@ -140,6 +160,28 @@ function EducationSection() {
                 item.inProgress ? 'en curso' : (item.endDate ?? '—')
               }`}
               order={item.order}
+              controls={
+                <RowControls
+                  name={item.degree.es}
+                  visible={item.visible}
+                  visibilityPending={setVisibility.isPending(item.id)}
+                  onVisibleChange={(next) =>
+                    setVisibility.setVisible({ id: item.id, visible: next, name: item.degree.es })
+                  }
+                  move={
+                    education.data.length >= 2 ? (
+                      <MoveHandle
+                        move={move}
+                        scope="education"
+                        id={item.id}
+                        name={item.degree.es}
+                        ids={education.data.map((entry) => entry.id)}
+                        disabled={reorderPending}
+                      />
+                    ) : null
+                  }
+                />
+              }
               deleteTitle="Borrar formación"
               deleteDescription={`Se borrará "${item.degree.es}" de ${item.institution}. Esta acción no se puede deshacer; si solo querés sacarla del sitio, ocultala.`}
               onEdit={() => openEdit(item)}
@@ -164,8 +206,10 @@ function EducationSection() {
   );
 }
 
-function CertificationsSection() {
+function CertificationsSection({ move }: { move: MoveMode }) {
   const certifications = useCertifications();
+  const setVisibility = useSetCertificationVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveCertification();
   const remove = useDeleteCertification();
   const [editing, setEditing] = useState<Editing<CertificationFormValues> | null>(null);
@@ -233,13 +277,35 @@ function CertificationsSection() {
       )}
       {certifications.data && certifications.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {certifications.data.map((item) => (
+          {move.orderFor('certifications', certifications.data).map((item) => (
             <Row
               key={item.id}
               visible={item.visible}
               title={item.name.es}
               subtitle={item.year ? `${item.issuer} · ${item.year}` : item.issuer}
               order={item.order}
+              controls={
+                <RowControls
+                  name={item.name.es}
+                  visible={item.visible}
+                  visibilityPending={setVisibility.isPending(item.id)}
+                  onVisibleChange={(next) =>
+                    setVisibility.setVisible({ id: item.id, visible: next, name: item.name.es })
+                  }
+                  move={
+                    certifications.data.length >= 2 ? (
+                      <MoveHandle
+                        move={move}
+                        scope="certifications"
+                        id={item.id}
+                        name={item.name.es}
+                        ids={certifications.data.map((entry) => entry.id)}
+                        disabled={reorderPending}
+                      />
+                    ) : null
+                  }
+                />
+              }
               deleteTitle="Borrar certificación"
               deleteDescription={`Se borrará "${item.name.es}". Esta acción no se puede deshacer; si solo querés sacarla del sitio, ocultala.`}
               onEdit={() => openEdit(item)}
@@ -289,6 +355,8 @@ interface RowProps {
   title: string;
   subtitle: string;
   order: number;
+  /** Switch de visibilidad y **Mover** de la fila. */
+  controls: ReactNode;
   deleteTitle: string;
   deleteDescription: string;
   onEdit: () => void;
@@ -300,6 +368,7 @@ function Row({
   title,
   subtitle,
   order,
+  controls,
   deleteTitle,
   deleteDescription,
   onEdit,
@@ -320,6 +389,8 @@ function Row({
 
       <span className="text-xs text-text-dim">orden {order}</span>
 
+      {controls}
+
       <IconButton variant="outline" size="icon-sm" label={`Editar ${title}`} onClick={onEdit}>
         <Pencil aria-hidden />
       </IconButton>
@@ -336,5 +407,34 @@ function Row({
         onConfirm={onDelete}
       />
     </li>
+  );
+}
+
+interface RowControlsProps {
+  name: string;
+  visible: boolean;
+  visibilityPending: boolean;
+  onVisibleChange: (visible: boolean) => void;
+  move: ReactNode;
+}
+
+/** Switch «Visible en el portafolio» y **Mover** de una fila de Formación. */
+function RowControls({
+  name,
+  visible,
+  visibilityPending,
+  onVisibleChange,
+  move,
+}: RowControlsProps) {
+  return (
+    <>
+      <VisibilitySwitch
+        name={name}
+        visible={visible}
+        disabled={visibilityPending}
+        onChange={onVisibleChange}
+      />
+      {move}
+    </>
   );
 }

@@ -9,6 +9,8 @@ import type {
   UpdateEducationBody,
 } from '../shared/admin-types';
 import { adminKeys, invalidate } from '../shared/use-admin-api';
+import { applyOrder, expectNoContent, useReorderMutation } from '../shared/use-reorder-mutation';
+import { expectOk, useVisibilityMutation } from '../shared/use-visibility-mutation';
 
 // ── Educación ───────────────────────────────────────────────────────────────
 export function useEducation() {
@@ -97,5 +99,52 @@ export function useDeleteCertification() {
         );
     },
     onSuccess: () => invalidate(client, adminKeys.certifications),
+  });
+}
+
+// ── Visibilidad y orden desde la fila (add-inline-visibility-and-reorder) ──
+export function useSetEducationVisibility() {
+  return useVisibilityMutation({
+    queryKey: adminKeys.education,
+    request: async (id, visible) =>
+      expectOk(
+        await api.PATCH('/api/admin/education/{id}', {
+          params: { path: { id } },
+          // El PATCH es parcial: el tipo generado exige los campos con valor por omisión.
+          body: { visible } as UpdateEducationBody,
+        }),
+      ),
+  });
+}
+
+export function useReorderEducation() {
+  return useReorderMutation<AdminEducation[]>({
+    queryKey: adminKeys.education,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/education/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
+  });
+}
+
+export function useSetCertificationVisibility() {
+  return useVisibilityMutation({
+    queryKey: adminKeys.certifications,
+    request: async (id, visible) =>
+      expectOk(
+        await api.PATCH('/api/admin/certifications/{id}', {
+          params: { path: { id } },
+          // El PATCH es parcial: el tipo generado exige los campos con valor por omisión.
+          body: { visible } as UpdateCertificationBody,
+        }),
+      ),
+  });
+}
+
+export function useReorderCertifications() {
+  return useReorderMutation<AdminCertification[]>({
+    queryKey: adminKeys.certifications,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/certifications/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
   });
 }
