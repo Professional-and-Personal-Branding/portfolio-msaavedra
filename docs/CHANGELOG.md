@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-inline-visibility-and-reorder`)
+
+Visibilidad y orden desde la fila en las seis pantallas de contenido del panel. Suma ocho rutas `PUT …/order` al contrato (schema nuevo `ReorderDto`); no toca la base ni los tokens de diseño y el arranque público no cambia.
+
+- **Backend.** Ocho `PUT` de orden (experiencias, educación, certificaciones, proyectos, enlaces sociales, repositorios, categorías de skills y las skills de una categoría), cada uno con su `Reorder*UseCase`: la lista de ids debe ser una permutación exacta de las filas actuales (`checkExactPermutation`, `ReorderMismatchError` → 422), sin ids en el mensaje, y se aplica en una transacción (si una fila falta, nada cambia). Responden 204; el cuerpo lo valida `ReorderDto` (400).
+- **Visibilidad.** Cada fila trae el interruptor **Visible en el portafolio** (un `PATCH` con solo `visible`, optimista, con vuelta atrás y aviso si falla). En Experiencias, una fila que sale del filtro al ocultarla pasa el foco al interruptor de la siguiente.
+- **Modo mover.** **Mover** con flechas (en las skills, también izquierda y derecha), Inicio, Fin, Enter o **Listo** para guardar y Escape, **Cancelar**, Tab hacia fuera o un clic afuera para cancelar; anuncios en un `role="status"`; una sola fila a la vez; un solo `PUT` por movimiento, optimista y con vuelta atrás; mientras hay un `PUT` en vuelo los **Mover** se bloquean; con la sesión vencida el `PUT` se retiene y se reenvía una vez (change `add-admin-session-reauth`).
+- **Experiencias.** El orden público sigue siendo cronológico: una leyenda lo explica y **Mover** solo aparece entre las que empiezan el mismo mes; con una búsqueda o un filtro no hay **Mover**.
+- **Auditoría y manual.** `a11y:check` suma `admin-mover-item` (cero escrituras); manual con TC-60 y B4 a B7 al día, la captura `tc60-mover-item` nueva y cuatro regeneradas.
+
 ## Update — Diciembre 2026 (`add-admin-session-reauth`)
 
 Reautenticación en el lugar cuando vence la sesión del panel. Suma un campo al contrato (`expiresAt` en `GET /api/auth/me`, schema nuevo `CurrentAdminResponse`) y no toca la base ni los tokens de diseño; el arranque público no cambia.
