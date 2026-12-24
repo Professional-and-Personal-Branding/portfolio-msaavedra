@@ -365,6 +365,7 @@ El primer deploy las aplica todas sobre una base vacía. En los deploys siguient
 | 15 | `add_ai_foundation` | un tipo y dos tablas de la IA | aditiva |
 | 16 | `add_application_job_posting` | `Application.jobPostingId` y `registrationKey` (nulas), un índice único y una clave foránea `SET NULL` hacia `JobPosting` | aditiva |
 | 17 | `add_application_next_action` | `Application.nextActionAt` (`DATE`, nula) | aditiva |
+| 18 | `add_curated_profile_source_job_posting` | `CuratedProfile.sourceJobPostingId` (nula), un índice y una clave foránea `SET NULL` hacia `JobPosting` | aditiva; los perfiles que ya existen quedan sin vínculo |
 
 ### Dónde están los datos y cómo se recuperan
 
@@ -419,7 +420,7 @@ El orden importa: la API necesita la base y el poblado necesita la API migrada. 
 flowchart TD
   S1["1. Secretos al gestor"] --> S2["2. Proyecto<br/>railway init"]
   S2 --> S3["3. api vacío, secretos sellados,<br/>plan y apply<br/>(crea Postgres y web; backups después)"]
-  S3 --> S3v{"¿17 migraciones<br/>aplicadas y /health 200?"}
+  S3 --> S3v{"¿18 migraciones<br/>aplicadas y /health 200?"}
   S3v -->|no| S3f["Si algo falla<br/>de la guía"]
   S3v -->|sí| S4["4. Poblado desde la PC<br/>seed, seed:verify,<br/>admin:bootstrap<br/>Public Access off"]
   S4 --> S5["5. Servicio web (ya creado por el apply)<br/>verificar el proxy; VITE_API_URL sin definir"]

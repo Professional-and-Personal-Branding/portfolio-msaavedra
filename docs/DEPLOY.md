@@ -395,7 +395,7 @@ En la pestaña **Routing** las reglas son ordenadas, gana la primera y se evalú
 
 Un proyecto con **tres servicios**: `api`, `Postgres` y `web`. Lo que es configuración vive en el repo; en el panel solo se ponen variables y dominios. Los diagramas de todo el despliegue (topología, reparto de Caddy, flujo de una visita y del login, fases de cada deploy, variables, migraciones, respaldos y dominio) están en [`DEPLOY-ARCHITECTURE.md`](DEPLOY-ARCHITECTURE.md).
 
-Las **17 migraciones** de la 1.0.0, en orden:
+Las **18 migraciones** de la 1.0.0, en orden:
 
 1. `init`, `curated_profile_lifecycle` (aditivas).
 2. `retire_accent_color` (**destructiva**, ver abajo).
@@ -407,6 +407,7 @@ Las **17 migraciones** de la 1.0.0, en orden:
 8. `add_ai_foundation` (aditiva: un tipo y dos tablas).
 9. `add_application_job_posting` (aditiva: dos columnas nulas, un índice único y una clave foránea `SET NULL` en `Application`).
 10. `add_application_next_action` (aditiva: una columna nula `nextActionAt` en `Application`).
+11. `add_curated_profile_source_job_posting` (aditiva: `CuratedProfile.sourceJobPostingId`, nula, con un índice y una clave foránea `SET NULL` hacia `JobPosting`).
 
 Las aditivas solo agregan tablas o columnas con valor por defecto. Qué hace cada una: `DEPLOY-ARCHITECTURE.md` § 10.
 

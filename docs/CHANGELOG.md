@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-intake-smart-defaults`)
+
+Crear desde una vacante con mejores valores por defecto. Suma una ruta de lectura y un campo opcional al contrato (aditivos) y **una migración aditiva** (`add_curated_profile_source_job_posting`); sin dependencias.
+
+- **API.** `GET /api/admin/curated-profiles/base-candidates?jobPostingId=` devuelve hasta 3 perfiles base (no archivados, con `filterTags` y al menos un tag en común, por coincidencias, proporción y slug); `POST …/from-job-posting` acepta `baseProfileId` (400 «El perfil base ya no existe») y copia selección manual, tema, diseño y secciones del perfil base. El borrador sigue siendo `PRIVATE`, no enumerado y sin token. El DTO de admin suma `sourceJobPostingId`.
+- **Slug neutro.** `suggestedSlugBase` y el slug por defecto salen del puesto y los tags, sin el nombre de la empresa (`neutralSlugBase`); `computeTagCoverage` pasó a `shared/domain`.
+- **Vínculo.** `CuratedProfile.sourceJobPostingId` (nula, inmutable, solo por el panel; clave foránea `SET NULL`): borrar la vacante conserva los perfiles y las postulaciones sin el vínculo. Los perfiles que ya existían quedan sin vínculo.
+- **Panel.** Grupo «Punto de partida» con **Empezar de cero**, aviso si el slug nombra a la empresa, «Perfiles creados desde esta vacante», «Creado desde la vacante» en Publicación y `&perfil=` / `&vacante=` en **Registrar postulación**.
+- **Auditoría y manual.** `a11y:check` espera el grupo «Punto de partida» en `admin-desde-vacante-analisis` (cero escrituras); manual con TC-67, B12 y B17 al día y la captura `bo-desde-vacante` regenerada.
+
 ## Update — Diciembre 2026 (`add-dashboard-profile-filter`)
 
 Dashboard por perfil y bloque «Actividad» en Publicación. Suma `profileId` y `previous` al contrato de `GET /api/admin/analytics/views` (aditivo); **sin migraciones**, sin dependencias y sin tocar el arranque público.
