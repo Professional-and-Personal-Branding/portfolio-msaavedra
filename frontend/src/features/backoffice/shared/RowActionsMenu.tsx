@@ -57,7 +57,9 @@ export function RowActionsMenu({
   );
 
   return (
-    <DropdownMenu>
+    // No modal: un menú abierto no es `aria-modal`, así que con `modal` Radix marcaría toda la
+    // pantalla `aria-hidden` con controles enfocables adentro y axe lo cuenta como `aria-hidden-focus`.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <IconButton
           ref={setTrigger}
