@@ -151,14 +151,14 @@ describe('tarea translation.propose-en', () => {
       });
     });
 
-    it('muestra 2: prefijo [EN 2] y c1 sin dígitos (el resto los conserva)', () => {
+    it('muestra 2: prefijo [EN B] y c1 sin dígitos (el resto los conserva)', () => {
       const output = run(2);
       expect(output?.campos[0].texto).toBe(
-        '[EN 2] Desde  lideré un equipo de  personas con CI/CD en Acme Pagos.',
+        '[EN B] Desde  lideré un equipo de  personas con CI/CD en Acme Pagos.',
       );
       expect(output?.campos[1].items).toEqual([
-        '[EN 2] Reduje el tiempo de entrega un 40 %.',
-        '[EN 2] Migré a Kubernetes.',
+        '[EN B] Reduje el tiempo de entrega un 40 %.',
+        '[EN B] Migré a Kubernetes.',
       ]);
     });
 

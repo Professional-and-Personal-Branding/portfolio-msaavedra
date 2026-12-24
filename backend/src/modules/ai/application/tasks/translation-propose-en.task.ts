@@ -59,7 +59,7 @@ const inputSchema = z.object({
 /** Salida de prueba (D13): determinista, derivada de los `ref` y los textos recibidos. */
 function fakeOutput(structured: JsonValue): TranslationProposeEnOutput {
   const input = inputSchema.parse(structured);
-  const prefix = input.muestra === 2 ? '[EN 2] ' : '[EN] ';
+  const prefix = input.muestra === 2 ? '[EN B] ' : '[EN] ';
   return {
     campos: input.campos.map((campo) => {
       // La muestra 2 pierde las cifras solo en `c1`: así hay un `winner` y el resto empata.
