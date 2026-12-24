@@ -1,0 +1,13 @@
+# 6.3 capturas contra la app real (Vite 5174 + API 3301), antes de recorrer TC-61: MANUAL_CAPTURE_DISPOSABLE_DB=1 npm run manual:capture -- http://localhost:5174 --only <10 ids>
+ok tc12a-perfiles-lista.jpg  84.8 KB
+ok tc21-duplicar.jpg  71.1 KB
+ok tc19a-experiencias.jpg  81.8 KB
+ok tc20-skills.jpg  67.5 KB
+ok tc56-confirmar-borrado.jpg  72.3 KB
+ok tc61-menu-mas.jpg  85.5 KB
+ok tc61-borrar-con-impacto.jpg  71.7 KB
+ok tc26-formacion.jpg  81.2 KB
+ok tc27-proyectos.jpg  75.2 KB
+ok tc50-repositorios.jpg  85.7 KB
+
+10/10 capturas; 0 sobre 150 KB.

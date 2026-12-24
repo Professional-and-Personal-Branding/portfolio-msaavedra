@@ -211,7 +211,12 @@ const MANIFEST = [
     ruta: '/admin/perfiles',
     sesion: true,
     esperar: 'ejemplo-backend',
-    pasos: [['click', 'aria/Duplicar ejemplo-backend'], ['esperarTexto', 'Duplicar perfil curado'], ['esperar', 500]],
+    pasos: [
+      ['click', 'aria/Más acciones de ejemplo-backend'],
+      ['click', 'aria/Duplicar[role="menuitem"]'],
+      ['esperarTexto', 'Duplicar perfil curado'],
+      ['esperar', 500],
+    ],
   },
   {
     id: 'tc32-faltantes',
@@ -238,6 +243,30 @@ const MANIFEST = [
     sesion: true,
     esperar: 'Slug',
     pasos: [['esperarTexto', 'Fin de la página 1'], ['esperar', 500]],
+  },
+  {
+    // Change add-admin-session-reauth (D10 y D11): la franja de sesión por vencer y el diálogo de reautenticación.
+    // `interceptarMe` responde `GET /api/auth/me` con `expiresAt` en ahora + 4 min (el resto va a la API) y exige
+    // que no salga ningún `POST /api/auth/login`: el diálogo se abre, pero nunca se envía.
+    id: 'tc59-sesion-por-vencer',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}',
+    sesion: true,
+    interceptarMe: true,
+    esperar: 'Slug',
+    pasos: [['esperarTexto', 'Tu sesión vence a las'], ['esperar', 500]],
+  },
+  {
+    id: 'tc59-reautenticar',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}',
+    sesion: true,
+    interceptarMe: true,
+    esperar: 'Slug',
+    pasos: [
+      ['esperarTexto', 'Tu sesión vence a las'],
+      ['click', 'aria/Renovar sesión[role="button"]'],
+      ['esperarTexto', 'Renovar la sesión'],
+      ['esperar', 700],
+    ],
   },
   { id: 'tc19a-experiencias', ruta: '/admin/experiencias', sesion: true, esperar: 'Cobalto Ejemplo' },
   {
@@ -305,9 +334,37 @@ const MANIFEST = [
     ruta: '/admin/experiencias',
     sesion: true,
     esperar: 'Cobalto Ejemplo',
+    // Con el menú «Más» y el bloque de impacto ya calculado (change `add-safe-delete-with-impact`).
     pasos: [
-      ['click', 'aria/Borrar Cobalto Ejemplo'],
+      ['click', 'aria/Más acciones de Cobalto Ejemplo'],
+      ['click', 'aria/Borrar[role="menuitem"]'],
       ['esperarTexto', 'Borrar experiencia'],
+      ['esperarTexto', 'También deja de verse donde entraba por sus tags'],
+      ['esperar', 500],
+    ],
+  },
+  // Menú «Más» de una fila de Perfiles abierto (change `add-safe-delete-with-impact`, TC-61). Sin escrituras.
+  {
+    id: 'tc61-menu-mas',
+    ruta: '/admin/perfiles',
+    sesion: true,
+    esperar: 'ejemplo-backend',
+    pasos: [
+      ['click', 'aria/Más acciones de ejemplo-backend'],
+      ['esperarTexto', 'Duplicar'],
+      ['esperar', 500],
+    ],
+  },
+  // Borrado de un proyecto incluido a mano, con el impacto y «Ocultar en su lugar»; nunca confirma (TC-61).
+  {
+    id: 'tc61-borrar-con-impacto',
+    ruta: '/admin/proyectos',
+    sesion: true,
+    esperar: 'Herramienta Interna de Métricas',
+    pasos: [
+      ['click', 'aria/Más acciones de Herramienta Interna de Métricas'],
+      ['click', 'aria/Borrar[role="menuitem"]'],
+      ['esperarTexto', 'incluye este proyecto a mano'],
       ['esperar', 500],
     ],
   },
@@ -322,6 +379,19 @@ const MANIFEST = [
     pasos: [['click', 'aria/Editar Inglés'], ['esperarTexto', 'Nivel'], ['esperar', 500]],
   },
   { id: 'tc26-formacion', ruta: '/admin/formacion', sesion: true, esperar: 'Universidad Ejemplo' },
+  {
+    // Change add-inline-visibility-and-reorder (D12): el modo mover abierto en una certificación; nunca se guarda.
+    id: 'tc60-mover-item',
+    ruta: '/admin/formacion',
+    sesion: true,
+    esperar: 'Universidad Ejemplo',
+    pasos: [
+      ['click', 'aria/Mover Arquitecto de Soluciones en la Nube'],
+      ['tecla', 'ArrowDown'],
+      ['esperarTexto', 'posición 2 de'],
+      ['esperar', 500],
+    ],
+  },
   {
     id: 'bo-formacion-certificacion',
     ruta: '/admin/formacion',
@@ -607,6 +677,35 @@ async function openPage(entry) {
   return { page, context: entry.sesion ? null : context };
 }
 
+/**
+ * D10 de `add-admin-session-reauth`: responde `GET /api/auth/me` con el cuerpo real de la sesión pero con
+ * `expiresAt` en ahora + 4 min, para que aparezca la franja sin esperar; el resto de las peticiones sigue a la
+ * API. Cuenta los `POST /api/auth/login` en `page.loginPosts` (la captura exige 0).
+ */
+async function interceptMe(page) {
+  page.loginPosts = 0;
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (request.method() === 'POST' && url.pathname === '/api/auth/login') page.loginPosts++;
+    if (request.method() !== 'GET' || url.pathname !== '/api/auth/me') {
+      void request.continue().catch(() => undefined);
+      return;
+    }
+    void (async () => {
+      try {
+        const cookie = (await page.cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+        const real = await fetch(`${base}/api/auth/me`, { headers: { cookie } });
+        if (!real.ok) return void (await request.respond({ status: real.status, body: await real.text() }));
+        const body = { ...(await real.json()), expiresAt: new Date(Date.now() + 4 * 60_000).toISOString() };
+        await request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+      } catch {
+        await request.continue().catch(() => undefined);
+      }
+    })();
+  });
+}
+
 /** Abre el panel con `fetch('/api/auth/login')` desde la página: la contraseña nunca va a un campo. */
 async function loginInto(page) {
   await page.goto(`${base}/admin/login`, { waitUntil: 'networkidle0' });
@@ -859,6 +958,7 @@ for (const entry of selected) {
       if (!ids?.[slug]) throw new Error(`No existe el perfil ${slug} en la base de ejemplo`);
       return ids[slug];
     });
+    if (entry.interceptarMe) await interceptMe(page);
     await page.goto(`${base}${route}`, { waitUntil: 'networkidle0' });
     if (entry.preparar === 'enlace-de-ejemplo') {
       // El `fetch` relativo necesita el origen de la página: se crea acá y se recarga para verlo.
@@ -877,6 +977,9 @@ for (const entry of selected) {
     if (entry.impresion) await page.emulateMediaType('print');
     await settle(page);
     for (const step of entry.pasos ?? []) await runStep(page, step);
+    if (entry.interceptarMe && page.loginPosts !== 0) {
+      throw new Error(`salieron ${page.loginPosts} POST a /api/auth/login: la captura no debe enviar ningún login`);
+    }
     const file = join(OUT_DIR, `${entry.id}.jpg`);
     const fullPage = entry.recorte?.fullPage === true;
     // `altoMax` recorta una página muy larga: el tope de 150 KB por imagen manda.

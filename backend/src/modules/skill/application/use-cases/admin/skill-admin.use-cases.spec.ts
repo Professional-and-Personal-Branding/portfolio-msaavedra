@@ -1,3 +1,4 @@
+import { ReorderMismatchError } from '../../../../../shared/domain/errors';
 import {
   NewSkillCategoryProps,
   SkillCategory,
@@ -14,6 +15,8 @@ import {
   DeleteSkillCategoryUseCase,
   DeleteSkillUseCase,
   ListSkillCategoriesAdminUseCase,
+  ReorderSkillCategoriesUseCase,
+  ReorderSkillsUseCase,
   UpdateSkillCategoryUseCase,
   UpdateSkillUseCase,
 } from './skill-admin.use-cases';
@@ -61,6 +64,8 @@ function buildRepo() {
       ),
     updateSkill: jest.fn().mockImplementation((s: Skill) => Promise.resolve(s)),
     deleteSkill: jest.fn().mockImplementation((id: string) => Promise.resolve(id === 's1')),
+    applyCategoryOrder: jest.fn().mockResolvedValue(true),
+    applySkillOrder: jest.fn().mockResolvedValue(true),
   };
   return repo;
 }
@@ -145,5 +150,126 @@ describe('Skill admin use cases (spec admin-skill-crud)', () => {
     const repo = buildRepo();
     expect((await new DeleteSkillUseCase(repo).execute({ id: 's1' })).ok).toBe(true);
     expect((await new DeleteSkillUseCase(repo).execute({ id: 'zz' })).ok).toBe(false);
+  });
+});
+
+/** Repositorio mínimo para los reordenamientos: dos categorías con dos y una skill. */
+function reorderRepo(): {
+  repo: SkillCategoryRepository;
+  applyCategoryOrder: jest.Mock;
+  applySkillOrder: jest.Mock;
+} {
+  const categories = [
+    SkillCategory.create({
+      id: 'c1',
+      name: { es: 'Lenguajes' },
+      order: 0,
+      skills: [
+        Skill.create({ id: 's1', name: 'Java', tags: [], order: 0, categoryId: 'c1' }),
+        Skill.create({ id: 's2', name: 'Kotlin', tags: [], order: 1, categoryId: 'c1' }),
+      ],
+    }),
+    SkillCategory.create({
+      id: 'c2',
+      name: { es: 'Cloud' },
+      order: 1,
+      skills: [Skill.create({ id: 's3', name: 'AWS', tags: [], order: 0, categoryId: 'c2' })],
+    }),
+  ];
+  const applyCategoryOrder = jest.fn().mockResolvedValue(true);
+  const applySkillOrder = jest.fn().mockResolvedValue(true);
+  const repo: SkillCategoryRepository = {
+    findAll: jest.fn().mockResolvedValue(categories),
+    findById: jest
+      .fn()
+      .mockImplementation((id: string) =>
+        Promise.resolve(categories.find((c) => c.id === id) ?? null),
+      ),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    findSkillById: jest.fn(),
+    createSkill: jest.fn(),
+    updateSkill: jest.fn(),
+    deleteSkill: jest.fn(),
+    applyCategoryOrder,
+    applySkillOrder,
+  };
+  return { repo, applyCategoryOrder, applySkillOrder };
+}
+
+describe('ReorderSkillCategoriesUseCase (spec admin-skill-crud)', () => {
+  it('permutación válida: llama a applyCategoryOrder con los ids en orden', async () => {
+    const { repo, applyCategoryOrder } = reorderRepo();
+    const result = await new ReorderSkillCategoriesUseCase(repo).execute({ ids: ['c2', 'c1'] });
+    expect(result.ok).toBe(true);
+    expect(applyCategoryOrder).toHaveBeenCalledWith(['c2', 'c1']);
+  });
+
+  it.each([
+    ['falta una', ['c1']],
+    ['sobra una', ['c1', 'c2', 'x']],
+    ['repetida', ['c1', 'c1']],
+  ])('%s: ReorderMismatchError sin llamar a applyCategoryOrder', async (_caso, ids) => {
+    const { repo, applyCategoryOrder } = reorderRepo();
+    const result = await new ReorderSkillCategoriesUseCase(repo).execute({ ids });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+    expect(applyCategoryOrder).not.toHaveBeenCalled();
+  });
+
+  it('applyCategoryOrder en false: ReorderMismatchError', async () => {
+    const { repo, applyCategoryOrder } = reorderRepo();
+    applyCategoryOrder.mockResolvedValueOnce(false);
+    const result = await new ReorderSkillCategoriesUseCase(repo).execute({ ids: ['c1', 'c2'] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+  });
+});
+
+describe('ReorderSkillsUseCase (spec admin-skill-crud)', () => {
+  it('permutación válida de una categoría: llama a applySkillOrder con su id', async () => {
+    const { repo, applySkillOrder } = reorderRepo();
+    const result = await new ReorderSkillsUseCase(repo).execute({
+      categoryId: 'c1',
+      ids: ['s2', 's1'],
+    });
+    expect(result.ok).toBe(true);
+    expect(applySkillOrder).toHaveBeenCalledWith('c1', ['s2', 's1']);
+  });
+
+  it('categoría inexistente: SkillCategoryNotFoundError sin llamar a applySkillOrder', async () => {
+    const { repo, applySkillOrder } = reorderRepo();
+    const result = await new ReorderSkillsUseCase(repo).execute({
+      categoryId: 'no-existe',
+      ids: ['s1'],
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(SkillCategoryNotFoundError);
+    expect(applySkillOrder).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['falta una', ['s1']],
+    ['sobra una', ['s1', 's2', 'x']],
+    ['repetida', ['s1', 's1']],
+    ['de otra categoría', ['s1', 's3']],
+  ])('%s: ReorderMismatchError sin llamar a applySkillOrder', async (_caso, ids) => {
+    const { repo, applySkillOrder } = reorderRepo();
+    const result = await new ReorderSkillsUseCase(repo).execute({ categoryId: 'c1', ids });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+    expect(applySkillOrder).not.toHaveBeenCalled();
+  });
+
+  it('applySkillOrder en false: ReorderMismatchError', async () => {
+    const { repo, applySkillOrder } = reorderRepo();
+    applySkillOrder.mockResolvedValueOnce(false);
+    const result = await new ReorderSkillsUseCase(repo).execute({
+      categoryId: 'c1',
+      ids: ['s1', 's2'],
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
   });
 });

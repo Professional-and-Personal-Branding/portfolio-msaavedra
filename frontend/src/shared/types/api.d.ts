@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: 73f30d51eca2f01421c5794d12dea0e30304bd7325dd9b7efcbaa896614a873a
+// openapi-sha256: 17de7cbc60cc7f26872c4bbf91c9f606b75d231df68ac79ce49242390ce0aedb
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -183,6 +183,23 @@ export interface paths {
         head?: never;
         /** Editar certificación (parcial) */
         patch: operations["AdminCertificationController_update"];
+        trace?: never;
+    };
+    "/api/admin/certifications/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las certificaciones (lista completa, permutación exacta) */
+        put: operations["AdminCertificationController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/consistency": {
@@ -483,6 +500,23 @@ export interface paths {
         patch: operations["AdminEducationController_update"];
         trace?: never;
     };
+    "/api/admin/education/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar la formación (lista completa, permutación exacta) */
+        put: operations["AdminEducationController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/experiences": {
         parameters: {
             query?: never;
@@ -520,6 +554,23 @@ export interface paths {
         patch: operations["AdminExperienceController_update"];
         trace?: never;
     };
+    "/api/admin/experiences/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las experiencias (lista completa, permutación exacta) */
+        put: operations["AdminExperienceController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/featured-repositories": {
         parameters: {
             query?: never;
@@ -555,6 +606,23 @@ export interface paths {
         head?: never;
         /** Editar repositorio destacado (parcial) */
         patch: operations["AdminFeaturedRepositoryController_update"];
+        trace?: never;
+    };
+    "/api/admin/featured-repositories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar los repositorios destacados (lista completa, permutación exacta) */
+        put: operations["AdminFeaturedRepositoryController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/integrations": {
@@ -818,6 +886,23 @@ export interface paths {
         patch: operations["AdminProjectController_update"];
         trace?: never;
     };
+    "/api/admin/projects/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar los proyectos (lista completa, permutación exacta) */
+        put: operations["AdminProjectController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/skill-categories": {
         parameters: {
             query?: never;
@@ -853,6 +938,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/skill-categories/{categoryId}/skills/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las skills de una categoría (lista completa, permutación exacta) */
+        put: operations["AdminSkillController_reorderCategorySkills"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/skill-categories/{id}": {
         parameters: {
             query?: never;
@@ -869,6 +971,23 @@ export interface paths {
         head?: never;
         /** Editar categoría (parcial) */
         patch: operations["AdminSkillController_update"];
+        trace?: never;
+    };
+    "/api/admin/skill-categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar las categorías (lista completa, permutación exacta) */
+        put: operations["AdminSkillController_reorderAllCategories"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/skills/{id}": {
@@ -924,6 +1043,23 @@ export interface paths {
         head?: never;
         /** Editar enlace social (parcial) */
         patch: operations["AdminSocialLinkController_update"];
+        trace?: never;
+    };
+    "/api/admin/social-links/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reordenar los enlaces sociales (lista completa, permutación exacta) */
+        put: operations["AdminSocialLinkController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/admin/themes": {
@@ -2101,6 +2237,20 @@ export interface components {
              */
             title: string;
         };
+        CurrentAdminResponse: {
+            /** @example admin@example.com */
+            email: string;
+            /**
+             * Format: date-time
+             * @description Vencimiento de la sesión: el `exp` del token presentado, en ISO 8601 UTC
+             * @example 2026-12-24T09:20:00.000Z
+             */
+            expiresAt: string;
+            /** @example clx0admin */
+            id: string;
+            /** @example Manuel Saavedra */
+            name: string;
+        };
         CvConsistencyResponse: {
             /**
              * @description Mes de referencia (UTC)
@@ -2646,6 +2796,10 @@ export interface components {
             tags: string[];
             technologies: string[];
             url: string | null;
+        };
+        ReorderDto: {
+            /** @description Ids de todos los ítems de la lista, en el orden nuevo (sin repetidos). */
+            ids: string[];
         };
         ReplaceProfileDto: {
             availability?: components["schemas"]["AvailabilityDto"];
@@ -3709,6 +3863,53 @@ export interface operations {
             };
         };
     };
+    AdminCertificationController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminCvConsistencyController_run: {
         parameters: {
             query?: {
@@ -4679,6 +4880,53 @@ export interface operations {
             };
         };
     };
+    AdminEducationController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminExperienceController_list: {
         parameters: {
             query?: never;
@@ -4862,6 +5110,53 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminExperienceController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5072,6 +5367,53 @@ export interface operations {
             };
             /** @description El repositorio ya está cargado */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminFeaturedRepositoryController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6040,6 +6382,53 @@ export interface operations {
             };
         };
     };
+    AdminProjectController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminSkillController_list: {
         parameters: {
             query?: never;
@@ -6151,6 +6540,64 @@ export interface operations {
             };
         };
     };
+    AdminSkillController_reorderCategorySkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Categoría inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de las skills de la categoría */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminSkillController_remove: {
         parameters: {
             query?: never;
@@ -6220,6 +6667,53 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminSkillController_reorderAllCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de las categorías actuales */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6499,6 +6993,53 @@ export interface operations {
             };
         };
     };
+    AdminSocialLinkController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description `ids` no es una permutación exacta de la lista actual */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminThemeController_list: {
         parameters: {
             query?: never;
@@ -6604,12 +7145,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description El administrador y `expiresAt`: el `exp` del token presentado. Consultar no prolonga la sesión (no hay renovación sin la contraseña). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminResponse"];
+                    "application/json": components["schemas"]["CurrentAdminResponse"];
                 };
             };
             401: {

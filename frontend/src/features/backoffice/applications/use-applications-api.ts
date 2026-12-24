@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, apiErrorMessage, unwrap } from '@/shared/lib/api-client';
+import { api, apiErrorMessage, HttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   Application,
   ApplicationStatus,
@@ -7,11 +7,14 @@ import type {
   CreateApplicationBody,
   UpdateApplicationBody,
 } from '../shared/admin-types';
-import { adminKeys, invalidate } from '../shared/use-admin-api';
+import { adminKeys, invalidate, type FreshReadOptions } from '../shared/use-admin-api';
 import { statusQuery } from './application-status';
 
 /** Lista filtrada por estados; `undefined` trae todas. */
-export function useApplications(statuses: readonly ApplicationStatus[] | undefined) {
+export function useApplications(
+  statuses: readonly ApplicationStatus[] | undefined,
+  options: FreshReadOptions = {},
+) {
   const status = statusQuery(statuses);
   return useQuery({
     queryKey: adminKeys.applicationList(status ?? 'todas'),
@@ -21,6 +24,7 @@ export function useApplications(statuses: readonly ApplicationStatus[] | undefin
           params: { query: status ? { status } : {} },
         }),
       ),
+    ...options,
   });
 }
 
@@ -60,7 +64,11 @@ export function useDeleteApplication() {
       const result = await api.DELETE('/api/admin/applications/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.applications),
   });

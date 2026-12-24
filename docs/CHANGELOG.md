@@ -1,5 +1,35 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-safe-delete-with-impact`)
+
+Borrado que dice qué se pierde, solo en el frontend (sin cambios de contrato, de base ni de tokens; el arranque público no cambia).
+
+- **Impacto.** `computeDeleteImpact` cruza los ids con `includeIds` y `excludeIds` de `GET /api/admin/curated-profiles` (pedido al abrir el diálogo, sin caché): el diálogo de Experiencias, Skills, Formación, Proyectos y Repositorios dice qué perfiles curados lo incluyen o lo excluyen a mano, las referencias que quedan huérfanas y que deja de verse donde entraba por sus tags. La categoría de Skills muestra la cascada en el botón («Borrar categoría y sus N skills»).
+- **Perfiles.** El diálogo detalla las visitas, los enlaces de seguimiento activos y las postulaciones que quedan sin perfil vinculado (omite lo que vale cero) y ofrece **Archivar en su lugar**.
+- **Alternativas.** **Ocultar en su lugar** (un `PATCH` con solo `visible`) donde el ítem tiene visibilidad.
+- **Menú «Más».** **Borrar** (y **Duplicar** en Perfiles) pasan a un menú **Más acciones de …** no modal; el diálogo se abre al cerrarse el menú y, al borrar, el foco pasa al **Más** de la fila siguiente.
+- **Auditoría y manual.** `a11y:check` suma `admin-menu-mas` y `admin-borrar-con-impacto` (cero escrituras) y abre `admin-confirm-destructive` desde «Más»; manual con TC-61, B4 a B8, TC-21 y TC-56 al día, dos capturas nuevas y ocho regeneradas.
+
+## Update — Diciembre 2026 (`add-inline-visibility-and-reorder`)
+
+Visibilidad y orden desde la fila en las seis pantallas de contenido del panel. Suma ocho rutas `PUT …/order` al contrato (schema nuevo `ReorderDto`); no toca la base ni los tokens de diseño y el arranque público no cambia.
+
+- **Backend.** Ocho `PUT` de orden (experiencias, educación, certificaciones, proyectos, enlaces sociales, repositorios, categorías de skills y las skills de una categoría), cada uno con su `Reorder*UseCase`: la lista de ids debe ser una permutación exacta de las filas actuales (`checkExactPermutation`, `ReorderMismatchError` → 422), sin ids en el mensaje, y se aplica en una transacción (si una fila falta, nada cambia). Responden 204; el cuerpo lo valida `ReorderDto` (400).
+- **Visibilidad.** Cada fila trae el interruptor **Visible en el portafolio** (un `PATCH` con solo `visible`, optimista, con vuelta atrás y aviso si falla). En Experiencias, una fila que sale del filtro al ocultarla pasa el foco al interruptor de la siguiente.
+- **Modo mover.** **Mover** con flechas (en las skills, también izquierda y derecha), Inicio, Fin, Enter o **Listo** para guardar y Escape, **Cancelar**, Tab hacia fuera o un clic afuera para cancelar; anuncios en un `role="status"`; una sola fila a la vez; un solo `PUT` por movimiento, optimista y con vuelta atrás; mientras hay un `PUT` en vuelo los **Mover** se bloquean; con la sesión vencida el `PUT` se retiene y se reenvía una vez (change `add-admin-session-reauth`).
+- **Experiencias.** El orden público sigue siendo cronológico: una leyenda lo explica y **Mover** solo aparece entre las que empiezan el mismo mes; con una búsqueda o un filtro no hay **Mover**.
+- **Auditoría y manual.** `a11y:check` suma `admin-mover-item` (cero escrituras); manual con TC-60 y B4 a B7 al día, la captura `tc60-mover-item` nueva y cuatro regeneradas.
+
+## Update — Diciembre 2026 (`add-admin-session-reauth`)
+
+Reautenticación en el lugar cuando vence la sesión del panel. Suma un campo al contrato (`expiresAt` en `GET /api/auth/me`, schema nuevo `CurrentAdminResponse`) y no toca la base ni los tokens de diseño; el arranque público no cambia.
+
+- **Backend.** `GET /api/auth/me` devuelve `id`, `email`, `name` y `expiresAt` (ISO 8601, del `exp` del token): nunca `sv`, `iat` ni el token. `parseSessionExpiry` (dominio) y `GetCurrentAdminUseCase` rechazan con `SessionRevokedError` un token sin `exp` válido. No hay `/api/auth/refresh` ni renovación deslizante (P2 del owner).
+- **Reautenticación.** Con la sesión vencida el panel abre el `alertdialog` **Tu sesión venció** sin desmontar la pantalla (lo escrito queda como estaba). Un middleware de `openapi-fetch` retiene los `PATCH` y `PUT` a `/api/admin/*` que responden 401 y los reenvía **una sola vez** al volver a entrar; los `POST` y los `DELETE` no se reenvían y la franja dice «N acciones no se completaron: volvé a hacerlas». Las dos rutas de `preview` se reintentan (son lecturas). Si entra otra cuenta, vuelve al Dashboard.
+- **Aviso.** Desde 5 minutos antes del vencimiento una franja avisa «Tu sesión vence a las HH:MM» con **Renovar sesión**; sin cuenta regresiva, reprogramada con `setTimeout` y al volver a la pestaña. Cambiar la contraseña la reprograma con el vencimiento nuevo.
+- **Borrador.** **Ir al login** guarda una copia del borrador del constructor solo en memoria (sin `localStorage` ni `sessionStorage`) y la ficha ofrece **Recuperar / Descartar**, con aviso si el perfil cambió después; una recarga o cerrar sesión la borran.
+- **Auditoría y manual.** `a11y:check` suma `admin-sesion-por-vencer` (franja y cuadro, sin enviar ningún login) y `manual:capture` las capturas `tc59-sesion-por-vencer` y `tc59-reautenticar` con la misma interceptación de `/me`; manual con TC-59 y B1, B9, B14, § 8 y el glosario al día.
+
 ## Update — Diciembre 2026 (`add-builder-action-bar-and-preview-modes`)
 
 Barra de acciones, Ctrl/Cmd+S y modos de la vista previa del constructor, solo en el frontend (sin cambios de contrato ni de tokens; el arranque público crece 53 bytes gzip, dentro del límite de 500).

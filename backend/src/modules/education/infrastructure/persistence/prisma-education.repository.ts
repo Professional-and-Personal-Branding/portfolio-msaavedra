@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { applyOrderInTransaction } from '../../../../shared/infrastructure/persistence/apply-order';
 import { PrismaService } from '../../../../shared/infrastructure/persistence/prisma.service';
 import { Certification, NewCertificationProps } from '../../domain/entities/certification.entity';
 import { Education, NewEducationProps } from '../../domain/entities/education.entity';
@@ -67,6 +68,12 @@ export class PrismaEducationRepository implements EducationRepository {
       throw error;
     }
   }
+
+  async applyOrder(ids: readonly string[]): Promise<boolean> {
+    return applyOrderInTransaction(this.prisma, ids, (tx, id, order) =>
+      tx.education.updateMany({ where: { id }, data: { order } }),
+    );
+  }
 }
 
 @Injectable()
@@ -117,5 +124,11 @@ export class PrismaCertificationRepository implements CertificationRepository {
       if (isNotFound(error)) return false;
       throw error;
     }
+  }
+
+  async applyOrder(ids: readonly string[]): Promise<boolean> {
+    return applyOrderInTransaction(this.prisma, ids, (tx, id, order) =>
+      tx.certification.updateMany({ where: { id }, data: { order } }),
+    );
   }
 }
