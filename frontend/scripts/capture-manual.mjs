@@ -75,6 +75,23 @@ const L = '?lang=es';
 const MANIFEST = [
   // El dashboard va primero: las cargas públicas siguientes registran visitas.
   { id: 'tc18-dashboard', ruta: '/admin', sesion: true, esperar: 'Por origen', recorte: { fullPage: true } },
+  // Dashboard de un solo perfil y bloque «Actividad» (change `add-dashboard-profile-filter`, TC-66): solo lectura,
+  // con las visitas que el ejemplo siembra en los últimos días. Van antes de las cargas públicas.
+  {
+    id: 'tc66-dashboard-perfil',
+    ruta: '/admin?perfil={id:ejemplo-backend}',
+    sesion: true,
+    esperar: 'Mostrando solo',
+    pasos: [['esperarTexto', 'Por origen'], ['esperar', 400]],
+    recorte: { fullPage: true },
+  },
+  {
+    id: 'tc66-actividad',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}?tab=publicacion',
+    sesion: true,
+    esperar: 'Actividad',
+    pasos: [['esperarTexto', 'visitas de personas'], ['verSeccion', '#actividad-30-dias'], ['esperar', 500]],
+  },
   { id: 'tc11-login', ruta: '/admin/login', limpio: true },
   {
     id: 'tc11-login-error',

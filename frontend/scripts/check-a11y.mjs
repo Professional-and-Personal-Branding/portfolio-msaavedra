@@ -49,6 +49,10 @@
  * no se audita porque exigiría escribir; se recorre en TC-62.
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
+ * `admin-dashboard-perfil` (`/admin?perfil=<id de all>`, con la franja «Mostrando solo all» y las filas de «Por enlace») y
+ * `admin-builder-actividad` (`?tab=publicacion` de `all`, con la región «Actividad · últimos 30 días» y al menos una fila de
+ * enlace) son de `add-dashboard-profile-filter` (D11); las dos usan las visitas que ya siembra `seedShareLinkVisits`
+ * y exigen cero escrituras a `/api/admin/`.
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
  * se abre con `fetch('/api/auth/login')` desde la página, sin escribir la contraseña en un campo.
  * Para que `admin-postulaciones` audite una lista con filas, antes de recorrer el panel crea (por
@@ -984,6 +988,65 @@ const dashboardTablesEntry = {
 ERROR_ENTRIES['admin-dashboard-tablas'] = dashboardTablesEntry;
 
 /**
+ * Cuenta las escrituras a `/api/admin/` de una página (`page.adminWrites`). El constructor pide la
+ * vista previa con un `POST /api/admin/curated-profiles/preview`: es una lectura que viaja por POST
+ * (no guarda nada), así que no cuenta.
+ */
+async function countBuilderWrites(page) {
+  page.adminWrites = 0;
+  page.on('request', (request) => {
+    if (
+      ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+      request.url().includes('/api/admin/') &&
+      !request.url().includes('/api/admin/curated-profiles/preview')
+    )
+      page.adminWrites++;
+  });
+}
+
+/**
+ * Dashboard filtrado por perfil (change `add-dashboard-profile-filter`, D11): espera la franja
+ * «Mostrando solo all» y las filas de «Por enlace» (las visitas de `seedShareLinkVisits` son de `all`).
+ */
+ERROR_ENTRIES['admin-dashboard-perfil'] = {
+  setup: countAdminWrites,
+  async prepare(page) {
+    const ready = await waitFor(page, () => {
+      const strip = document.querySelector('[aria-label="Perfil elegido"]');
+      return Boolean(
+        strip &&
+        /Mostrando solo\s+all/.test(strip.textContent ?? '') &&
+        document.querySelectorAll('section[aria-labelledby="por-enlace"] tbody tr').length > 0,
+      );
+    });
+    const problems = ready ? [] : ['no apareció «Mostrando solo all» con filas en «Por enlace»'];
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
+ * Bloque «Actividad · últimos 30 días» de la pestaña Publicación (change
+ * `add-dashboard-profile-filter`, D11): espera la región con al menos una fila de aperturas por enlace.
+ */
+ERROR_ENTRIES['admin-builder-actividad'] = {
+  setup: countBuilderWrites,
+  async prepare(page) {
+    const ready = await waitFor(
+      page,
+      () => document.querySelectorAll('section[aria-labelledby="actividad-30-dias"] li').length > 0,
+    );
+    const problems = ready
+      ? []
+      : ['no apareció «Actividad · últimos 30 días» con filas de aperturas por enlace'];
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
  * Franja «Tu sesión vence a las HH:MM» y diálogo de reautenticación a la vista (change
  * `add-admin-session-reauth`, D10). Solo `GET /api/auth/me` se intercepta: se pide la respuesta real
  * (con la cookie de la sesión de la auditoría) y se devuelve el mismo cuerpo con `expiresAt` en ahora
@@ -1317,11 +1380,14 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   setupProblems.push(...visitProblems);
   const postingId = await seedJobPosting(session);
   const baseProfile = profileList.find((p) => p.slug === PROFILE);
+  const homeProfile = profileList.find((p) => p.slug === 'all');
   const healthProfile = profileList.find((p) => p.slug === HEALTH_AUDIT_SLUG);
   await session.close();
   const adminPages = [
     ['admin', '/admin'],
     ['admin-dashboard-tablas', '/admin'],
+    // Dashboard de un solo perfil (`all`, el que recibe las visitas con enlace de la preparación).
+    ...(homeProfile?.id ? [['admin-dashboard-perfil', `/admin?perfil=${homeProfile.id}`]] : []),
     ['admin-portada', '/admin/portada'],
     ['admin-experiencias', '/admin/experiencias'],
     ['admin-experiencias-error', '/admin/experiencias'],
@@ -1364,6 +1430,10 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ...(first?.id ? [['admin-builder-diseno', `/admin/perfiles/${first.id}?tab=diseno`]] : []),
     ...(healthProfile?.id
       ? [['admin-builder-salud', `/admin/perfiles/${healthProfile.id}?tab=publicacion`]]
+      : []),
+    // Bloque «Actividad» del perfil `all` (change `add-dashboard-profile-filter`, D11).
+    ...(homeProfile?.id
+      ? [['admin-builder-actividad', `/admin/perfiles/${homeProfile.id}?tab=publicacion`]]
       : []),
     ...(first?.id ? [['admin-builder-movil', `/admin/perfiles/${first.id}?vista=movil`]] : []),
     ...(first?.id
