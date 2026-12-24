@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: 7f61e9ca21b7453280c4260ad6ddf200cd1a4cfed3c643d190f3b2689b172fa1
+// openapi-sha256: 61471b3e44b2dadec35c2c8b33c8480910bf3c73542d8537861fd9c3f9542775
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -483,6 +483,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/curated-profiles/base-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perfiles base sugeridos para un borrador desde una vacante
+         * @description Hasta 3 perfiles no archivados cuyos `filterTags` coinciden con los términos detectados en la vacante, de cualquier visibilidad, por tags compartidos, proporción y slug. Solo lectura.
+         */
+        get: operations["AdminCuratedProfileController_baseCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/curated-profiles/from-job-posting": {
         parameters: {
             query?: never;
@@ -494,7 +514,7 @@ export interface paths {
         put?: never;
         /**
          * Crear un borrador de perfil curado desde una vacante importada
-         * @description Crea el perfil con los `filterTags` elegidos, que deben existir en el vocabulario de tus datos (tags de experiencias y proyectos visibles y de las skills). Nace PRIVATE, no enumerado, sin token y con el encabezado vacío (hereda el del perfil base). La vacante no se modifica.
+         * @description Crea el perfil con los `filterTags` elegidos, que deben existir en el vocabulario de tus datos (tags de experiencias y proyectos visibles y de las skills). Nace PRIVATE, no enumerado, sin token y con el encabezado vacío (hereda el del perfil base). Con `baseProfileId` copia la estructura de ese perfil (nunca sus textos ni su visibilidad). El slug sale del puesto o la tecnología, nunca de la empresa. Guarda el id de la vacante en `sourceJobPostingId`; la vacante no se modifica.
          */
         post: operations["AdminCuratedProfileController_createFromJobPosting"];
         delete?: never;
@@ -1495,6 +1515,8 @@ export interface components {
             sectionsOrder: string[];
             /** @example tech-lead-dotnet */
             slug: string;
+            /** @description Id de la vacante desde la que se creó; null si se creó a mano, se duplicó o la vacante se borró */
+            sourceJobPostingId: string | null;
             techFocus: string | null;
             themeId: string | null;
             themeOverrides: {
@@ -1813,6 +1835,27 @@ export interface components {
             /** @example Inmediata */
             startDate: string;
         };
+        BaseProfileCandidateResponse: {
+            /**
+             * @description Cantidad de filterTags distintos del perfil
+             * @example 3
+             */
+            filterTagCount: number;
+            id: string;
+            /** @example 2 */
+            matchedCount: number;
+            /** @description filterTags del perfil que la vacante detectó, por tag ascendente */
+            matchedTags: string[];
+            /** @example ejemplo-backend */
+            slug: string;
+            title: components["schemas"]["LocalizedTextDto"];
+            /** @enum {string} */
+            visibility: "PUBLIC" | "PRIVATE" | "PROTECTED";
+        };
+        BaseProfileCandidatesResponse: {
+            /** @description Hasta 3, por tags compartidos, proporción y slug. Excluye archivados y perfiles sin filterTags. */
+            candidates: components["schemas"]["BaseProfileCandidateResponse"][];
+        };
         CertificationResponse: {
             /** @example EJ-2023-0042 */
             credentialId: string | null;
@@ -2027,6 +2070,8 @@ export interface components {
             visibility: "PUBLIC" | "PRIVATE" | "PROTECTED";
         };
         CreateCuratedProfileFromJobPostingDto: {
+            /** @description Perfil del que se copia la estructura: includeIds, excludeIds, tema, overrides del tema, layout y secciones. No copia textos, filterTags ni visibilidad: el borrador nace PRIVATE. Sin él, los valores por defecto. Si ya no existe, 400. */
+            baseProfileId?: string;
             /**
              * @description 1 a 20 tags, sin repetidos, todos del vocabulario de tus datos
              * @example [
@@ -2038,8 +2083,8 @@ export interface components {
             /** @description Id de la vacante importada */
             jobPostingId: string;
             /**
-             * @description Slug kebab-case. Sin él se arma con la empresa y el puesto, con el primer sufijo libre.
-             * @example acme-ejemplo-tech-lead
+             * @description Slug kebab-case. Sin él se arma con el puesto o la tecnología, nunca con la empresa, con el primer sufijo libre.
+             * @example tech-lead-java
              */
             slug?: string;
             /**
@@ -2684,7 +2729,10 @@ export interface components {
             coverage: components["schemas"]["TagCoverageResponse"];
             /** @description Hasta 8; siempre dentro del vocabulario de tags de tus datos, sin repetidos */
             suggestedFilterTags: string[];
-            /** @example acme-ejemplo-tech-lead-backend */
+            /**
+             * @description Base de slug neutra: el puesto sin la empresa, o el primer tag sugerido, o «perfil»
+             * @example tech-lead-backend
+             */
             suggestedSlugBase: string;
             /** @description Hasta 120 caracteres */
             suggestedTitle: string;
@@ -4931,6 +4979,55 @@ export interface operations {
             };
         };
     };
+    AdminCuratedProfileController_baseCandidates: {
+        parameters: {
+            query: {
+                /** @description Id de la vacante importada */
+                jobPostingId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseProfileCandidatesResponse"];
+                };
+            };
+            /** @description Falta `jobPostingId` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Sin Bearer válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description La vacante no existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
     AdminCuratedProfileController_createFromJobPosting: {
         parameters: {
             query?: never;
@@ -4952,7 +5049,7 @@ export interface operations {
                     "application/json": components["schemas"]["AdminCuratedProfileResponse"];
                 };
             };
-            /** @description Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido */
+            /** @description Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido; el perfil base ya no existe */
             400: {
                 headers: {
                     [name: string]: unknown;

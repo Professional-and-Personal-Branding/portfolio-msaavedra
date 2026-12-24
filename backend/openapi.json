@@ -1625,7 +1625,7 @@
     },
     "/api/admin/curated-profiles/from-job-posting": {
       "post": {
-        "description": "Crea el perfil con los `filterTags` elegidos, que deben existir en el vocabulario de tus datos (tags de experiencias y proyectos visibles y de las skills). Nace PRIVATE, no enumerado, sin token y con el encabezado vacío (hereda el del perfil base). La vacante no se modifica.",
+        "description": "Crea el perfil con los `filterTags` elegidos, que deben existir en el vocabulario de tus datos (tags de experiencias y proyectos visibles y de las skills). Nace PRIVATE, no enumerado, sin token y con el encabezado vacío (hereda el del perfil base). Con `baseProfileId` copia la estructura de ese perfil (nunca sus textos ni su visibilidad). El slug sale del puesto o la tecnología, nunca de la empresa. Guarda el id de la vacante en `sourceJobPostingId`; la vacante no se modifica.",
         "operationId": "AdminCuratedProfileController_createFromJobPosting",
         "parameters": [],
         "requestBody": {
@@ -1650,7 +1650,7 @@
             }
           },
           "400": {
-            "description": "Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido",
+            "description": "Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido; el perfil base ya no existe",
             "content": {
               "application/json": {
                 "schema": {
@@ -1696,6 +1696,74 @@
           }
         ],
         "summary": "Crear un borrador de perfil curado desde una vacante importada",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/curated-profiles/base-candidates": {
+      "get": {
+        "description": "Hasta 3 perfiles no archivados cuyos `filterTags` coinciden con los términos detectados en la vacante, de cualquier visibilidad, por tags compartidos, proporción y slug. Solo lectura.",
+        "operationId": "AdminCuratedProfileController_baseCandidates",
+        "parameters": [
+          {
+            "name": "jobPostingId",
+            "required": true,
+            "in": "query",
+            "description": "Id de la vacante importada",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseProfileCandidatesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta `jobPostingId`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin Bearer válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La vacante no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Perfiles base sugeridos para un borrador desde una vacante",
         "tags": [
           "admin"
         ]
@@ -8764,8 +8832,12 @@
           },
           "slug": {
             "type": "string",
-            "description": "Slug kebab-case. Sin él se arma con la empresa y el puesto, con el primer sufijo libre.",
-            "example": "acme-ejemplo-tech-lead"
+            "description": "Slug kebab-case. Sin él se arma con el puesto o la tecnología, nunca con la empresa, con el primer sufijo libre.",
+            "example": "tech-lead-java"
+          },
+          "baseProfileId": {
+            "type": "string",
+            "description": "Perfil del que se copia la estructura: includeIds, excludeIds, tema, overrides del tema, layout y secciones. No copia textos, filterTags ni visibilidad: el borrador nace PRIVATE. Sin él, los valores por defecto. Si ya no existe, 400."
           }
         },
         "required": [
@@ -8866,6 +8938,11 @@
             "type": "string",
             "nullable": true
           },
+          "sourceJobPostingId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Id de la vacante desde la que se creó; null si se creó a mano, se duplicó o la vacante se borró"
+          },
           "listed": {
             "type": "boolean",
             "description": "Se enumera en el listado público, el menú y el sitemap"
@@ -8905,11 +8982,75 @@
           "sectionsHidden",
           "visibility",
           "accessToken",
+          "sourceJobPostingId",
           "listed",
           "archivedAt",
           "views",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "BaseProfileCandidateResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "example": "ejemplo-backend"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE",
+              "PROTECTED"
+            ]
+          },
+          "matchedTags": {
+            "description": "filterTags del perfil que la vacante detectó, por tag ascendente",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "matchedCount": {
+            "type": "number",
+            "example": 2
+          },
+          "filterTagCount": {
+            "type": "number",
+            "example": 3,
+            "description": "Cantidad de filterTags distintos del perfil"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "visibility",
+          "matchedTags",
+          "matchedCount",
+          "filterTagCount"
+        ]
+      },
+      "BaseProfileCandidatesResponse": {
+        "type": "object",
+        "properties": {
+          "candidates": {
+            "description": "Hasta 3, por tags compartidos, proporción y slug. Excluye archivados y perfiles sin filterTags.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BaseProfileCandidateResponse"
+            }
+          }
+        },
+        "required": [
+          "candidates"
         ]
       },
       "CreateCuratedProfileDto": {
@@ -10771,7 +10912,8 @@
           },
           "suggestedSlugBase": {
             "type": "string",
-            "example": "acme-ejemplo-tech-lead-backend"
+            "example": "tech-lead-backend",
+            "description": "Base de slug neutra: el puesto sin la empresa, o el primer tag sugerido, o «perfil»"
           }
         },
         "required": [
