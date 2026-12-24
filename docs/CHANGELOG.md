@@ -1,5 +1,14 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-builder-action-bar-and-preview-modes`)
+
+Barra de acciones, Ctrl/Cmd+S y modos de la vista previa del constructor, solo en el frontend (sin cambios de contrato ni de tokens; el arranque público crece 53 bytes gzip, dentro del límite de 500).
+
+- **Barra fija y atajo.** El constructor guarda desde una `StickyActionBar` (**Volver** y **Guardar**, deshabilitado sin cambios) y con **Ctrl/Cmd+S**, que valen también en la Portada y en los diez formularios en diálogo. `SaveShortcutProvider` mantiene una pila de registros: solo el último montado (el diálogo sobre la pantalla) atiende la tecla, la tecla se intercepta siempre que haya un registro (el navegador no abre «Guardar como») y se ignora con un aviso de cambios sin guardar abierto. Un candado evita guardados duplicados y un 409 deja el perfil con cambios.
+- **Vista previa fija.** Desde 1280 px queda a la derecha mientras se baja por el editor; por debajo, un conmutador **Editar / Vista previa** (`SegmentedControl`) muestra una columna por vez.
+- **Modos de la vista previa.** `?vista=escritorio|movil|impresion` y `?papel=a4|carta`: **Móvil** es un `iframe` sin `src` de 375 × 812 px (con los estilos del panel copiados, en modo estándar, sin animaciones de entrada dentro del marco y escalado para entrar); **Impresión** reutiliza `PrintableSheet` con `presentation="screen"` sobre una hoja A4 o Carta, con «Fin de la página 1» y un aviso de una hoja que es un **cálculo aproximado** (`print:check` sigue mandando). Cambiar de modo no pide nada al servidor.
+- **Auditoría y manual.** `a11y:check` suma `admin-builder-movil` (con axe dentro del marco) y `admin-builder-impresion`; el lienzo desplazable es alcanzable con el teclado. Manual con TC-58 y B3, B4 a B7, B9, B12, B13 y B15 al día, dos capturas nuevas y las del constructor regeneradas.
+
 ## Update — Diciembre 2026 (`add-admin-list-toolbar`)
 
 Búsqueda, filtros y agrupación en la URL de los listados del panel, solo en el frontend (sin cambios de contrato, tokens ni del arranque público; filtrado en el cliente).
