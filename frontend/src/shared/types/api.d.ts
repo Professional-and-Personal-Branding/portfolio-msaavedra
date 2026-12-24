@@ -1,6 +1,6 @@
 /* eslint-disable */
 // Generado por `npm run api:types` desde backend/openapi.json. NO editar a mano.
-// openapi-sha256: ef898356139d9eb9190a584e6302e6c70670670fb1ec1e661b50be738073767e
+// openapi-sha256: 7f61e9ca21b7453280c4260ad6ddf200cd1a4cfed3c643d190f3b2689b172fa1
 export interface paths {
     "/api/admin/ai/smoke": {
         parameters: {
@@ -51,7 +51,7 @@ export interface paths {
         };
         /**
          * Visitas de personas agregadas por perfil, idioma, día y origen, y conteo por tipo
-         * @description El rango `from`/`to` es cerrado: `to=hoy` incluye las visitas del día en curso. El origen se normaliza al host del `referrer` guardado; las visitas desde el propio sitio cuentan como `interno`. `total` y los desgloses cuentan solo las visitas de personas (`HUMAN`); `byKind` cuenta todas las del rango, también las propias (`OWNER`) y las de bots (`BOT`). `byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal.
+         * @description El rango `from`/`to` es cerrado: `to=hoy` incluye las visitas del día en curso. El origen se normaliza al host del `referrer` guardado; las visitas desde el propio sitio cuentan como `interno`. `total` y los desgloses cuentan solo las visitas de personas (`HUMAN`); `byKind` cuenta todas las del rango, también las propias (`OWNER`) y las de bots (`BOT`). `byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal. Con `profileId`, todo el agregado se limita a ese perfil.
          */
         get: operations["AdminAnalyticsController_views"];
         put?: never;
@@ -1889,6 +1889,8 @@ export interface components {
             views: number;
         };
         CountBySlug: {
+            /** @description Id del perfil curado */
+            profileId: string;
             slug: string;
             views: number;
         };
@@ -2888,6 +2890,14 @@ export interface components {
             /** @default 0 */
             yearsOfExperience: number;
         };
+        PreviousPeriodResponse: {
+            /** @example 2026-10-25T00:00:00.000Z */
+            from: string;
+            /** @example 2026-11-23T23:59:59.999Z */
+            to: string;
+            /** @description Visitas de personas (`HUMAN`) del período anterior */
+            total: number;
+        };
         ProfileResponse: {
             availability: components["schemas"]["AvailabilityResponse"];
             /** @example correo@example.com */
@@ -2929,6 +2939,8 @@ export interface components {
             /** @description Visitas de personas (`HUMAN`) con portal (el del enlace o `?src=`), descendente. Las visitas sin portal no forman una fila: la suma es menor o igual que `total` */
             bySource: components["schemas"]["CountBySource"][];
             from: string;
+            /** @description Período inmediatamente anterior, de la misma longitud que el pedido y con el mismo filtro de perfil; solo el total de visitas de personas (`HUMAN`) */
+            previous: components["schemas"]["PreviousPeriodResponse"];
             to: string;
             /** @description Solo visitas de personas (`HUMAN`) del rango */
             total: number;
@@ -3523,6 +3535,8 @@ export interface operations {
             query?: {
                 /** @description ISO 8601; default: hace 30 días. Una fecha sin hora empieza a su medianoche UTC */
                 from?: string;
+                /** @description Id del perfil curado: limita todo el agregado (también `byKind` y `previous`) a ese perfil. Un perfil archivado responde con sus visitas; un id que no existe, 404 */
+                profileId?: string;
                 /** @description ISO 8601; default: ahora. El rango es cerrado: una fecha sin hora incluye ese día completo */
                 to?: string;
             };
@@ -3549,6 +3563,15 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description El perfil de `profileId` no existe */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

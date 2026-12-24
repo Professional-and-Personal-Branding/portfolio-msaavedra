@@ -3307,7 +3307,7 @@
     },
     "/api/admin/analytics/views": {
       "get": {
-        "description": "El rango `from`/`to` es cerrado: `to=hoy` incluye las visitas del día en curso. El origen se normaliza al host del `referrer` guardado; las visitas desde el propio sitio cuentan como `interno`. `total` y los desgloses cuentan solo las visitas de personas (`HUMAN`); `byKind` cuenta todas las del rango, también las propias (`OWNER`) y las de bots (`BOT`). `byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal.",
+        "description": "El rango `from`/`to` es cerrado: `to=hoy` incluye las visitas del día en curso. El origen se normaliza al host del `referrer` guardado; las visitas desde el propio sitio cuentan como `interno`. `total` y los desgloses cuentan solo las visitas de personas (`HUMAN`); `byKind` cuenta todas las del rango, también las propias (`OWNER`) y las de bots (`BOT`). `byShareLink` y `bySource` cuentan las visitas de personas atribuidas a un enlace de seguimiento o a un portal. Con `profileId`, todo el agregado se limita a ese perfil.",
         "operationId": "AdminAnalyticsController_views",
         "parameters": [
           {
@@ -3327,6 +3327,16 @@
             "description": "ISO 8601; default: ahora. El rango es cerrado: una fecha sin hora incluye ese día completo",
             "schema": {
               "example": "2026-09-07",
+              "type": "string"
+            }
+          },
+          {
+            "name": "profileId",
+            "required": false,
+            "in": "query",
+            "description": "Id del perfil curado: limita todo el agregado (también `byKind` y `previous`) a ese perfil. Un perfil archivado responde con sus visitas; un id que no existe, 404",
+            "schema": {
+              "maxLength": 64,
               "type": "string"
             }
           }
@@ -3354,6 +3364,16 @@
           },
           "401": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El perfil de `profileId` no existe",
             "content": {
               "application/json": {
                 "schema": {
@@ -9401,6 +9421,10 @@
       "CountBySlug": {
         "type": "object",
         "properties": {
+          "profileId": {
+            "type": "string",
+            "description": "Id del perfil curado"
+          },
           "slug": {
             "type": "string"
           },
@@ -9409,6 +9433,7 @@
           }
         },
         "required": [
+          "profileId",
           "slug",
           "views"
         ]
@@ -9547,6 +9572,28 @@
           "views"
         ]
       },
+      "PreviousPeriodResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2026-10-25T00:00:00.000Z"
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-11-23T23:59:59.999Z"
+          },
+          "total": {
+            "type": "number",
+            "description": "Visitas de personas (`HUMAN`) del período anterior"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "total"
+        ]
+      },
       "ProfileViewsResponse": {
         "type": "object",
         "properties": {
@@ -9608,6 +9655,14 @@
             "items": {
               "$ref": "#/components/schemas/CountBySource"
             }
+          },
+          "previous": {
+            "description": "Período inmediatamente anterior, de la misma longitud que el pedido y con el mismo filtro de perfil; solo el total de visitas de personas (`HUMAN`)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreviousPeriodResponse"
+              }
+            ]
           }
         },
         "required": [
@@ -9620,7 +9675,8 @@
           "byReferrer",
           "byKind",
           "byShareLink",
-          "bySource"
+          "bySource",
+          "previous"
         ]
       },
       "AdminEducationResponse": {
