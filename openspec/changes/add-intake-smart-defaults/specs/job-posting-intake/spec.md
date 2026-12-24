@@ -77,3 +77,14 @@ La vacante abierta SHALL listar en «Perfiles creados desde esta vacante» los p
 #### Scenario: Sin perfiles
 - **WHEN** la vacante no tiene perfiles creados desde ella
 - **THEN** el bloque no aparece
+
+### Requirement: Confirmación de borrar una vacante
+La confirmación de **Borrar** de una vacante importada SHALL decir «Se borra la vacante importada y su análisis. Los perfiles curados creados desde ella se conservan sin el vínculo, y sus postulaciones también.» Borrar la vacante MUST dejar en nulo `sourceJobPostingId` de esos perfiles (clave foránea `SET NULL`) sin borrarlos.
+
+#### Scenario: Texto de la confirmación
+- **WHEN** el owner pulsa **Borrar** en una vacante importada
+- **THEN** el diálogo muestra el texto de la confirmación, literal
+
+#### Scenario: Perfiles conservados
+- **WHEN** el owner confirma el borrado de una vacante con un perfil creado desde ella
+- **THEN** el perfil sigue en la lista con `sourceJobPostingId` en `null`

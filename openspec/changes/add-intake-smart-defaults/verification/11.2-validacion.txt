@@ -1,0 +1,2 @@
+openspec validate add-intake-smart-defaults --strict: válido.
+openspec validate --all --strict: Totals: 61 passed, 0 failed.

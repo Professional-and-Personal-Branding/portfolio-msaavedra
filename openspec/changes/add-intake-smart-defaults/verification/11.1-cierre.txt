@@ -1,0 +1,3 @@
+backend: lint limpio; tsc --noEmit limpio; jest 212 suites / 2793 tests; test:e2e (--runInBand, base descartable migrada con las 18 migraciones y sembrada con cv-data.json) 40 suites / 625 tests; openapi:export 76 rutas, 127 schemas, sin diferencias.
+frontend: api:types sin diferencias; lint limpio; tsc -b limpio; vitest 153 archivos / 2017 tests; build ok; perf:budget 151,2 KB de 155; manual:check ok (67 casos, 79 imágenes, index.html 518 KB).
+prisma validate ok; seed + seed:verify sobre una base descartable vacía: «La base coincide con cv-data.json».
