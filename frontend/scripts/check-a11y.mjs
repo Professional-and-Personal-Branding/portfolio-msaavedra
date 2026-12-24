@@ -20,6 +20,8 @@
  * entorno: sin él (p. ej. producción, sin proveedores) la entrada audita la pantalla tal cual está.
  * `admin-skills-error` (categoría vacía, sin POST), `admin-404` (`/admin/no-existe`) y `admin-builder-diseno`
  * (`?tab=diseno`, con recorrido de teclado) son de `fix-admin-quick-frictions` (D11).
+ * `admin-confirm-destructive` (diálogo «Borrar experiencia» abierto, sin ningún DELETE) y `admin-icon-tooltip`
+ * (el tooltip aparece al dar foco con el teclado a un botón de solo ícono) son de `add-admin-ui-kit` (D9).
  * `admin-desde-vacante-error` es el formulario de «Crear desde una vacante» enviado vacío (validación
  * del cliente, sin ningún POST; change `add-job-posting-intake`).
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
@@ -465,6 +467,62 @@ const ERROR_ENTRIES = {
     },
   },
   'admin-integraciones-error': credentialErrorEntry(),
+  // Confirmación destructiva abierta (change `add-admin-ui-kit`, D9): pulsa el primer «Borrar …» de
+  // Experiencias, espera el diálogo «Borrar experiencia» y exige cero DELETE (nunca se confirma).
+  'admin-confirm-destructive': {
+    async setup(page) {
+      page.adminDeletes = 0;
+      page.on('request', (request) => {
+        if (request.method() === 'DELETE' && request.url().includes('/api/admin/'))
+          page.adminDeletes++;
+      });
+    },
+    async prepare(page) {
+      const clicked = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('button')].find((b) =>
+          (b.getAttribute('aria-label') ?? '').startsWith('Borrar '),
+        );
+        button?.click();
+        return Boolean(button);
+      });
+      if (!clicked) return ['no hay ningún botón «Borrar …»'];
+      const seen = await waitFor(page, () =>
+        [...document.querySelectorAll('[role="alertdialog"]')].some((d) =>
+          /Borrar experiencia/.test(d.textContent ?? ''),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const problems = seen ? [] : ['no se abrió la confirmación «Borrar experiencia»'];
+      if (page.adminDeletes !== 0) problems.push(`salieron ${page.adminDeletes} DELETE a /api/admin/`);
+      return problems;
+    },
+  },
+  // Tooltip de un botón de solo ícono (change `add-admin-ui-kit`, D9): da foco con el teclado al primer
+  // «Editar …» de Perfiles y espera `role="tooltip"` con ese mismo texto en 5 s.
+  'admin-icon-tooltip': {
+    async prepare(page) {
+      let label = null;
+      for (let i = 0; i < 80 && !label; i++) {
+        await page.keyboard.press('Tab');
+        label = await page.evaluate(() => {
+          const name = document.activeElement?.getAttribute('aria-label') ?? '';
+          return name.startsWith('Editar ') ? name : null;
+        });
+      }
+      if (!label) return ['el teclado no llegó a ningún botón «Editar …»'];
+      const seen = await waitFor(
+        page,
+        (text) =>
+          [...document.querySelectorAll('[role="tooltip"]')].some(
+            (t) => t.textContent?.trim() === text,
+          ),
+        label,
+      );
+      // Espera a que termine el fundido de entrada: axe medido a mitad de la animación ve el contraste a medias.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return seen ? [] : [`no apareció el tooltip «${label}» al dar foco`];
+    },
+  },
   // Crear desde una vacante: «Analizar vacante» con la URL vacía valida en el cliente y no sale
   // ningún POST (no hay importación ni red).
   'admin-desde-vacante-error': {
@@ -747,6 +805,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-portada', '/admin/portada'],
     ['admin-experiencias', '/admin/experiencias'],
     ['admin-experiencias-error', '/admin/experiencias'],
+    ['admin-confirm-destructive', '/admin/experiencias'],
     ['admin-skills', '/admin/skills'],
     ['admin-skills-error', '/admin/skills'],
     ['admin-404', '/admin/no-existe'],
@@ -754,6 +813,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-proyectos', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
     ['admin-perfiles', '/admin/perfiles'],
+    ['admin-icon-tooltip', '/admin/perfiles'],
     ['admin-postulaciones', '/admin/postulaciones?estado=todas'],
     ['admin-postulaciones-error', '/admin/postulaciones'],
     ['admin-desde-vacante', '/admin/perfiles/desde-vacante'],
