@@ -36,11 +36,14 @@ import {
   notifySuccess,
   useArchiveCuratedProfile,
   useCuratedProfilesAdmin,
+  useCuratedProfilesHealth,
   useDeleteCuratedProfile,
   useDuplicateCuratedProfile,
   useShareLinks,
 } from '../shared/use-admin-api';
 import { IconButton } from '../shared/IconButton';
+import type { CuratedProfileHealthSummary } from '../shared/admin-types';
+import { HealthBadge } from './HealthBadge';
 import {
   DEFAULT_PROFILE_STATE,
   filterProfiles,
@@ -60,6 +63,9 @@ const VISIBILITY_META: Record<Visibility, { label: string; icon: typeof Eye }> =
 /** Listado de perfiles curados (spec `curated-profile-builder`). */
 export function ProfilesPage() {
   const profiles = useCuratedProfilesAdmin();
+  // Una sola petición para todo el listado; si falla, las filas quedan sin semáforo y sin aviso.
+  const health = useCuratedProfilesHealth().data;
+  const healthById = useMemo(() => new Map(health?.map((item) => [item.id, item]) ?? []), [health]);
   const remove = useDeleteCuratedProfile();
   const duplicate = useDuplicateCuratedProfile();
   const archive = useArchiveCuratedProfile();
@@ -102,6 +108,7 @@ export function ProfilesPage() {
   const focus = useRowFocusAfterRemoval(rowIds, () => emptyAction.current);
 
   const rowActions = (profile: AdminCuratedProfile) => ({
+    health: healthById.get(profile.id),
     focus,
     deleting: remove.isPending && remove.variables === profile.id,
     // Con *Activos*, archivar saca la fila de la lista: el foco pasa a la vecina.
@@ -246,6 +253,7 @@ export function ProfilesPage() {
 
 interface ProfileRowProps {
   profile: AdminCuratedProfile;
+  health: CuratedProfileHealthSummary | undefined;
   focus: RowFocus;
   deleting: boolean;
   archiveLeavesList: boolean;
@@ -293,6 +301,7 @@ function ProfileLossDetails({ profile }: { profile: AdminCuratedProfile }) {
 
 function ProfileRow({
   profile,
+  health,
   focus,
   deleting,
   archiveLeavesList,
@@ -317,6 +326,7 @@ function ProfileRow({
               Archivado
             </Badge>
           )}
+          {!profile.archivedAt && health && <HealthBadge health={health} />}
           {!profile.listed && (
             <Badge variant="outline" className="gap-1 text-text-muted">
               <EyeOff className="size-3" aria-hidden />

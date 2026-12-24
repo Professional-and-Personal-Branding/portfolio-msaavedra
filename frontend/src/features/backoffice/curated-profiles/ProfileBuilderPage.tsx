@@ -58,6 +58,7 @@ import {
 } from '../shared/use-admin-api';
 import { useProjects, useRepositories } from '../proyectos/use-proyectos-api';
 import { draftKey, useDraftRecoveryStore } from './draft-recovery-store';
+import { HealthPanel } from './HealthPanel';
 import { MissingTranslationsNotice } from './MissingTranslationsNotice';
 import { PreviewPanel } from './PreviewPanel';
 import { PAPER_SIZES, PREVIEW_MODES } from './preview-modes';
@@ -747,6 +748,8 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                 pending={preview.isPlaceholderData}
               />
             </div>
+
+            <HealthPanel profile={savedRef} dirty={dirty} />
 
             <ResumeDownload profile={savedRef} dirty={dirty} />
 
