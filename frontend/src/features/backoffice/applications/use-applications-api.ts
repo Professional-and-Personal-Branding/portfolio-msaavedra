@@ -1,17 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, apiErrorMessage, unwrap } from '@/shared/lib/api-client';
+import { api, apiErrorMessage, HttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   Application,
   ApplicationStatus,
   ApplicationSummary,
   CreateApplicationBody,
+  RegisterApplicationBody,
+  RegisterApplicationResult,
   UpdateApplicationBody,
 } from '../shared/admin-types';
-import { adminKeys, invalidate } from '../shared/use-admin-api';
+import { adminKeys, invalidate, type FreshReadOptions } from '../shared/use-admin-api';
 import { statusQuery } from './application-status';
 
 /** Lista filtrada por estados; `undefined` trae todas. */
-export function useApplications(statuses: readonly ApplicationStatus[] | undefined) {
+export function useApplications(
+  statuses: readonly ApplicationStatus[] | undefined,
+  options: FreshReadOptions = {},
+) {
   const status = statusQuery(statuses);
   return useQuery({
     queryKey: adminKeys.applicationList(status ?? 'todas'),
@@ -21,6 +26,7 @@ export function useApplications(statuses: readonly ApplicationStatus[] | undefin
           params: { query: status ? { status } : {} },
         }),
       ),
+    ...options,
   });
 }
 
@@ -53,6 +59,20 @@ export function useSaveApplication() {
   });
 }
 
+/**
+ * Registro en un paso (D1): sin reintentos automáticos; un 401 no se reenvía (change 5) y al
+ * volver a pulsar sale la misma `registrationKey`, así que el servidor no duplica nada.
+ */
+export function useRegisterApplication() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: RegisterApplicationBody): Promise<RegisterApplicationResult> =>
+      unwrap(await api.POST('/api/admin/applications/register', { body })),
+    retry: false,
+    onSuccess: () => invalidate(client, adminKeys.applications),
+  });
+}
+
 export function useDeleteApplication() {
   const client = useQueryClient();
   return useMutation({
@@ -60,7 +80,11 @@ export function useDeleteApplication() {
       const result = await api.DELETE('/api/admin/applications/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.applications),
   });

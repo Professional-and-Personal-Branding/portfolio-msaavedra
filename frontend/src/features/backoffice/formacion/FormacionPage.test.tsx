@@ -11,6 +11,7 @@ import {
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { chooseFromRowMenu } from '@/test/row-menu';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -146,11 +147,11 @@ describe('FormacionPage', () => {
 
     await openPage();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Arquitecto Cloud' }));
+    await chooseFromRowMenu(user, 'Arquitecto Cloud', 'Borrar');
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
     expect(deleted).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Arquitecto Cloud' }));
+    await chooseFromRowMenu(user, 'Arquitecto Cloud', 'Borrar');
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Arquitecto Cloud');
     await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));

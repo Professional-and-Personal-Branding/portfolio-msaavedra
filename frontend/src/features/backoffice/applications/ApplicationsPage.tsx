@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -14,18 +15,24 @@ import {
 import { SESSION_QUERY_KEY } from '@/app/query-client';
 import { formatCount } from '@/shared/i18n/plural';
 import { isHttpError } from '@/shared/lib/api-client';
-import type { Application, CreateApplicationBody } from '../shared/admin-types';
+import { useJobPosting } from '../job-postings/use-job-postings-api';
+import type {
+  Application,
+  CreateApplicationBody,
+  RegisterApplicationBody,
+  RegisterApplicationResult,
+} from '../shared/admin-types';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { FilterSelect } from '../shared/FilterSelect';
 import { ListToolbar } from '../shared/ListToolbar';
 import { NoResults } from '../shared/NoResults';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
-import { notifyError, notifySuccess } from '../shared/use-admin-api';
+import { notifyError, notifySuccess, useCuratedProfilesAdmin } from '../shared/use-admin-api';
 import { useClearParams } from '../shared/use-clear-params';
 import { useSearchParamText } from '../shared/use-search-param-text';
 import { useViewParam } from '../shared/use-view-param';
-import { APPLICATION_MESSAGES } from './application-form';
+import { APPLICATION_MESSAGES, registerErrorMessage } from './application-form';
 import {
   DEFAULT_FILTER,
   FILTER_OPTIONS,
@@ -40,7 +47,13 @@ import {
 } from './application-status';
 import { ApplicationDialog } from './ApplicationDialog';
 import { downloadApplicationsCsv } from './download-csv';
-import { useApplications, useDeleteApplication, useSaveApplication } from './use-applications-api';
+import {
+  useApplications,
+  useDeleteApplication,
+  useRegisterApplication,
+  useSaveApplication,
+} from './use-applications-api';
+import { prefillFromJobPosting, prefillFromProfile } from './registration-prefill';
 import { IconButton } from '../shared/IconButton';
 import { StatusBadge } from '../shared/StatusBadge';
 
@@ -50,6 +63,9 @@ interface Editing {
 }
 
 const EXPORT_ERROR = 'No se pudo exportar. Intentá de nuevo.';
+
+/** Parámetros de entrada al diálogo de alta: se quitan todos al cerrarlo (D10). */
+const ENTRY_PARAMS = ['nueva', 'vacante', 'perfil'] as const;
 
 /** CRM personal de postulaciones (change `add-application-tracking`). Solo panel: nada se publica. */
 export function ApplicationsPage() {
@@ -63,14 +79,24 @@ export function ApplicationsPage() {
   );
   const [query, setQuery] = useSearchParamText('q');
   const clearFilters = useClearParams(['q', 'estado']);
+  // Entrada desde una vacante o desde Publicación (D10): `?nueva=1&vacante=&perfil=`.
+  const [params] = useSearchParams();
+  const clearEntry = useClearParams(ENTRY_PARAMS);
+  const wantsNew = params.get('nueva') === '1';
+  const postingParam = wantsNew ? params.get('vacante') : null;
+  const profileParam = wantsNew ? params.get('perfil') : null;
+  const posting = useJobPosting(postingParam);
+  const profiles = useCuratedProfilesAdmin({ enabled: profileParam !== null });
   const statuses = filterStatuses(filter);
   const applications = useApplications(statuses);
   const save = useSaveApplication();
+  const register = useRegisterApplication();
   const remove = useDeleteApplication();
   const client = useQueryClient();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [registered, setRegistered] = useState<RegisterApplicationResult | null>(null);
 
   const deferredQuery = useDeferredValue(query);
   const all = applications.data;
@@ -84,18 +110,67 @@ export function ApplicationsPage() {
     setEditing(next);
   };
 
+  // El alta que pide la URL espera a la vacante y a la lista de perfiles, así el formulario nace
+  // ya precargado (los valores iniciales de React Hook Form se leen una sola vez).
+  const entryReady =
+    wantsNew &&
+    (postingParam === null || !posting.isPending) &&
+    (profileParam === null || !profiles.isPending);
+  const entry = useMemo(() => {
+    if (!entryReady) return null;
+    const fromPosting = posting.data ? prefillFromJobPosting(posting.data) : {};
+    const curatedProfileId = prefillFromProfile(profileParam, profiles.data ?? []);
+    return {
+      prefill: { ...fromPosting, ...(curatedProfileId ? { curatedProfileId } : {}) },
+      jobPostingId: posting.data ? posting.data.id : null,
+      createLinkByDefault: curatedProfileId !== '',
+      notice: postingParam !== null && !posting.data ? APPLICATION_MESSAGES.postingNotFound : null,
+    };
+  }, [entryReady, posting.data, profiles.data, profileParam, postingParam]);
+
+  const closeDialog = () => {
+    setEditing(null);
+    setRegistered(null);
+    setApiError(null);
+    if (wantsNew) clearEntry();
+  };
+
   const handleSubmit = (body: CreateApplicationBody) => {
     setApiError(null);
     const id = editing?.application?.id;
     save.mutate(id === undefined ? { body } : { id, body }, {
       onSuccess: () => {
         notifySuccess(id === undefined ? 'Postulación creada' : 'Postulación actualizada');
-        setEditing(null);
+        closeDialog();
       },
       onError: (error) => {
         // 422 y 409 son respuestas de negocio: se explican en el diálogo, que sigue abierto.
         if (isHttpError(error, 422)) setApiError(APPLICATION_MESSAGES.transition);
         else if (isHttpError(error, 409)) setApiError(APPLICATION_MESSAGES.shareLinkTaken);
+        else notifyError(error);
+      },
+    });
+  };
+
+  const handleRegister = (body: RegisterApplicationBody) => {
+    setApiError(null);
+    register.mutate(body, {
+      onSuccess: (result) => {
+        // Con enlace, el diálogo pasa al paso «Listo»; sin él, se cierra con el aviso de siempre.
+        if (result.application.shareLink) {
+          setRegistered(result);
+          return;
+        }
+        notifySuccess(
+          result.created ? 'Postulación creada' : 'Esta postulación ya estaba registrada',
+        );
+        closeDialog();
+      },
+      onError: (error) => {
+        const message = isHttpError(error)
+          ? registerErrorMessage(error.status, error.message)
+          : null;
+        if (message) setApiError(message);
         else notifyError(error);
       },
     });
@@ -282,14 +357,20 @@ export function ApplicationsPage() {
         </div>
       )}
 
-      {editing && (
+      {(editing || entry) && (
         <ApplicationDialog
-          key={editing.application?.id ?? 'new'}
-          application={editing.application}
-          saving={save.isPending}
+          key={editing ? (editing.application?.id ?? 'new') : 'entry'}
+          application={editing?.application}
+          prefill={editing ? undefined : entry?.prefill}
+          jobPostingId={editing ? null : (entry?.jobPostingId ?? null)}
+          createLinkByDefault={editing ? false : (entry?.createLinkByDefault ?? false)}
+          notice={editing ? null : (entry?.notice ?? null)}
+          saving={save.isPending || register.isPending}
           apiError={apiError}
+          registered={registered}
           onSubmit={handleSubmit}
-          onOpenChange={(open) => !open && setEditing(null)}
+          onRegister={handleRegister}
+          onOpenChange={(open) => !open && closeDialog()}
         />
       )}
     </>

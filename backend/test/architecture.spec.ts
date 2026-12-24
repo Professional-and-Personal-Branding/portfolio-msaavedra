@@ -282,6 +282,119 @@ describe('Regla de dependencia (Clean Architecture)', () => {
     });
   });
 
+  // add-application-from-job-posting (D13): `application-tracking` orquesta el registro de una
+  // postulación sin importar repositorios ajenos ni escribir tablas que no son suyas.
+  const WRITES_FOREIGN_MODEL =
+    /\.(shareLink|curatedProfile|jobPosting|profileView)\.(create|createMany|update|updateMany|upsert|delete|deleteMany)/;
+  const CURATED_PROFILE_PORTS = /(^|\/)curated-profile\/application\/ports\//;
+  const CURATED_PROFILE_MODULE = /(^|\/)curated-profile\/curated-profile\.module$/;
+
+  /** Regla 1: nada de `application-tracking` importa una ruta de `job-posting/`. */
+  const trackingImportsJobPosting = (files: string[]): string[] =>
+    violations(files, [/(^|\/)job-posting(\/|$)/]);
+
+  /** Regla 2: de `curated-profile/` solo los puertos (y su módulo, desde el módulo de tracking). */
+  const trackingImportsMoreThanPorts = (files: string[]): string[] =>
+    files.flatMap((file) =>
+      importsOf(file)
+        .filter((imp) => /(^|\/)curated-profile\//.test(imp))
+        .filter(
+          (imp) =>
+            !CURATED_PROFILE_PORTS.test(imp) &&
+            !(
+              path.basename(file) === 'application-tracking.module.ts' &&
+              CURATED_PROFILE_MODULE.test(imp)
+            ),
+        )
+        .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
+    );
+
+  /** Regla 3: ningún archivo escribe con Prisma otro modelo que `application`. */
+  const trackingWritesForeignModel = (files: string[]): string[] =>
+    files
+      .filter((file) => WRITES_FOREIGN_MODEL.test(fs.readFileSync(file, 'utf-8')))
+      .map((file) => path.relative(SRC, file));
+
+  const trackingFiles = (): string[] => walk(path.join(SRC, 'modules', 'application-tracking'));
+
+  it('application-tracking no importa nada de job-posting (regla 1)', () => {
+    expect(trackingFiles().length).toBeGreaterThan(0);
+    expect(trackingImportsJobPosting(trackingFiles())).toEqual([]);
+  });
+
+  it('application-tracking importa de curated-profile solo puertos y su módulo (regla 2)', () => {
+    expect(trackingImportsMoreThanPorts(trackingFiles())).toEqual([]);
+  });
+
+  it('application-tracking no escribe ShareLink, CuratedProfile, JobPosting ni ProfileView (regla 3)', () => {
+    expect(trackingWritesForeignModel(trackingFiles())).toEqual([]);
+  });
+
+  it('el puerto SHARE_LINK_ISSUER realmente se importa desde application-tracking (la regla 2 no está vacía)', () => {
+    const imports = trackingFiles().flatMap((file) => importsOf(file));
+    expect(imports.some((imp) => CURATED_PROFILE_PORTS.test(imp))).toBe(true);
+  });
+
+  describe('autocontrol de las reglas de application-tracking', () => {
+    const withProbe = (
+      name: string,
+      body: string,
+      check: (files: string[]) => string[],
+    ): string[] => {
+      const tmp = path.join(__dirname, name);
+      fs.writeFileSync(tmp, body);
+      try {
+        return check([tmp]);
+      } finally {
+        fs.unlinkSync(tmp);
+      }
+    };
+
+    it('la regla 1 detecta un import de job-posting', () => {
+      const found = withProbe(
+        '__arch_probe_at1__.ts',
+        "import { X } from '../src/modules/job-posting/application/ports/job-posting.reader';\nexport const x = X;\n",
+        trackingImportsJobPosting,
+      );
+      expect(found).toHaveLength(1);
+    });
+
+    it('la regla 2 detecta un import de un caso de uso de curated-profile', () => {
+      const found = withProbe(
+        '__arch_probe_at2__.ts',
+        "import { X } from '../src/modules/curated-profile/application/use-cases/admin/share-links.use-cases';\nexport const x = X;\n",
+        trackingImportsMoreThanPorts,
+      );
+      expect(found).toHaveLength(1);
+    });
+
+    it('la regla 2 acepta el puerto del emisor de enlaces', () => {
+      const found = withProbe(
+        '__arch_probe_at2b__.ts',
+        "import { X } from '../src/modules/curated-profile/application/ports/share-link-issuer';\nexport const x = X;\n",
+        trackingImportsMoreThanPorts,
+      );
+      expect(found).toEqual([]);
+    });
+
+    it('la regla 3 detecta una escritura de ShareLink y deja pasar una lectura', () => {
+      expect(
+        withProbe(
+          '__arch_probe_at3__.ts',
+          'export const f = (prisma: unknown) => prisma.shareLink.create({});\n',
+          trackingWritesForeignModel,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_at3b__.ts',
+          'export const f = (prisma: unknown) => prisma.shareLink.findUnique({});\n',
+          trackingWritesForeignModel,
+        ),
+      ).toEqual([]);
+    });
+  });
+
   it('el detector realmente detecta un import prohibido (autocontrol)', () => {
     const tmp = path.join(__dirname, '__arch_probe__.ts');
     fs.writeFileSync(

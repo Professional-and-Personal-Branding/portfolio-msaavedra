@@ -86,4 +86,92 @@ describe('ConfirmDialog', () => {
     const element = <ConfirmDialog tone="neutral" title="t" description="d" onConfirm={vi.fn()} />;
     expect(element).toBeTruthy();
   });
+
+  // add-safe-delete-with-impact (D4): detalle, acción secundaria y confirmar deshabilitado.
+  describe('opciones de detalle', () => {
+    function withExtras(extras: {
+      onSecondary?: () => void;
+      confirmDisabled?: boolean;
+      onConfirm?: () => void;
+    }) {
+      render(
+        <ConfirmDialog
+          tone="destructive"
+          trigger={<button type="button">Abrir</button>}
+          title="Borrar proyecto"
+          description="Se borrará."
+          details={<p>Un perfil lo incluye a mano.</p>}
+          secondaryAction={
+            extras.onSecondary
+              ? { label: 'Ocultar en su lugar', onSelect: extras.onSecondary }
+              : undefined
+          }
+          confirmDisabled={extras.confirmDisabled}
+          onConfirm={extras.onConfirm ?? vi.fn()}
+        />,
+      );
+    }
+
+    it('Detalle leído al abrir: queda dentro de aria-describedby y el foco está en Cancelar', async () => {
+      const user = userEvent.setup();
+      withExtras({});
+      await user.click(screen.getByRole('button', { name: 'Abrir' }));
+      const dialog = await screen.findByRole('alertdialog');
+      const described = dialog.getAttribute('aria-describedby');
+      expect(described).toBeTruthy();
+      const description = document.getElementById(described!);
+      expect(description).toHaveTextContent('Se borrará.');
+      expect(description).toHaveTextContent('Un perfil lo incluye a mano.');
+      expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    });
+
+    it('Acción secundaria: cierra el diálogo, corre su acción y no confirma', async () => {
+      const user = userEvent.setup();
+      const onSecondary = vi.fn();
+      const onConfirm = vi.fn();
+      withExtras({ onSecondary, onConfirm });
+      await user.click(screen.getByRole('button', { name: 'Abrir' }));
+      await user.click(await screen.findByRole('button', { name: 'Ocultar en su lugar' }));
+      expect(onSecondary).toHaveBeenCalledTimes(1);
+      expect(onConfirm).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+
+    it('El pie queda Cancelar, la acción secundaria y confirmar', async () => {
+      const user = userEvent.setup();
+      withExtras({ onSecondary: vi.fn() });
+      await user.click(screen.getByRole('button', { name: 'Abrir' }));
+      const dialog = await screen.findByRole('alertdialog');
+      const labels = [...dialog.querySelectorAll('[data-slot="alert-dialog-footer"] button')].map(
+        (button) => button.textContent,
+      );
+      expect(labels).toEqual(['Cancelar', 'Ocultar en su lugar', 'Borrar']);
+    });
+
+    it('Confirmar deshabilitado: ni el clic ni Enter confirman y Cancelar sigue disponible', async () => {
+      const user = userEvent.setup();
+      const onConfirm = vi.fn();
+      withExtras({ confirmDisabled: true, onConfirm });
+      await user.click(screen.getByRole('button', { name: 'Abrir' }));
+      const confirm = await screen.findByRole('button', { name: 'Borrar' });
+      expect(confirm).toBeDisabled();
+      await user.click(confirm);
+      confirm.focus();
+      await user.keyboard('{Enter}');
+      expect(onConfirm).not.toHaveBeenCalled();
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled();
+    });
+
+    it('Sin opciones nuevas: la descripción sigue siendo un párrafo sin envoltorio', async () => {
+      const user = userEvent.setup();
+      open('destructive');
+      await user.click(screen.getByRole('button', { name: 'Abrir' }));
+      const dialog = await screen.findByRole('alertdialog');
+      const description = document.getElementById(dialog.getAttribute('aria-describedby')!);
+      expect(description?.tagName).toBe('P');
+      expect(description).toHaveTextContent('Se borrará.');
+      expect(dialog.querySelectorAll('[data-slot="alert-dialog-footer"] button')).toHaveLength(2);
+    });
+  });
 });

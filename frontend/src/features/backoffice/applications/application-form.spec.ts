@@ -4,7 +4,9 @@ import {
   createApplicationSchema,
   EMPTY_APPLICATION,
   toApplicationBody,
+  registerErrorMessage,
   toApplicationValues,
+  toRegisterBody,
   type ApplicationFormValues,
 } from './application-form';
 import { makeApplication } from '@/test/fixtures/applications';
@@ -173,5 +175,49 @@ describe('toApplicationBody', () => {
       curatedProfileId: 'cp-1',
       shareLinkId: 'sl-1',
     });
+  });
+});
+
+describe('toRegisterBody', () => {
+  const KEY = '3f2b8c1e-5d4a-4b7e-9c11-0a1b2c3d4e5f';
+
+  it('no manda estado, fecha ni enlace; lo vacío viaja como null y la clave se repite', () => {
+    const body = toRegisterBody(
+      { ...VALID, company: ' Globex ', portal: 'lever', curatedProfileId: 'cp-1' },
+      { jobPostingId: 'jp-1', createShareLink: true, registrationKey: KEY },
+    );
+    expect(body).toEqual({
+      company: 'Globex',
+      role: 'Backend Senior',
+      jobUrl: null,
+      portal: 'lever',
+      notes: null,
+      curatedProfileId: 'cp-1',
+      jobPostingId: 'jp-1',
+      createShareLink: true,
+      registrationKey: KEY,
+    });
+    expect(body).not.toHaveProperty('status');
+    expect(body).not.toHaveProperty('appliedAt');
+    expect(body).not.toHaveProperty('shareLinkId');
+  });
+});
+
+describe('registerErrorMessage', () => {
+  it.each([
+    [400, 'El perfil curado no existe', APPLICATION_MESSAGES.profileGone],
+    [400, 'La vacante no existe', APPLICATION_MESSAGES.postingGone],
+    [
+      409,
+      'Enlace de seguimiento: no se pudo generar un código libre',
+      APPLICATION_MESSAGES.linkFailed,
+    ],
+  ])('%s «%s»', (status, message, expected) => {
+    expect(registerErrorMessage(status, message)).toBe(expected);
+  });
+
+  it('un 400 desconocido o un 500 no tienen mensaje propio', () => {
+    expect(registerErrorMessage(400, 'company must be a string')).toBeNull();
+    expect(registerErrorMessage(500, 'Error interno')).toBeNull();
   });
 });

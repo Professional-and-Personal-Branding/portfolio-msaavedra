@@ -9,7 +9,7 @@ import {
   Copy,
   TriangleAlert,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
@@ -30,6 +30,7 @@ import { isHttpError } from '@/shared/lib/api-client';
 import { profilePath } from '@/shared/lib/profile-link';
 import { cn } from '@/shared/lib/utils';
 import { LAYOUT_NAMES } from '@/themes/layouts';
+import { onDraftSnapshotRequest } from '../auth/reauth-store';
 import { ThemeCustomizerPanel } from '../theme-customizer/ThemeCustomizerPanel';
 import { baseTokensOf, diffTokens, effectiveTokens } from '../theme-customizer/theme-draft';
 import type { AdminCuratedProfile, Visibility } from '../shared/admin-types';
@@ -55,12 +56,14 @@ import {
   useThemes,
 } from '../shared/use-admin-api';
 import { useProjects, useRepositories } from '../proyectos/use-proyectos-api';
+import { draftKey, useDraftRecoveryStore } from './draft-recovery-store';
 import { MissingTranslationsNotice } from './MissingTranslationsNotice';
 import { PreviewPanel } from './PreviewPanel';
 import { PAPER_SIZES, PREVIEW_MODES } from './preview-modes';
 import { ResumeDownload } from './ResumeDownload';
 import { ExperiencesBlock, ProjectsBlock, RepositoriesBlock, SkillsBlock } from './SelectionBlocks';
 import { SECTION_LABELS } from './section-labels';
+import { RegisterApplicationButton } from './RegisterApplicationButton';
 import { ShareLinksPanel } from './ShareLinksPanel';
 import type { SavedProfileRef } from './share-link-url';
 import { ShareOnLinkedInButton } from './ShareOnLinkedInButton';
@@ -161,6 +164,34 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
   const [baseline, setBaseline] = useState(() => JSON.stringify(toProfileBody(initialDraft)));
   const dirty = JSON.stringify(toProfileBody(draft)) !== baseline;
   const guard = useUnsavedChangesGuard(dirty);
+  // Borrador recuperable (D8): «Ir al login» pide una copia de lo que está sin guardar; al volver a
+  // abrir esta ficha, en la misma pestaña, se ofrece recuperarla. Solo en memoria.
+  const recoveryKey = draftKey(id);
+  const [recovery, setRecovery] = useState(
+    () => useDraftRecoveryStore.getState().entries[recoveryKey] ?? null,
+  );
+  useEffect(
+    () =>
+      onDraftSnapshotRequest(() => {
+        if (!dirty) return;
+        useDraftRecoveryStore.getState().save(recoveryKey, {
+          draft,
+          baseUpdatedAt: saved?.updatedAt ?? null,
+          savedAt: Date.now(),
+        });
+      }),
+    [dirty, draft, recoveryKey, saved?.updatedAt],
+  );
+  const recoverDraft = () => {
+    if (!recovery) return;
+    setDraft(recovery.draft);
+    useDraftRecoveryStore.getState().remove(recoveryKey);
+    setRecovery(null);
+  };
+  const discardRecovery = () => {
+    useDraftRecoveryStore.getState().remove(recoveryKey);
+    setRecovery(null);
+  };
   // Archivar no pasa por el borrador: tiene su propio endpoint y se aplica al instante.
   const [archivedAt, setArchivedAt] = useState<string | null>(saved?.archivedAt ?? null);
   const setArchived = (next: boolean) =>
@@ -280,6 +311,8 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
         onSuccess: (result) => {
           // Antes del `navigate` del alta: el blocker lee la ref y no debe ver el estado viejo.
           guard.markSaved();
+          useDraftRecoveryStore.getState().remove(recoveryKey);
+          setRecovery(null);
           setBaseline(JSON.stringify(body));
           notifySuccess(isNew ? 'Perfil creado' : 'Perfil guardado');
           if (isNew) {
@@ -311,6 +344,15 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
         title={isNew ? 'Nuevo perfil curado' : draft.title.es || 'Perfil curado'}
         description="Elegí qué entra, cómo se ve y con quién lo compartís. La vista previa usa los componentes reales del portafolio."
       />
+
+      {recovery && (
+        <DraftRecoveryNotice
+          savedAt={recovery.savedAt}
+          changedAfter={(saved?.updatedAt ?? null) !== recovery.baseUpdatedAt}
+          onRecover={recoverDraft}
+          onDiscard={discardRecovery}
+        />
+      )}
 
       {/* Por debajo de `xl` una sola columna a la vez; ninguna se desmonta (D5). */}
       <SegmentedControl
@@ -706,6 +748,8 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
 
             <ShareLinksPanel profile={savedRef} dirty={dirty} />
 
+            <RegisterApplicationButton profile={savedRef} />
+
             {saved && (
               <p className="text-xs text-text-dim">
                 <Badge variant="outline">
@@ -748,5 +792,46 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
         }
       />
     </>
+  );
+}
+
+const RECOVERY_HOUR = new Intl.DateTimeFormat('es', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Aviso de la copia del borrador que se interrumpió al vencer la sesión (D8). */
+function DraftRecoveryNotice({
+  savedAt,
+  changedAfter,
+  onRecover,
+  onDiscard,
+}: {
+  savedAt: number;
+  changedAfter: boolean;
+  onRecover: () => void;
+  onDiscard: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-theme-sm border border-border bg-bg-soft px-4 py-3 text-sm"
+    >
+      <span>
+        Hay cambios sin guardar de las {RECOVERY_HOUR.format(new Date(savedAt))} que se
+        interrumpieron porque venció la sesión.
+        {changedAfter &&
+          ' El perfil cambió después; si recuperás y guardás, esos cambios se reemplazan.'}
+      </span>
+      <span className="flex gap-2">
+        <Button type="button" size="sm" onClick={onRecover}>
+          Recuperar
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={onDiscard}>
+          Descartar
+        </Button>
+      </span>
+    </div>
   );
 }

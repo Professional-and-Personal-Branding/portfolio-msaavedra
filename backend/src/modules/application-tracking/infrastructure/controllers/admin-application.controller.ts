@@ -44,10 +44,19 @@ import {
   ListApplicationsUseCase,
   UpdateApplicationUseCase,
 } from '../../application/use-cases/application.use-cases';
-import { ApplicationResponse, ApplicationSummaryResponse } from './docs/application.response';
+import {
+  RegisterApplicationOutput,
+  RegisterApplicationUseCase,
+} from '../../application/use-cases/register-application.use-case';
+import {
+  ApplicationResponse,
+  ApplicationSummaryResponse,
+  RegisterApplicationResponse,
+} from './docs/application.response';
 import {
   CreateApplicationDto,
   ListApplicationsQuery,
+  RegisterApplicationDto,
   UpdateApplicationDto,
 } from './dto/application.dto';
 
@@ -71,6 +80,7 @@ export class AdminApplicationController {
     private readonly createApplication: CreateApplicationUseCase,
     private readonly updateApplication: UpdateApplicationUseCase,
     private readonly deleteApplication: DeleteApplicationUseCase,
+    private readonly registerApplication: RegisterApplicationUseCase,
   ) {}
 
   @Get()
@@ -137,6 +147,37 @@ export class AdminApplicationController {
   async create(@Body() dto: CreateApplicationDto): Promise<ApplicationOutput> {
     const result = await this.createApplication.execute(dto);
     if (!result.ok) throw toHttpException(result.error);
+    return result.value;
+  }
+
+  // La ruta literal `register` se declara antes que `:id` (como `summary` y `export`).
+  @Post('register')
+  @ApiOperation({
+    summary: 'Registrar una postulación en un paso',
+    description:
+      'Crea la postulación en `DRAFT` y, con `createShareLink`, emite un enlace de seguimiento `MANUAL` del perfil y lo asocia. Idempotente por `registrationKey`: una clave ya registrada devuelve esa postulación con 200 y `created: false`, sin crear ni emitir nada más.',
+  })
+  @ApiCreatedResponse({ type: RegisterApplicationResponse, description: 'Registró una nueva' })
+  @ApiOkResponse({
+    type: RegisterApplicationResponse,
+    description: 'La clave ya estaba registrada (`created: false`)',
+  })
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description:
+      'Campo inválido o desconocido, `createShareLink` sin perfil, perfil o vacante inexistente',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'No se pudo generar un código de enlace libre',
+  })
+  async register(
+    @Body() dto: RegisterApplicationDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RegisterApplicationOutput> {
+    const result = await this.registerApplication.execute(dto);
+    if (!result.ok) throw toHttpException(result.error);
+    res.status(result.value.created ? 201 : 200);
     return result.value;
   }
 

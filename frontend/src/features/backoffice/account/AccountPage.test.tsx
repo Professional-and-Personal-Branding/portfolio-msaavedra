@@ -130,11 +130,14 @@ describe('AccountPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'La contraseña actual no es correcta',
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Cuenta' })).toBeInTheDocument();
+    // Radix oculta el resto a los lectores mientras el diálogo está abierto: sigue montado.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Cuenta', hidden: true }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument();
   });
 
-  it('sesión revocada (401 y /me también 401): vuelve al login', async () => {
+  it('sesión revocada (401 y /me también 401): abre la reautenticación sin salir de Cuenta', async () => {
     let revoked = false;
     // Los handlers propios van antes: gana el primero que coincide.
     server.use(
@@ -160,7 +163,14 @@ describe('AccountPage', () => {
     await fill(user, {});
     await submit(user);
 
-    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument();
+    // La pestaña ya tenía sesión: no se redirige, se pide volver a entrar (add-admin-session-reauth).
+    const dialog = await screen.findByRole('alertdialog', { name: 'Tu sesión venció' });
+    expect(dialog).toBeInTheDocument();
+    // Radix oculta el resto a los lectores mientras el diálogo está abierto: la pantalla sigue montada.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Cuenta', hidden: true }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument();
   });
 
   it('429: muestra el aviso de demasiados intentos', async () => {

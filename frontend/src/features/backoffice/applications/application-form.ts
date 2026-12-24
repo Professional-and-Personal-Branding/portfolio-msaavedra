@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import type { Application, ApplicationStatus, CreateApplicationBody } from '../shared/admin-types';
+import type {
+  Application,
+  ApplicationStatus,
+  CreateApplicationBody,
+  RegisterApplicationBody,
+} from '../shared/admin-types';
 
 /** Mensajes literales: los cita el manual y `manual:check` los busca en este archivo (D11). */
 export const APPLICATION_MESSAGES = {
@@ -15,6 +20,16 @@ export const APPLICATION_MESSAGES = {
   appliedAtFormat: 'Usá una fecha válida',
   transition: 'Ese cambio de estado no está permitido. Elegí uno de la lista.',
   shareLinkTaken: 'Ese enlace ya está asociado a otra postulación.',
+  // Registro en un paso (change `add-application-from-job-posting`, D10 y D11).
+  postingNotFound: 'No encontramos esa vacante: completá los datos a mano.',
+  profileGone: 'Ese perfil ya no existe. Elegí otro.',
+  postingGone: 'Esa vacante ya no existe. Registrá la postulación sin ella.',
+  linkFailed: 'No se pudo crear el enlace. Intentá de nuevo.',
+  copied: 'Copiamos el enlace al portapapeles.',
+  copyFailed: 'No se pudo copiar: usá Copiar enlace.',
+  draftNote: 'Empieza como Por postular: copiá el enlace, postulate y cambiá el estado.',
+  privateProfile: 'El perfil es privado: el enlace responde 404 hasta que lo publiques.',
+  archivedProfile: 'El perfil está archivado: el enlace responde 404 hasta que lo desarchives.',
 } as const;
 
 const PORTAL_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -145,4 +160,44 @@ export function toApplicationBody(values: ApplicationFormValues): CreateApplicat
     curatedProfileId: orNull(values.curatedProfileId),
     shareLinkId: orNull(values.shareLinkId),
   };
+}
+
+/** Opciones del registro en un paso que no salen del formulario (D4, D10). */
+export interface RegistrationOptions {
+  jobPostingId: string | null;
+  createShareLink: boolean;
+  /** UUID v4 de esta apertura del diálogo: se repite en cada intento. */
+  registrationKey: string;
+}
+
+/**
+ * Cuerpo del registro: los campos del alta sin estado ni fecha (nace en *Por postular*) y sin
+ * enlace existente (lo emite el servidor).
+ */
+export function toRegisterBody(
+  values: ApplicationFormValues,
+  options: RegistrationOptions,
+): RegisterApplicationBody {
+  const orNull = (value: string): string | null => (value.trim() === '' ? null : value.trim());
+  return {
+    company: values.company.trim(),
+    role: values.role.trim(),
+    jobUrl: orNull(values.jobUrl),
+    portal: orNull(values.portal),
+    notes: orNull(values.notes),
+    curatedProfileId: orNull(values.curatedProfileId),
+    jobPostingId: options.jobPostingId,
+    createShareLink: options.createShareLink,
+    registrationKey: options.registrationKey,
+  };
+}
+
+/** Mensaje de un 400 o 409 del registro, o `null` si no es uno de negocio conocido. */
+export function registerErrorMessage(status: number, serverMessage: string): string | null {
+  if (status === 409) return APPLICATION_MESSAGES.linkFailed;
+  if (status !== 400) return null;
+  const text = serverMessage.toLowerCase();
+  if (text.includes('vacante')) return APPLICATION_MESSAGES.postingGone;
+  if (text.includes('perfil')) return APPLICATION_MESSAGES.profileGone;
+  return null;
 }

@@ -1,0 +1,52 @@
+# 10.1 Cierre (backend contra portfolio_reorder_e2e; frontend)
+== backend lint
+> portfolio-backend@0.1.0 lint
+> eslint "{src,test,scripts}/**/*.ts"
+
+== typecheck
+> portfolio-backend@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+== openapi:export
+
+OpenAPI exportado a openapi.json: 72 rutas, 115 schemas
+openapi.json sin diferencias
+== backend test
+Test Suites: 191 passed, 191 total
+Tests:       2577 passed, 2577 total
+Snapshots:   0 total
+Time:        10.262 s
+== backend test:e2e
+[04:23:26] [32mINFO[39m (58224): [36mCorrida de IA ai.smoke FAILED[39m [90m{"aiRunId":"89d85720-f167-407e-812a-10c8152ccc54","task":"ai.smoke","promptVersion":1,"model":"claude-haiku-5-5","status":"FAILED","inputTokens":null,"outputTokens":null,"costMicroUsd":0,"durationMs":10,"requestId":null,"failureKind":"BudgetExhausted"}[39m
+[04:23:27] [32mINFO[39m (58224): [36mCorrida de IA ai.smoke FAILED[39m [90m{"aiRunId":"fcee6b1d-589d-4b49-8a7f-e855e1021f02","task":"ai.smoke","promptVersion":1,"model":"claude-haiku-5-5","status":"FAILED","inputTokens":null,"outputTokens":null,"costMicroUsd":0,"durationMs":9,"requestId":null,"failureKind":"BudgetExhausted"}[39m
+[04:23:32] [32mINFO[39m (58224): [36mCorrida de IA ai.smoke FAILED[39m [90m{"aiRunId":"f1f394ef-af8a-4cac-8f70-ed2cd446e819","task":"ai.smoke","promptVersion":1,"model":"claude-haiku-5-5","status":"FAILED","inputTokens":null,"outputTokens":null,"costMicroUsd":192,"durationMs":5009,"requestId":null,"failureKind":"Transient"}[39m
+Test Suites: 35 passed, 35 total
+Tests:       551 passed, 551 total
+Snapshots:   0 total
+Time:        76.117 s, estimated 81 s
+== frontend
+== lint
+> eslint .
+
+== typecheck
+> tsc -b
+
+== api:types
+
+Tipos generados en D:\projects\portfolio-msaavedra\wt-backoffice\frontend\src\shared\types\api.d.ts
+api.d.ts sin diferencias
+== test
+ Test Files  125 passed (125)
+      Tests  1692 passed (1692)
+== build
+
+[32m✓ built in 394ms[39m
+== perf:budget
+| /assets/index-CulbjH23.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+== manual:check
+manual:check ok: 60 casos alineados, 70 imágenes (5.04 MB), index.html 451 KB, 249 ids.

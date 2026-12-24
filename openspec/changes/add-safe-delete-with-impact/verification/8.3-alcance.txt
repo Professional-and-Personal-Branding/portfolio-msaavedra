@@ -1,0 +1,5 @@
+# 8.3 alcance
+git diff --stat 2569556 (punta de la rama del change 6) HEAD -- backend frontend/src/shared/types/api.d.ts frontend/src/test/setup.ts frontend/src/app frontend/src/features/navigation frontend/src/shared/components/ui frontend/package.json -> 0 líneas (vacío).
+Base portfolio del owner: no se conectó ninguna herramienta a ella (todo contra portfolio_safe_delete_check en el contenedor portfolio-postgres, puerto 5434).
+portfolio_safe_delete_check: borrada (DROP DATABASE ... WITH (FORCE)); la única base 'portfolio%' que queda es portfolio.
+API 3301 y Vite 5174 detenidos (por PID).

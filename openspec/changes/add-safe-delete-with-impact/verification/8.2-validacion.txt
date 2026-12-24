@@ -1,0 +1,13 @@
+# 8.2 openspec validate
+$ npx --no-install openspec validate add-safe-delete-with-impact --strict
+Change 'add-safe-delete-with-impact' is valid
+✓ change/add-admin-list-toolbar
+✓ change/add-admin-session-reauth
+✓ change/add-admin-ui-kit
+✓ change/add-builder-action-bar-and-preview-modes
+✓ change/add-inline-visibility-and-reorder
+✓ change/add-safe-delete-with-impact
+✓ change/fix-admin-quick-frictions
+✓ change/migrate-railway-iac
+Totals: 55 passed, 0 failed (55 items)
+(los 'spec/…' restantes pasan; Totals arriba)

@@ -21,4 +21,9 @@ export interface ExperienceRepository {
   update(experience: Experience): Promise<Experience | null>;
   /** true si existía y fue borrada. */
   delete(id: string): Promise<boolean>;
+  /**
+   * Asigna `order` = posición (0, 1, 2…) a cada id en una sola transacción. Devuelve `false` (y no
+   * cambia nada) si alguna fila ya no existe.
+   */
+  applyOrder(ids: readonly string[]): Promise<boolean>;
 }

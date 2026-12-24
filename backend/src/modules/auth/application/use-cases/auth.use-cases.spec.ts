@@ -85,11 +85,15 @@ describe('LoginUseCase (spec admin-authentication)', () => {
 });
 
 describe('GetCurrentAdminUseCase', () => {
-  it('versión igual → devuelve el admin sin hash, con la versión', async () => {
+  /** `exp` del token de prueba, en segundos: 2025-12-29T09:20:00Z. */
+  const EXP = 1767000000;
+
+  it('versión igual → devuelve el admin sin hash, con la versión y el vencimiento', async () => {
     const d = deps();
     const result = await new GetCurrentAdminUseCase(d.admins).execute({
       id: 'a1',
       sessionVersion: 2,
+      expiresAt: EXP,
     });
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -98,6 +102,7 @@ describe('GetCurrentAdminUseCase', () => {
         email: 'admin@test.local',
         name: 'Admin',
         sessionVersion: 2,
+        sessionExpiresAt: new Date('2025-12-29T09:20:00.000Z'),
       });
     }
   });
@@ -107,6 +112,7 @@ describe('GetCurrentAdminUseCase', () => {
     const result = await new GetCurrentAdminUseCase(d.admins).execute({
       id: 'a1',
       sessionVersion: 1,
+      expiresAt: EXP,
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBeInstanceOf(SessionRevokedError);
@@ -126,6 +132,7 @@ describe('GetCurrentAdminUseCase', () => {
     const accepted = await new GetCurrentAdminUseCase(zero.admins).execute({
       id: 'a2',
       sessionVersion: undefined,
+      expiresAt: EXP,
     });
     expect(accepted.ok).toBe(true);
 
@@ -133,6 +140,7 @@ describe('GetCurrentAdminUseCase', () => {
     const rejected = await new GetCurrentAdminUseCase(rotated.admins).execute({
       id: 'a1',
       sessionVersion: undefined,
+      expiresAt: EXP,
     });
     expect(rejected.ok).toBe(false);
   });
@@ -142,8 +150,32 @@ describe('GetCurrentAdminUseCase', () => {
     const missing = await new GetCurrentAdminUseCase(none.admins).execute({
       id: 'zz',
       sessionVersion: 0,
+      expiresAt: EXP,
     });
     expect(missing.ok).toBe(false);
     if (!missing.ok) expect(missing.error).toBeInstanceOf(SessionRevokedError);
+  });
+
+  it('token sin caducidad → SessionRevokedError, aunque el sv coincida', async () => {
+    const d = deps();
+    const result = await new GetCurrentAdminUseCase(d.admins).execute({
+      id: 'a1',
+      sessionVersion: 2,
+      expiresAt: undefined,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(SessionRevokedError);
+  });
+
+  it('un exp que no es un entero positivo tampoco vale', async () => {
+    const d = deps();
+    for (const expiresAt of [null, '1767000000', 0, -5, 1.5]) {
+      const result = await new GetCurrentAdminUseCase(d.admins).execute({
+        id: 'a1',
+        sessionVersion: 2,
+        expiresAt,
+      });
+      expect(result.ok).toBe(false);
+    }
   });
 });
