@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`add-application-follow-up`)
+
+Seguimiento de postulaciones: próxima acción, postulaciones estancadas y «Para hacer hoy». Suma campos al contrato (`nextActionAt` y `stale` en `ApplicationResponse`, `nextActionAt` en el alta y la edición, el código `curated.no-recent-views` en `CvIssueCode`) y una migración aditiva (`add_application_next_action`); no agrega rutas.
+
+- **Base.** `Application.nextActionAt` (`DATE`, nula): las filas existentes quedan intactas y sin próxima acción.
+- **Backend.** `validateNextActionAt` (solo estados en curso, hasta 365 días adelante, el pasado se admite) y `isStale` (umbrales de 7, 14, 10 y 5 días) son servicios puros del dominio; pasar a un estado cerrado vacía la próxima acción y `stale` sale calculado con el reloj del servidor (`CLOCK`). La regla `curated.no-recent-views` (sugerencia, 30 días, solo visitas de persona, perfiles públicos, listados, no archivados y no el base) usa el puerto de visitas de `analytics` por token y corre solo en la **Revisión**: `cv:lint` sigue con las 14 reglas de contenido.
+- **Frontend.** Campo **Próxima acción** en el diálogo, columna **Seguimiento** (Hoy, Vencida, **Estancada** y «La abrieron…»), bloque **Para hacer hoy**, filtro `?seguimiento=` y menú de la fila (**Seguimiento de …**) para cambiar de estado y agendar sin abrir el diálogo. «Para hoy» se decide con el día local del navegador.
+- **Auditoría y manual.** `a11y:check` suma `admin-postulaciones-seguimiento` (menú abierto, cero escrituras) y deja una próxima acción de hoy en la postulación de ejemplo; manual con TC-63, B15 y B16 («Las 15 reglas») al día, y las capturas `tc63-para-hacer-hoy` y `bo-postulaciones` regeneradas.
+- **Despliegue.** Las migraciones de la 1.0.0 pasan de 16 a 17 (`docs/DEPLOY.md`, `docs/DEPLOY-RAILWAY.md` y `docs/DEPLOY-ARCHITECTURE.md`).
+
 ## Update — Diciembre 2026 (`add-application-from-job-posting`)
 
 Postulación registrada en un paso desde la vacante o desde Publicación. Suma una ruta al contrato (`POST /api/admin/applications/register`) y una migración aditiva (`add_application_job_posting`); no toca los tokens de diseño ni la ruta pública.

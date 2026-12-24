@@ -149,7 +149,7 @@ El `apply` crea los servicios y Railway despliega `api` y `web` desde `main`.
 **Cómo verificar el deploy** (pestaña Deployments → logs):
 
 1. En el **build**: aparece `prisma generate` (“Generated Prisma Client”) y después `nest build`, sin errores de TypeScript.
-2. En el **pre-deploy**: `prisma migrate deploy` aplica las **16 migraciones**, en este orden: `init`, `curated_profile_lifecycle`, `retire_accent_color`, `localize_language_level`, `classify_profile_views`, `add_share_links`, `add_certification_credential`, `add_admin_session_version`, `add_application_tracking`, `add_integrations_foundation`, `add_job_posting_intake`, `order_repositories_section`, `add_github_code_evidence`, `retire_featured_repository_stars`, `add_ai_foundation` y `add_application_job_posting` (la misma lista que `ls backend/prisma/migrations`). El log termina con «All migrations have been successfully applied». La tabla con lo que hace cada una está en [`DEPLOY-ARCHITECTURE.md` § 10](DEPLOY-ARCHITECTURE.md#10-datos-base-migraciones-y-respaldos).
+2. En el **pre-deploy**: `prisma migrate deploy` aplica las **17 migraciones**, en este orden: `init`, `curated_profile_lifecycle`, `retire_accent_color`, `localize_language_level`, `classify_profile_views`, `add_share_links`, `add_certification_credential`, `add_admin_session_version`, `add_application_tracking`, `add_integrations_foundation`, `add_job_posting_intake`, `order_repositories_section`, `add_github_code_evidence`, `retire_featured_repository_stars`, `add_ai_foundation`, `add_application_job_posting` y `add_application_next_action` (la misma lista que `ls backend/prisma/migrations`). El log termina con «All migrations have been successfully applied». La tabla con lo que hace cada una está en [`DEPLOY-ARCHITECTURE.md` § 10](DEPLOY-ARCHITECTURE.md#10-datos-base-migraciones-y-respaldos).
 3. El **healthcheck** `/health` pasa y la versión entra. En los logs, JSON con `reqId`, sin contraseñas ni tokens, y la línea «Swagger deshabilitado…» (prueba de que `NODE_ENV=production` llegó).
 
 **Si falla:**
@@ -460,6 +460,7 @@ curl.exe -s $SITIO/tech-lead-dotnet | Select-String 'og:title'    # el título d
 | `retire_featured_repository_stars` | **destructiva** | comprobación y respaldo antes (`DEPLOY.md` § 9.5) |
 | `add_ai_foundation` | aditiva | un tipo y dos tablas; corre en el deploy que trae el código, **no** al encender la IA |
 | `add_application_job_posting` | aditiva | dos columnas nulas (`jobPostingId` y `registrationKey`), un índice único y una clave foránea `SET NULL` en `Application`; las postulaciones existentes quedan intactas |
+| `add_application_next_action` | aditiva | una columna nula `nextActionAt` (`DATE`) en `Application`; las postulaciones existentes quedan sin próxima acción |
 
 ---
 
@@ -635,7 +636,7 @@ Una página para tachar en el día del deploy. Cada fila apunta al paso numerado
 
 | Hecho | Qué | Criterio de verificación |
 |---|---|---|
-| [ ] | [Paso 3](#3-servicio-api--95), «Cómo verificar el deploy»: deploy de `api` (lo lanza el `apply`) | build con `prisma generate`; pre-deploy con las **16 migraciones** y «All migrations have been successfully applied»; healthcheck en verde; en el log, «Swagger deshabilitado…» |
+| [ ] | [Paso 3](#3-servicio-api--95), «Cómo verificar el deploy»: deploy de `api` (lo lanza el `apply`) | build con `prisma generate`; pre-deploy con las **17 migraciones** y «All migrations have been successfully applied»; healthcheck en verde; en el log, «Swagger deshabilitado…» |
 | [ ] | [Paso 5](#5-servicio-web--4--95): deploy de `web` | healthcheck `/` en verde; `/health` por `web` devuelve JSON, no HTML |
 
 ### Fase 5. Datos iniciales y respaldo cero
