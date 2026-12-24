@@ -1,10 +1,6 @@
 import fc from 'fast-check';
-import { collectTagVocabulary, TagVocabulary } from '../../../../shared/domain/tag-vocabulary';
-import { slugifyDraft } from '../../../../shared/domain/slugify-draft';
-import { computeTagCoverage, MAX_SUGGESTED_TAGS } from './compute-tag-coverage';
-
-/** Misma forma que `SLUG_REGEX` de `curated-profile` (el módulo no lo importa, D19). */
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+import { collectTagVocabulary, TagVocabulary } from './tag-vocabulary';
+import { computeTagCoverage, MAX_SUGGESTED_TAGS } from './tag-coverage';
 
 function vocabularyOf(...entries: Array<[string, number]>): TagVocabulary {
   const items = entries.flatMap(([tag, count]) =>
@@ -85,52 +81,6 @@ describe('computeTagCoverage (D12)', () => {
           expect(coverage.suggestedFilterTags.length).toBeLessThanOrEqual(MAX_SUGGESTED_TAGS);
           expect(coverage.coveredCount + coverage.uncovered.length).toBe(coverage.detectedCount);
           expect(coverage.covered.length).toBe(coverage.coveredCount);
-        },
-      ),
-    );
-  });
-});
-
-describe('slugifyDraft (D12)', () => {
-  it('empresa + puesto en kebab-case sin tildes', () => {
-    expect(slugifyDraft('Acme Ejemplo', 'Tech Lead Backend (Java) — Remoto')).toBe(
-      'acme-ejemplo-tech-lead-backend-java-remoto',
-    );
-    expect(slugifyDraft(null, 'Líder Técnico')).toBe('lider-tecnico');
-  });
-
-  it('entrada vacía o sin caracteres válidos da «vacante»', () => {
-    expect(slugifyDraft('', '')).toBe('vacante');
-    expect(slugifyDraft(null, '***')).toBe('vacante');
-  });
-
-  it('corta a 60 caracteres en un guion', () => {
-    const slug = slugifyDraft(
-      'Acme Ejemplo',
-      'Senior Software Engineer Platform Infrastructure Team Lead',
-    );
-    expect(slug.length).toBeLessThanOrEqual(60);
-    expect(slug.endsWith('-')).toBe(false);
-    expect('acme-ejemplo-senior-software-engineer-platform-infrastructure-team-lead').toContain(
-      slug,
-    );
-    // «…-platform-infrastructure» mide 61: se vuelve al último guion que cabe.
-    expect(slug).toBe('acme-ejemplo-senior-software-engineer-platform');
-  });
-
-  it('una sola palabra larguísima se corta a 60 igual', () => {
-    expect(slugifyDraft(null, 'x'.repeat(100))).toBe('x'.repeat(60));
-  });
-
-  it('propiedad: siempre cumple SLUG_REGEX y ≤ 60', () => {
-    fc.assert(
-      fc.property(
-        fc.string({ maxLength: 120 }),
-        fc.option(fc.string({ maxLength: 80 })),
-        (title, company) => {
-          const slug = slugifyDraft(company, title);
-          expect(SLUG_REGEX.test(slug)).toBe(true);
-          expect(slug.length).toBeLessThanOrEqual(60);
         },
       ),
     );

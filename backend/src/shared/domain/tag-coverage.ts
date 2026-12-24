@@ -1,4 +1,4 @@
-import { TagVocabulary } from '../../../../shared/domain/tag-vocabulary';
+import { TagVocabulary } from './tag-vocabulary';
 
 /** Cantidad máxima de tags que se sugieren marcados (D12). */
 export const MAX_SUGGESTED_TAGS = 8;
