@@ -162,7 +162,7 @@ export function PreviewPanel({
               </PreviewFrame>
             </div>
           ) : (
-            <ThemeProvider profileTokens={tokens}>
+            <ThemeProvider profileTokens={tokens} className="min-h-0">
               <div data-testid="preview-canvas" data-mode={mode} className={CANVAS_CLASS}>
                 <ProfileLayout
                   name={layout}

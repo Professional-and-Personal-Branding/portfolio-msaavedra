@@ -29,6 +29,8 @@ describe('PreviewPanel', () => {
     const canvas = container.querySelector('[data-testid="preview-canvas"]');
     expect([...(canvas?.querySelectorAll('section[id]') ?? [])].map((s) => s.id)).toEqual(sections);
     expect(canvas?.querySelector('[aria-hidden="true"].min-h-screen')).toBeNull();
+    // El tema no impone `min-h-screen` alrededor del lienzo: si no, el panel fijo mediría más que la ventana.
+    expect(canvas?.closest('.min-h-screen')).toBeNull();
   });
 
   // D5 y D6 de `polish-views-updated-at-and-builder`: los contadores concuerdan en número y
