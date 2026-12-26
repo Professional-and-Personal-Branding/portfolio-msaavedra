@@ -1,0 +1,47 @@
+## perf:budget
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-DeOXZZg5.js | módulo | 150.6 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.8** |
+
+Presupuesto: 155 KB.
+
+
+## perf:check PERF_CHECK_RUNS=5 PERF_CHECK_MIN_PERFORMANCE=85 (emulación por defecto)
+
+# perf:check · lighthouse@13.5.0 · mobile · pantalla emulación por defecto (412 px)
+
+Base: http://localhost:5184 · 2026-12-26T17:42:41.499Z · 5 corrida(s) por página pública · umbral Performance 85, resto 90 · tope de CLS 0.1
+
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 94 | 100 | 100 | 92 | 2.9 s | 0 ms | 0.002 | 189 |
+| /tech-lead-dotnet | 5 | 94 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.096 | 178 |
+| /tech-lead-dotnet?lang=en&theme=modern-dark&layout=sidebar | 5 | 94 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.096 | 178 |
+| /admin/login (SEO y Perf informativos) | 1 | 90 | 100 | 96 | 58 | 3.3 s | 0 ms | 0.000 | 312 |
+
+Performance por corrida: home [94, 94, 94, 94, 94] · profile [93, 96, 93, 94, 94] · profile-en-dark-sidebar [96, 94, 93, 94, 96] · admin-login [90]
+
+Todas las medianas cumplen el umbral.
+
+salida: 0
+
+## perf:check PERF_CHECK_SCREEN_WIDTH=375
+
+Base: http://localhost:5184 · 2026-12-26T17:46:08.288Z · 5 corrida(s) por página pública · umbral Performance 85, resto 90 · tope de CLS 0.1
+
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 94 | 100 | 100 | 92 | 2.9 s | 0 ms | 0.003 | 189 |
+| /tech-lead-dotnet | 5 | 94 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.100 | 178 |
+| /tech-lead-dotnet?lang=en&theme=modern-dark&layout=sidebar | 5 | 96 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.000 | 178 |
+| /admin/login (SEO y Perf informativos) | 1 | 88 | 100 | 96 | 58 | 3.5 s | 0 ms | 0.000 | 312 |
+
+Performance por corrida: home [94, 94, 94, 94, 94] · profile [96, 94, 94, 94, 94] · profile-en-dark-sidebar [94, 94, 96, 96, 96] · admin-login [88]
+
+## Fallas
+
+- /tech-lead-dotnet: CLS mediana 0.100 > 0.1 (0.000, 0.100, 0.100, 0.100, 0.100)
+
+salida: 1

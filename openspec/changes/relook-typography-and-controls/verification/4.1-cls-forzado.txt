@@ -1,0 +1,13 @@
+$ PERF_CHECK_MAX_CLS=0.0001 PERF_CHECK_RUNS=1 PERF_CHECK_PROFILE=ejemplo-backend npm run perf:check (caso forzado: debe salir 1 por CLS)
+# perf:check · lighthouse@13.5.0 · mobile · pantalla emulación por defecto (412 px)
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 1 | 94 | 100 | 100 | 92 | 2.9 s | 0 ms | 0.002 | 189 |
+| /ejemplo-backend | 1 | 95 | 100 | 100 | 92 | 2.7 s | 0 ms | 0.002 | 184 |
+| /ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar | 1 | 95 | 100 | 100 | 92 | 2.7 s | 0 ms | 0.002 | 184 |
+| /admin/login (SEO y Perf informativos) | 1 | 88 | 100 | 96 | 58 | 3.5 s | 0 ms | 0.000 | 312 |
+## Fallas
+- /: CLS mediana 0.002 > 0.0001 (0.002)
+- /ejemplo-backend: CLS mediana 0.002 > 0.0001 (0.002)
+- /ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar: CLS mediana 0.002 > 0.0001 (0.002)
+salida npm: 1
