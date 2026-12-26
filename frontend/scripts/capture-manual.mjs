@@ -130,6 +130,8 @@ const MANIFEST = [
     pasos: [['tecla', 'Tab'], ['esperar', 400]],
   },
   { id: 'tc34-acento', ruta: `/ejemplo-backend${L}&theme=modern-light` },
+  // Formulario de token de un perfil PROTEGIDO con un tema claro: el contorno del campo se ve (TC-71).
+  { id: 'tc71-campos-visibles', ruta: `/ejemplo-protegido${L}&theme=modern-light` },
   { id: 'tc35-movil-hero', ruta: `/ejemplo-backend${L}`, viewport: 'mobile' },
   { id: 'tc36-ejemplo-home', ruta: `/${L}`, recorte: { fullPage: true, altoMax: 1700 } },
   {

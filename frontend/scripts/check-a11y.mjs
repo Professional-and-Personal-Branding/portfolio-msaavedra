@@ -62,6 +62,11 @@
  * `admin-builder-actividad` (`?tab=publicacion` de `all`, con la región «Actividad · últimos 30 días» y al menos una fila de
  * enlace) son de `add-dashboard-profile-filter` (D11); las dos usan las visitas que ya siembra `seedShareLinkVisits`
  * y exigen cero escrituras a `/api/admin/`.
+ * Contorno de los controles (change `relook-theme-tokens`, D7): después de axe, en cada página mide el borde en
+ * reposo de cada campo, área de texto, combobox, checkbox y riel de switch visible y habilitado contra el primer
+ * fondo opaco de sus ancestros (≥ 3:1, WCAG 1.4.11; axe no lo mide). Un control sin borde cuyo relleno ya contrasta
+ * 3:1 pasa. `A11Y_CHECK_INJECT_WEAK_BORDER=1` inyecta un `<input class="border-border">` para probar que la
+ * medición falla (solo para las pruebas del propio script; no se usa en el CI).
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
  * se abre con `fetch('/api/auth/login')` desde la página, sin escribir la contraseña en un campo.
  * Para que `admin-postulaciones` audite una lista con filas, antes de recorrer el panel crea (por
@@ -123,6 +128,7 @@ const VIEWPORTS = {
 const BLOCKING = new Set(['serious', 'critical']);
 const FOCUS_MIN_CONTRAST = 3;
 const AA_TEXT = 4.5;
+const CONTROL_BORDER_MIN_CONTRAST = 3;
 const TAB_STEPS = 30;
 
 // ---- Contraste (para elegir los perfiles con acento problemático) --------------------------
@@ -208,6 +214,116 @@ async function runAxe(page) {
       })),
     }));
   });
+}
+
+/**
+ * Contorno de los controles en reposo (D7 de `relook-theme-tokens`, WCAG 1.4.11): cada campo, área de
+ * texto, combobox, checkbox y riel de switch visible y habilitado debe pintar su borde (o, sin borde, su
+ * relleno) con ≥ 3:1 contra el primer fondo opaco de sus ancestros. Devuelve `{ measured, problems }`.
+ */
+async function measureControlBorders(page) {
+  if (process.env.A11Y_CHECK_INJECT_WEAK_BORDER === '1') {
+    await page.evaluate(() => {
+      const input = document.createElement('input');
+      input.setAttribute('aria-label', 'Campo con borde decorativo (prueba)');
+      input.className = 'border border-border bg-transparent px-3 py-1';
+      document.body.prepend(input);
+    });
+  }
+  return page.evaluate((minimum) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    // Cualquier sintaxis de color de Chrome (`rgb`, `color(srgb …)`, `oklab(…)`) se normaliza por el canvas.
+    const parse = (value) => {
+      if (!value || value === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = '#000';
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      return { r, g, b, a: a / 255 };
+    };
+    const over = (top, base) => ({
+      r: top.r * top.a + base.r * (1 - top.a),
+      g: top.g * top.a + base.g * (1 - top.a),
+      b: top.b * top.a + base.b * (1 - top.a),
+    });
+    const lin = (v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = ({ r, g, b }) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const contrast = (a, b) => {
+      const la = lum(a);
+      const lb = lum(b);
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    };
+    // Fondo adyacente: se compone desde la raíz hasta el padre del control.
+    const backdrop = (el) => {
+      const chain = [];
+      for (let node = el.parentElement; node; node = node.parentElement) chain.unshift(node);
+      let bg = { r: 255, g: 255, b: 255 };
+      for (const node of chain) {
+        const c = parse(getComputedStyle(node).backgroundColor);
+        if (c.a > 0) bg = over(c, bg);
+      }
+      return bg;
+    };
+    const selector = [
+      'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]):not([type=file]):not([type=range]):not([type=color])',
+      'textarea',
+      '[role="combobox"]',
+      '[role="checkbox"]',
+      '[role="switch"]',
+    ].join(',');
+    const describe = (el) => {
+      const label =
+        el.getAttribute('aria-label') ||
+        el.getAttribute('name') ||
+        el.getAttribute('id') ||
+        el.getAttribute('placeholder') ||
+        '';
+      const classes = (el.getAttribute('class') ?? '').split(/\s+/).slice(0, 3).join('.');
+      return `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''}${label ? `«${label.slice(0, 40)}»` : ''}${classes ? `.${classes}` : ''}`;
+    };
+    const problems = [];
+    let measured = 0;
+    for (const el of document.querySelectorAll(selector)) {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (style.visibility === 'hidden' || style.display === 'none') continue;
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('data-disabled')) continue;
+      const parentBg = backdrop(el);
+      const ownFill = over(parse(style.backgroundColor), parentBg);
+      const border = parse(style.borderTopColor);
+      const hasBorder = parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== 'none' && border.a > 0;
+      // El riel del switch no tiene borde: lo que se ve es su relleno.
+      const isRail = el.getAttribute('role') === 'switch';
+      let ratio = 0;
+      let how = 'sin borde ni relleno visibles';
+      if (hasBorder && !isRail) {
+        // Un borde translúcido se compone sobre el relleno del control, que a su vez va sobre el fondo.
+        ratio = contrast(over(border, ownFill), parentBg);
+        how = 'borde';
+      }
+      if (ratio < minimum) {
+        const fillRatio = contrast(ownFill, parentBg);
+        if (fillRatio >= minimum || isRail) {
+          ratio = Math.max(ratio, fillRatio);
+          how = isRail ? 'riel' : 'relleno';
+        }
+      }
+      measured++;
+      if (ratio < minimum) {
+        problems.push(
+          `${describe(el)}: el contorno (${how}) mide ${ratio.toFixed(2)}:1 contra su fondo (mínimo ${minimum}:1)`,
+        );
+      }
+    }
+    return { measured, problems };
+  }, CONTROL_BORDER_MIN_CONTRAST);
 }
 
 /**
@@ -363,6 +479,8 @@ if (!baseProfile?.ok) {
   );
   process.exit(2);
 }
+// Se consume el cuerpo: con uno sin leer y el socket cerrado por el servidor, undici de Node 22 aborta el proceso.
+await baseProfile.arrayBuffer();
 
 const browser = await puppeteer.launch({
   executablePath: findChrome(),
@@ -1337,12 +1455,15 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
   // `finish` corre después de axe (por ejemplo, el recorrido de Escape del combobox de tags).
   prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
+  row.borders = await measureControlBorders(page);
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;
   if (keyboard) row.keyboard = await keyboardWalk(page, { expectSkipLink: skipLink });
   results.push(row);
   const summary = violations.map((v) => `${v.id}(${v.impact})x${v.nodes.length}`).join(', ');
   if (prepareProblems.length > 0)
     console.log(`  ${entry.id}.${viewportName}: ${prepareProblems.join('; ')}`);
+  if (row.borders.problems.length > 0)
+    console.log(`  ${entry.id}.${viewportName}: contorno: ${row.borders.problems.join('; ')}`);
   const kb = row.keyboard
     ? ` · teclado: ${row.keyboard.problems.length === 0 ? `ok (${row.keyboard.focusables} controles)` : `${row.keyboard.problems.length} problema(s)`}`
     : '';
@@ -1484,6 +1605,7 @@ async function seedShareLinkVisits(page, homeId) {
     });
     if (!response.ok)
       return [`GET /api/curated-profiles/all?${query.split('=')[0]}= respondió ${response.status}`];
+    await response.arrayBuffer();
   }
   // La atribución corre en segundo plano: se consulta hasta 5 s a que aparezcan las filas.
   for (let i = 0; i < 25; i++) {
@@ -1738,6 +1860,11 @@ const blocking = rules.filter((r) => BLOCKING.has(r.impact));
 const keyboardProblems = results.flatMap((r) =>
   (r.keyboard?.problems ?? []).map((p) => `${r.page}.${r.viewport}: ${p}`),
 );
+// Contorno de los controles (D7 de `relook-theme-tokens`): cada control por debajo de 3:1 es un problema.
+const borderProblems = results.flatMap((r) =>
+  (r.borders?.problems ?? []).map((p) => `${r.page}.${r.viewport}: ${p}`),
+);
+const bordersMeasured = results.reduce((n, r) => n + (r.borders?.measured ?? 0), 0);
 // Una entrada con error a la vista que no vio el error no prueba nada: cuenta como problema.
 const failedPrepare = [
   ...setupProblems.map((p) => `preparación: ${p}`),
@@ -1753,6 +1880,8 @@ if (rules.length === 0) md += '| (ninguna) | | 0 | | |\n';
 md += `\nViolaciones serious/critical: ${blocking.reduce((n, r) => n + r.nodes, 0)} nodos en ${blocking.length} regla(s).\n`;
 md += `Recorrido de teclado: ${keyboardProblems.length === 0 ? 'sin problemas' : `${keyboardProblems.length} problema(s)`}.\n`;
 for (const p of keyboardProblems) md += `- ${p}\n`;
+md += `Contorno de los controles (≥ ${CONTROL_BORDER_MIN_CONTRAST}:1, ${bordersMeasured} controles medidos): ${borderProblems.length === 0 ? 'sin problemas' : `${borderProblems.length} problema(s)`}.\n`;
+for (const p of borderProblems) md += `- ${p}\n`;
 md += `Entradas con error a la vista: ${failedPrepare.length === 0 ? 'sin problemas' : `${failedPrepare.length} problema(s)`}.\n`;
 for (const p of failedPrepare) md += `- ${p}\n`;
 
@@ -1770,5 +1899,10 @@ if (OUT) {
   writeReport(OUT, 'a11y-summary.md', md);
 }
 process.exit(
-  blocking.length > 0 || keyboardProblems.length > 0 || failedPrepare.length > 0 ? 1 : 0,
+  blocking.length > 0 ||
+    keyboardProblems.length > 0 ||
+    borderProblems.length > 0 ||
+    failedPrepare.length > 0
+    ? 1
+    : 0,
 );
