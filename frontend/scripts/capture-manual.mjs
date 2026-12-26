@@ -63,6 +63,8 @@ const only = onlyFlag >= 0 ? new Set(args[onlyFlag + 1].split(',')) : null;
 const VIEWPORTS = {
   desktop: { width: 1280, height: 800, deviceScaleFactor: 1 },
   mobile: { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
+  // Zoom del navegador al 200 % en una ventana de 1280 × 800: 640 × 400 px CSS a densidad 2 (TC-72).
+  zoom200: { width: 640, height: 400, deviceScaleFactor: 2 },
 };
 const JPEG_QUALITY = 78;
 const MAX_BYTES = 150 * 1024;
@@ -132,6 +134,8 @@ const MANIFEST = [
   { id: 'tc34-acento', ruta: `/ejemplo-backend${L}&theme=modern-light` },
   // Formulario de token de un perfil PROTEGIDO con un tema claro: el contorno del campo se ve (TC-71).
   { id: 'tc71-campos-visibles', ruta: `/ejemplo-protegido${L}&theme=modern-light` },
+  // El hero con el zoom del navegador al 200 %: la escala fluida crece sin recortes ni desplazamiento horizontal (TC-72).
+  { id: 'tc72-zoom-200', ruta: `/ejemplo-backend${L}`, viewport: 'zoom200' },
   { id: 'tc35-movil-hero', ruta: `/ejemplo-backend${L}`, viewport: 'mobile' },
   { id: 'tc36-ejemplo-home', ruta: `/${L}`, recorte: { fullPage: true, altoMax: 1700 } },
   {

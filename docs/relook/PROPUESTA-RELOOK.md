@@ -179,7 +179,7 @@ Cada fase deja la app funcionando, con las pruebas y los gates en verde. Se har�
 |---|---|---|
 | F0 (opcional, decisión del owner) | Toast propio con `role=status` en lugar de sonner. Las 5 familias alojadas en `/fonts` o retiradas. Radix con `react-remove-scroll` aislado. CSP sin `'unsafe-inline'` ni Google | `caddyfile.spec`, `fonts.spec`, `a11y:check` y `perf:budget` en verde |
 | F1 Tokens (2 días) — **hecha** (`relook-theme-tokens`, 2026-12-26) | `border-strong` con respaldo, `success` y `danger` emitidos, tintes dentro de `inkSurfaces` y `color-scheme` según el modo | `contrast.spec` exige 3:1 o más en todos los presets, `paper` y overrides; `a11y:check` en verde |
-| F2 Tipografía y controles (2 a 3 días) | Escala fluida solo en pantalla, fuera los px y `h-9`, y pruebas por rol | `print:check` A4 y Letter, más `perf:check` (CLS y LCP a 375 px) |
+| F2 Tipografía y controles (2 a 3 días) — **hecha** (`relook-typography-and-controls`, 2026-12-26) | Escala fluida solo en pantalla, fuera los px y `h-9`, y pruebas por rol | `print:check` A4 y Letter, más `perf:check` (CLS y LCP a 375 px) |
 | F3 Componentes (3 a 4 días) | Badge, menú activo, tabs, card como contenedor, tabla responsive y hero sin degradado | `a11y:check` con tablas con filas y formularios con errores |
 | F4 Movimiento (1 a 2 días) | Scroll-driven con `to` explícito y `motion` solo como alternativa | `motion-section` y `entrance-animation` cubren las dos ramas; `perf:budget` en verde |
 | F5 View transitions (2 a 3 días, opcional) | Loader o espera de datos, `Link viewTransition`, foco al h1 y nada en `reduce` ni en impresión | `perf:check` con mediana de 85 o más, sin regresión del LCP |
@@ -227,9 +227,9 @@ Además, su premisa de que había un desvío entre sRGB y oklab en los tintes qu
 
 **Supuestos sin verificar:**
 - el ahorro real del chunk de `motion` en navegadores con scroll-driven;
-- el efecto en el CLS de los 44 px en la barra a 375 px.
+- el efecto en el CLS de los 44 px en la barra a 375 px: **medido en F2** (26 de diciembre de 2026, `perf:check` a 375 × 812 px contra la base de ejemplo, mediana de 5 corridas): CLS 0,001 antes y 0,002 después en el perfil, LCP de 2,7 s sin cambios y Performance 95 en los dos; el menú provisional y el real comparten componente, así que la barra no se mueve al llegar el chunk.
 
-Los dos se miden en F2 y F4.
+El primero se mide en F4.
 
 ## Decisiones del owner (2026-12-26)
 

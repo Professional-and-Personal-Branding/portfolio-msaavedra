@@ -1,5 +1,16 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`relook-typography-and-controls`)
+
+Fase F2 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): el texto respeta el zoom y el escalado del sistema, y los controles se tocan con el dedo. **Solo frontend**: sin cambios en el backend, la base, `Theme.tokens`, `openapi.json`, la CSP ni el CI; sin dependencias.
+
+- **Escala fluida.** `--t-step--1` a `--t-step-4` (utilidades `text-step-*`) con `clamp()` solo dentro de `@media screen`, multiplicados por `--t-scale` y con un máximo de 2,5 veces su mínimo o menos; fuera de pantalla valen su mínimo fijo y la hoja imprimible conserva sus `pt`. Los títulos del hero, las secciones, las cifras y la 404 usan los pasos; `text-wrap: balance` en `h1` a `h3` y `text-pretty` en los resúmenes. `cn()` declara los pasos a `tailwind-merge`: sin eso `text-transparent` los descartaba.
+- **Nada por debajo de 0,75rem.** Fuera `text-[10px]`, `text-[11px]` y `text-[15px]` de la vista pública y del panel; `themes/type-scale-usage.spec.ts` impide volver a escribir tamaños en px. Eyebrows con `tracking-[0.08em]`.
+- **Controles por token.** `--t-control-h` (2,5rem; 2,75rem con `pointer: coarse` en pantalla) como altura mínima de `Button` (`default`, `icon` y `lg`), `Input`, `Select` y `TabsList`; `--t-radius-sm` y `--t-radius-md` proporcionales al radio del tema. Los tamaños `sm`, `xs`, `icon-sm` e `icon-xs` no cambian (los resuelve el change 16).
+- **Barra pública a 44 px.** Disparadores de perfiles, tema, layout y menú, selector de idioma, botón de imprimir y botones del hero compacto pasan a tamaño completo.
+- **Gates.** `perf:check` suma `PERF_CHECK_MAX_CLS` (0,1 por defecto, bloqueante) y `PERF_CHECK_SCREEN_WIDTH`; `a11y:check` mide los objetivos táctiles de la barra y del hero en móvil y sale con 1 si alguno baja de 44 × 44 px.
+- **Manual.** TC-72, C5 y R8 al día y la captura `tc72-zoom-200` nueva.
+
 ## Update — Diciembre 2026 (`relook-theme-tokens`)
 
 Fase F1 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): los campos del sitio y del panel se ven con cualquier tema. **Solo frontend**: sin cambios en el backend, la base, `Theme.tokens`, `openapi.json` ni `api.d.ts`; sin dependencias.
