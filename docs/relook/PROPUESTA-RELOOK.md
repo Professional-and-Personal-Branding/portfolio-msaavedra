@@ -1,6 +1,6 @@
 # Propuesta de re-look visual: portfolio-msaavedra
 
-**Fecha:** 2026-11-25. **Estado:** propuesta, pendiente de aprobación del owner.
+**Fecha:** 2026-11-25. **Estado:** aprobada; en ejecución (el owner aprobó la dirección el 2026-12-26; F1 hecha en `relook-theme-tokens`).
 
 **Recomendación:** quedarse con **shadcn/ui** y re-tematizarlo. Los cambios para el usuario:
 - campos que se ven;
@@ -178,7 +178,7 @@ Cada fase deja la app funcionando, con las pruebas y los gates en verde. Se har�
 | Fase | Qué se hace | Terminada cuando |
 |---|---|---|
 | F0 (opcional, decisión del owner) | Toast propio con `role=status` en lugar de sonner. Las 5 familias alojadas en `/fonts` o retiradas. Radix con `react-remove-scroll` aislado. CSP sin `'unsafe-inline'` ni Google | `caddyfile.spec`, `fonts.spec`, `a11y:check` y `perf:budget` en verde |
-| F1 Tokens (2 días) | `border-strong` con respaldo, `success` y `danger` emitidos, tintes dentro de `inkSurfaces` y `color-scheme` según el modo | `contrast.spec` exige 3:1 o más en todos los presets, `paper` y overrides; `a11y:check` en verde |
+| F1 Tokens (2 días) — **hecha** (`relook-theme-tokens`, 2026-12-26) | `border-strong` con respaldo, `success` y `danger` emitidos, tintes dentro de `inkSurfaces` y `color-scheme` según el modo | `contrast.spec` exige 3:1 o más en todos los presets, `paper` y overrides; `a11y:check` en verde |
 | F2 Tipografía y controles (2 a 3 días) | Escala fluida solo en pantalla, fuera los px y `h-9`, y pruebas por rol | `print:check` A4 y Letter, más `perf:check` (CLS y LCP a 375 px) |
 | F3 Componentes (3 a 4 días) | Badge, menú activo, tabs, card como contenedor, tabla responsive y hero sin degradado | `a11y:check` con tablas con filas y formularios con errores |
 | F4 Movimiento (1 a 2 días) | Scroll-driven con `to` explícito y `motion` solo como alternativa | `motion-section` y `entrance-animation` cubren las dos ramas; `perf:budget` en verde |
@@ -230,6 +230,12 @@ Además, su premisa de que había un desvío entre sRGB y oklab en los tintes qu
 - el efecto en el CLS de los 44 px en la barra a 375 px.
 
 Los dos se miden en F2 y F4.
+
+## Decisiones del owner (2026-12-26)
+
+1. **Dirección:** aprobada. «shadcn/ui re-tematizado», con la F6 del plan B para más adelante. Se hacen la F1, la F2 y la F3 (changes `relook-theme-tokens`, `relook-typography-and-controls` y `relook-components`) y después el change 16 del panel (`restyle-admin-shell-and-components`).
+2. **F0 (CSP estricta):** va como change aparte, después; no entra al re-look.
+3. **F5 (view transitions), política de navegadores y momento (preguntas 3, 4 y 5):** siguen abiertas. La F4, la F5 y la F6 no entran todavía.
 
 ## Lo que tenés que decidir
 

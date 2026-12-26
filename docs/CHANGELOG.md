@@ -1,5 +1,15 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`relook-theme-tokens`)
+
+Fase F1 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): los campos del sitio y del panel se ven con cualquier tema. **Solo frontend**: sin cambios en el backend, la base, `Theme.tokens`, `openapi.json` ni `api.d.ts`; sin dependencias.
+
+- **`--t-border-strong`.** Variable derivada (no se guarda): `border` si ya mide 3:1 contra `bg`, `bgSoft` y `card`; si no, la mezcla de `border` hacia `text` más cercana que llega; sin mezcla posible, el mejor entre `text`, `#0a0e1a` y `#ffffff`. `--color-input` (campos, áreas de texto, selects, checkboxes y riel de los switches) pasa a usarla; `--t-border` sigue para separadores y tarjetas. Los bordes por defecto medían entre 1,13 y 1,25:1 (1,92:1 en la hoja de papel).
+- **Estados y superficies emitidos.** `--t-success` y `--t-danger` salen de `SUCCESS` y `DANGER`; `--t-accent-tint` (acento al 12 % sobre `card`) y `--t-surface-raised` (`card` al 8 % hacia `text`) en hex. `@theme inline` ya no tiene colores literales y un test estático lo impide. La tinta del acento, del verde y del rojo y el texto atenuado se validan también contra la superficie elevada; algunos derivados se movieron un paso (p. ej. `--t-danger-ink` de `modern-dark`: `#e45656` a `#e87171`).
+- **`color-scheme` del documento.** `:root` declara `dark` y el `ThemeProvider` raíz (vista pública, 404 y panel) lo fija en `<html>` según el modo del tema con la prop `documentColorScheme`; los previews del constructor no lo tocan.
+- **Switch.** El riel apagado deja de atenuarse en el tema oscuro (`bg-input` sin `/80`) para llegar a 3:1.
+- **Auditoría y manual.** `a11y:check` mide el contorno de cada control visible y habilitado (3:1) y sale con 1 si alguno queda por debajo; manual con TC-71, B1 y R5 al día y la captura `tc71-campos-visibles` nueva.
+
 ## Update — Diciembre 2026 (`add-ai-translation-assist`)
 
 Traducción al inglés asistida con IA, campo por campo. Suma dos rutas (`GET /api/admin/translations/estimate` y `POST /api/admin/translations/proposals`) y sus schemas al contrato (aditivos); **sin migraciones**, **sin variables nuevas** y sin dependencias. La IA sigue **apagada por defecto** (`AI_ENABLED`): apagada, el aviso de faltantes queda exactamente igual.
