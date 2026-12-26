@@ -70,12 +70,25 @@
   --radius-theme: var(--t-radius);
   --radius-theme-sm: calc(var(--t-radius) * 0.6);
   --radius-lg: var(--t-radius);
-  --radius-md: calc(var(--t-radius) - 2px);
-  --radius-sm: calc(var(--t-radius) - 4px);
+  /* Proporcionales al radio del tema (D5): un radio chico ya no da 0 ni negativos. */
+  --radius-md: var(--t-radius-md);
+  --radius-sm: var(--t-radius-sm);
   --radius-xl: calc(var(--t-radius) + 4px);
 
   --font-sans: var(--t-font-sans);
   --font-heading: var(--t-font-heading);
+
+  /* Escala tipográfica (D2): `text-step--1` a `text-step-4`; los pasos fluidos viven más abajo. */
+  --text-step--1: var(--t-step--1);
+  --text-step--1--line-height: 1.5;
+  --text-step-1: var(--t-step-1);
+  --text-step-1--line-height: 1.5;
+  --text-step-2: var(--t-step-2);
+  --text-step-2--line-height: 1.35;
+  --text-step-3: var(--t-step-3);
+  --text-step-3--line-height: 1.2;
+  --text-step-4: var(--t-step-4);
+  --text-step-4--line-height: 1.1;
 
   --spacing-section: calc(var(--t-space) * 4.5);
   --spacing-card: calc(var(--t-space) * 1.75);
@@ -118,6 +131,44 @@
 
   /* shadcn (los componentes leen `--radius`) */
   --radius: var(--t-radius);
+
+  /* Altura mínima de los controles (D4): crecen con el texto en vez de recortarlo. */
+  --t-control-h: 2.5rem;
+}
+
+/*
+ * Escala tipográfica (spec `runtime-theming`, D1 de `relook-typography-and-controls`). Los tokens
+ * `--t-scale` y `--t-radius` llegan por `style` en el contenedor `[data-theme]`, así que estas
+ * variables se declaran también ahí: `var()` se resuelve donde se declara la propiedad. Fuera de
+ * `@media screen` (impresión) cada paso vale su mínimo fijo. El máximo de cada `clamp()` es 2,5
+ * veces su mínimo o menos, para que el zoom del navegador (WCAG 1.4.4) llegue al doble.
+ */
+:root,
+[data-theme] {
+  --t-step--1: calc(0.8125rem * var(--t-scale));
+  --t-step-1: calc(1.125rem * var(--t-scale));
+  --t-step-2: calc(1.375rem * var(--t-scale));
+  --t-step-3: calc(1.75rem * var(--t-scale));
+  --t-step-4: calc(2.25rem * var(--t-scale));
+  --t-radius-sm: calc(var(--t-radius) * 0.5);
+  --t-radius-md: calc(var(--t-radius) * 0.75);
+}
+
+@media screen {
+  :root,
+  [data-theme] {
+    --t-step-1: calc(clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem) * var(--t-scale));
+    --t-step-2: calc(clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem) * var(--t-scale));
+    --t-step-3: calc(clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem) * var(--t-scale));
+    --t-step-4: calc(clamp(2.25rem, 1.5rem + 3.2vw, 4rem) * var(--t-scale));
+  }
+}
+
+/* Con el dedo el objetivo llega a 44 px (WCAG 2.5.8 con holgura). */
+@media screen and (pointer: coarse) {
+  :root {
+    --t-control-h: 2.75rem;
+  }
 }
 
 @layer base {
@@ -150,6 +201,17 @@
   h3,
   h4 {
     @apply font-heading;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  /* Mejora el respaldo cuando una familia de Google no carga; sin el soporte no hace nada. */
+  @supports (font-size-adjust: from-font) {
+    body {
+      font-size-adjust: from-font;
+    }
   }
 }
 

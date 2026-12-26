@@ -67,6 +67,9 @@
  * fondo opaco de sus ancestros (≥ 3:1, WCAG 1.4.11; axe no lo mide). Un control sin borde cuyo relleno ya contrasta
  * 3:1 pasa. `A11Y_CHECK_INJECT_WEAK_BORDER=1` inyecta un `<input class="border-border">` para probar que la
  * medición falla (solo para las pruebas del propio script; no se usa en el CI).
+ * Objetivos táctiles (change `relook-typography-and-controls`, D9): en el viewport móvil de las páginas públicas con
+ * barra, cada control visible de la barra superior (`<header>`) y del hero mide 44 × 44 px o más; el panel no se
+ * mide. `A11Y_CHECK_INJECT_SMALL_TRIGGER=1` inyecta un disparador de 32 px para probar que la medición falla.
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
  * se abre con `fetch('/api/auth/login')` desde la página, sin escribir la contraseña en un campo.
  * Para que `admin-postulaciones` audite una lista con filas, antes de recorrer el panel crea (por
@@ -294,11 +297,17 @@ async function measureControlBorders(page) {
       const style = getComputedStyle(el);
       if (rect.width === 0 || rect.height === 0) continue;
       if (style.visibility === 'hidden' || style.display === 'none') continue;
-      if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('data-disabled')) continue;
+      if (
+        el.disabled ||
+        el.getAttribute('aria-disabled') === 'true' ||
+        el.hasAttribute('data-disabled')
+      )
+        continue;
       const parentBg = backdrop(el);
       const ownFill = over(parse(style.backgroundColor), parentBg);
       const border = parse(style.borderTopColor);
-      const hasBorder = parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== 'none' && border.a > 0;
+      const hasBorder =
+        parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== 'none' && border.a > 0;
       // El riel del switch no tiene borde: lo que se ve es su relleno.
       const isRail = el.getAttribute('role') === 'switch';
       let ratio = 0;
@@ -324,6 +333,58 @@ async function measureControlBorders(page) {
     }
     return { measured, problems };
   }, CONTROL_BORDER_MIN_CONTRAST);
+}
+
+/** Objetivo táctil mínimo (px) de la barra superior y del hero públicos (D9 de `relook-typography-and-controls`). */
+const TOUCH_TARGET_MIN = 44;
+
+/**
+ * Objetivos táctiles: en el viewport móvil, cada control visible de la barra superior (`<header>`) y del
+ * hero (`#hero-title`) mide `TOUCH_TARGET_MIN` × `TOUCH_TARGET_MIN` o más. Solo las páginas públicas; el
+ * panel conserva sus `sm` hasta el change 16. Devuelve `{ measured, problems }`.
+ */
+async function measureTouchTargets(page) {
+  if (process.env.A11Y_CHECK_INJECT_SMALL_TRIGGER === '1') {
+    await page.evaluate(() => {
+      const button = document.createElement('button');
+      button.setAttribute('aria-label', 'Disparador chico (prueba)');
+      button.setAttribute('data-slot', 'button');
+      button.className = 'size-8';
+      button.style.width = '32px';
+      button.style.height = '32px';
+      document.querySelector('header')?.prepend(button);
+    });
+  }
+  return page.evaluate((minimum) => {
+    const roots = [
+      document.querySelector('header'),
+      document.querySelector('section[aria-labelledby="hero-title"]'),
+    ];
+    const selector = 'button, a[data-slot="button"], [role="combobox"]';
+    const describe = (el) => {
+      const label = el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 30) || '';
+      return `${el.tagName.toLowerCase()}${label ? `«${label}»` : ''}`;
+    };
+    const problems = [];
+    let measured = 0;
+    for (const root of roots) {
+      if (!root) continue;
+      for (const el of root.querySelectorAll(selector)) {
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (style.visibility === 'hidden' || style.display === 'none') continue;
+        if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+        measured++;
+        if (rect.width < minimum - 0.5 || rect.height < minimum - 0.5) {
+          problems.push(
+            `${describe(el)}: mide ${Math.round(rect.width)} × ${Math.round(rect.height)} px (mínimo ${minimum} × ${minimum})`,
+          );
+        }
+      }
+    }
+    return { measured, problems };
+  }, TOUCH_TARGET_MIN);
 }
 
 /**
@@ -744,22 +805,22 @@ const ERROR_ENTRIES = {
         return true;
       };
       const localeTab = await waitFor(page, () =>
-        [...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]')].some(
-          (tab) => tab.textContent?.trim() === 'en',
-        ),
+        [
+          ...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]'),
+        ].some((tab) => tab.textContent?.trim() === 'en'),
       );
       if (!localeTab) return ['no apareció la pestaña «en» de la vista previa'];
       await showPreviewColumn(page);
       await page.evaluate(() => {
-        const tab = [...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]')].find(
-          (t) => t.textContent?.trim() === 'en',
-        );
+        const tab = [
+          ...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]'),
+        ].find((t) => t.textContent?.trim() === 'en');
         tab?.scrollIntoView({ block: 'center', behavior: 'instant' });
       });
       await click(() => {
-        const tab = [...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]')].find(
-          (t) => t.textContent?.trim() === 'en',
-        );
+        const tab = [
+          ...document.querySelectorAll('[aria-label="Idioma de la vista previa"] [role="tab"]'),
+        ].find((t) => t.textContent?.trim() === 'en');
         if (!tab) return null;
         const box = tab.getBoundingClientRect();
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -777,7 +838,8 @@ const ERROR_ENTRIES = {
           (b) => b.textContent?.trim() === 'Proponer traducción' && !b.disabled,
         ),
       );
-      if (!enabled) return ['no apareció «Proponer traducción» habilitado con la vista previa en EN'];
+      if (!enabled)
+        return ['no apareció «Proponer traducción» habilitado con la vista previa en EN'];
       await page.evaluate(() => {
         [...document.querySelectorAll('button')]
           .find((b) => b.textContent?.trim() === 'Proponer traducción')
@@ -799,7 +861,10 @@ const ERROR_ENTRIES = {
           ),
         ),
       );
-      if (!estimated) return ['el diálogo no mostró el costo estimado («Hasta … USD por 2 muestras» o «Sin costo»)'];
+      if (!estimated)
+        return [
+          'el diálogo no mostró el costo estimado («Hasta … USD por 2 muestras» o «Sin costo»)',
+        ];
       await click(() => {
         const button = [...document.querySelectorAll('[role="dialog"] button')].find(
           (b) => b.textContent?.trim() === 'Proponer' && !b.disabled,
@@ -839,14 +904,18 @@ const ERROR_ENTRIES = {
         }
       }
       const focusedRadio = await page.evaluate(() => {
-        const radio = document.querySelector('[role="dialog"] [role="radiogroup"] input[type="radio"]');
+        const radio = document.querySelector(
+          '[role="dialog"] [role="radiogroup"] input[type="radio"]',
+        );
         radio?.focus();
         return Boolean(radio);
       });
       if (focusedRadio) {
         await page.keyboard.press('ArrowDown');
         const arrows = await page.evaluate(() => {
-          const radios = [...document.querySelectorAll('[role="dialog"] [role="radiogroup"] input[type="radio"]')];
+          const radios = [
+            ...document.querySelectorAll('[role="dialog"] [role="radiogroup"] input[type="radio"]'),
+          ];
           return radios.slice(0, 2).map((r) => r.checked);
         });
         if (!arrows.includes(true)) problems.push('las flechas no cambiaron la muestra elegida');
@@ -1456,6 +1525,9 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
   prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
   row.borders = await measureControlBorders(page);
+  // Objetivos táctiles solo en las páginas públicas con barra, en el viewport móvil (el panel no se mide).
+  if (viewportName === 'mobile' && !entry.id.startsWith('admin-') && entry.id !== 'not-found')
+    row.touch = await measureTouchTargets(page);
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;
   if (keyboard) row.keyboard = await keyboardWalk(page, { expectSkipLink: skipLink });
   results.push(row);
@@ -1464,6 +1536,8 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
     console.log(`  ${entry.id}.${viewportName}: ${prepareProblems.join('; ')}`);
   if (row.borders.problems.length > 0)
     console.log(`  ${entry.id}.${viewportName}: contorno: ${row.borders.problems.join('; ')}`);
+  if (row.touch?.problems.length > 0)
+    console.log(`  ${entry.id}.${viewportName}: táctil: ${row.touch.problems.join('; ')}`);
   const kb = row.keyboard
     ? ` · teclado: ${row.keyboard.problems.length === 0 ? `ok (${row.keyboard.focusables} controles)` : `${row.keyboard.problems.length} problema(s)`}`
     : '';
@@ -1676,7 +1750,6 @@ async function seedHealthFilterTag(page, profiles) {
   return ok ? [] : [`no se pudo agregar el tag «${HEALTH_AUDIT_TAG}» a «${HEALTH_AUDIT_SLUG}»`];
 }
 
-
 /**
  * Fixture de la traducción asistida (change `add-ai-translation-assist`, D19): solo con la IA encendida y el
  * proveedor `fake`. Crea, una vez, la experiencia «Auditoría a11y — traducción» con el resumen y los logros sin
@@ -1865,6 +1938,11 @@ const borderProblems = results.flatMap((r) =>
   (r.borders?.problems ?? []).map((p) => `${r.page}.${r.viewport}: ${p}`),
 );
 const bordersMeasured = results.reduce((n, r) => n + (r.borders?.measured ?? 0), 0);
+// Objetivos táctiles (D9 de `relook-typography-and-controls`): cada control público por debajo de 44 px es un problema.
+const touchProblems = results.flatMap((r) =>
+  (r.touch?.problems ?? []).map((p) => `${r.page}.${r.viewport}: ${p}`),
+);
+const touchMeasured = results.reduce((n, r) => n + (r.touch?.measured ?? 0), 0);
 // Una entrada con error a la vista que no vio el error no prueba nada: cuenta como problema.
 const failedPrepare = [
   ...setupProblems.map((p) => `preparación: ${p}`),
@@ -1882,6 +1960,8 @@ md += `Recorrido de teclado: ${keyboardProblems.length === 0 ? 'sin problemas' :
 for (const p of keyboardProblems) md += `- ${p}\n`;
 md += `Contorno de los controles (≥ ${CONTROL_BORDER_MIN_CONTRAST}:1, ${bordersMeasured} controles medidos): ${borderProblems.length === 0 ? 'sin problemas' : `${borderProblems.length} problema(s)`}.\n`;
 for (const p of borderProblems) md += `- ${p}\n`;
+md += `Objetivos táctiles de la vista pública (≥ ${TOUCH_TARGET_MIN} × ${TOUCH_TARGET_MIN} px en móvil, ${touchMeasured} controles medidos): ${touchProblems.length === 0 ? 'sin problemas' : `${touchProblems.length} problema(s)`}.\n`;
+for (const p of touchProblems) md += `- ${p}\n`;
 md += `Entradas con error a la vista: ${failedPrepare.length === 0 ? 'sin problemas' : `${failedPrepare.length} problema(s)`}.\n`;
 for (const p of failedPrepare) md += `- ${p}\n`;
 
@@ -1902,6 +1982,7 @@ process.exit(
   blocking.length > 0 ||
     keyboardProblems.length > 0 ||
     borderProblems.length > 0 ||
+    touchProblems.length > 0 ||
     failedPrepare.length > 0
     ? 1
     : 0,

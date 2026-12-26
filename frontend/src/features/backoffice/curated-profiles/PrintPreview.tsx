@@ -84,7 +84,7 @@ export function PrintPreview({ data, locale, paper }: PrintPreviewProps) {
                 className="pointer-events-none absolute inset-x-0 border-t border-dashed border-neutral-500"
                 style={{ top: `${geometry.usableHeightMm}mm` }}
               >
-                <span className="ml-auto block w-fit bg-white px-1 text-[10px] text-neutral-600">
+                <span className="ml-auto block w-fit bg-white px-1 text-xs text-neutral-600">
                   {PAGE_END_LABEL}
                 </span>
               </div>

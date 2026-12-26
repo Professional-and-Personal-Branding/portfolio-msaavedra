@@ -38,8 +38,8 @@ export function Hero({ data, variant = 'default' }: SectionProps) {
         className={cn(
           'mb-3 font-extrabold tracking-tight text-balance',
           compact
-            ? 'text-2xl leading-tight'
-            : 'bg-linear-to-br from-text to-text-muted bg-clip-text text-4xl leading-[1.05] text-transparent md:text-6xl',
+            ? 'text-step-2 leading-tight'
+            : 'bg-linear-to-br from-text to-text-muted bg-clip-text text-step-4 leading-[1.05] text-transparent',
         )}
       >
         {profile.fullName}
@@ -47,7 +47,7 @@ export function Hero({ data, variant = 'default' }: SectionProps) {
       <p
         className={cn(
           'mb-4 font-semibold text-brand-ink',
-          compact ? 'text-base' : 'text-xl md:text-2xl',
+          compact ? 'text-base' : 'text-step-2',
         )}
       >
         {headline}
@@ -55,7 +55,7 @@ export function Hero({ data, variant = 'default' }: SectionProps) {
       {!compact && data.description && data.slug !== 'all' && (
         <p className="mb-3 max-w-2xl text-base text-text-muted">{data.description}</p>
       )}
-      <p className={cn('max-w-3xl text-text-muted', compact ? 'mb-5 text-sm' : 'mb-7 text-lg')}>
+      <p className={cn('max-w-3xl text-pretty text-text-muted', compact ? 'mb-5 text-sm' : 'mb-7 text-step-1')}>
         {profile.summary}
       </p>
 
@@ -86,14 +86,14 @@ export function Hero({ data, variant = 'default' }: SectionProps) {
       </ul>
 
       <div className="flex flex-wrap gap-3">
-        <Button asChild size={compact ? 'sm' : 'lg'}>
+        <Button asChild size={compact ? 'default' : 'lg'}>
           <a href={`mailto:${profile.email}`}>
             <Mail aria-hidden />
             {t('hero.contact')}
           </a>
         </Button>
         {linkedin && (
-          <Button asChild variant="outline" size={compact ? 'sm' : 'lg'}>
+          <Button asChild variant="outline" size={compact ? 'default' : 'lg'}>
             <a href={linkedin.url} target="_blank" rel="noreferrer">
               <BrandIcon platform="linkedin" className="size-4" />
               {t('hero.linkedin')}

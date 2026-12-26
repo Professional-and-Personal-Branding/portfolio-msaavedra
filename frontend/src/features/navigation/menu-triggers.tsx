@@ -19,7 +19,7 @@ export function ThemeTrigger(props: TriggerProps) {
   return (
     <Button
       variant="outline"
-      size="icon-sm"
+      size="icon"
       aria-label={t('nav.theme')}
       title={t('nav.theme')}
       {...props}
@@ -33,7 +33,7 @@ export function ThemeTrigger(props: TriggerProps) {
 export function ProfilesTrigger(props: TriggerProps) {
   const { t } = useLocale();
   return (
-    <Button variant="outline" size="sm" {...props}>
+    <Button variant="outline" size="default" {...props}>
       {t('nav.profiles')}
       <ChevronDown aria-hidden />
     </Button>
@@ -44,7 +44,7 @@ export function ProfilesTrigger(props: TriggerProps) {
 export function MobileMenuTrigger(props: TriggerProps) {
   const { t } = useLocale();
   return (
-    <Button variant="outline" size="icon-sm" aria-label={t('nav.menu')} {...props}>
+    <Button variant="outline" size="icon" aria-label={t('nav.menu')} {...props}>
       <Menu aria-hidden />
     </Button>
   );

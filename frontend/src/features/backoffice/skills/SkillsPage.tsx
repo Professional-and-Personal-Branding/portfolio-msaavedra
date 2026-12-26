@@ -380,7 +380,7 @@ function CategoryCard({
             >
               <span className="text-sm">{skill.name}</span>
               {skill.tags.length > 0 && (
-                <span className="text-[10px] text-text-dim">{skill.tags.join(',')}</span>
+                <span className="text-xs text-text-dim">{skill.tags.join(',')}</span>
               )}
               {canMove && category.skills.length >= 2 && (
                 <MoveHandle

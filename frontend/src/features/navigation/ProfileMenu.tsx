@@ -60,7 +60,7 @@ export function ProfileMenu({ activeSlug, init }: ProfileMenuProps) {
               groupProfilesByRoleType(profiles).map((group, index) => (
                 <DropdownMenuGroup key={group.roleType}>
                   {index > 0 && <DropdownMenuSeparator />}
-                  <DropdownMenuLabel className="text-[10px] font-bold tracking-[0.12em] text-brand-ink uppercase">
+                  <DropdownMenuLabel className="text-xs font-bold tracking-[0.08em] text-brand-ink uppercase">
                     {group.roleType || t('nav.home')}
                   </DropdownMenuLabel>
                   {group.profiles.map((profile) => (
@@ -116,7 +116,7 @@ export function ProfileMenuList({ profiles, activeSlug, onNavigate }: ProfileMen
     <nav aria-label={t('nav.profiles')} className="flex flex-col gap-5">
       {groupProfilesByRoleType(profiles).map((group) => (
         <section key={group.roleType} aria-label={group.roleType || t('nav.home')}>
-          <h3 className="mb-2 pl-1 text-[10px] font-bold tracking-[0.12em] text-brand-ink uppercase">
+          <h3 className="mb-2 pl-1 text-xs font-bold tracking-[0.08em] text-brand-ink uppercase">
             {group.roleType || t('nav.home')}
           </h3>
           <ul className="flex flex-col gap-1.5">
@@ -160,7 +160,7 @@ function ProfileLink({ profile, active, className, onClick }: ProfileLinkProps) 
     >
       <span className="text-sm font-semibold">{profile.title}</span>
       {profile.techFocus && (
-        <span className={cn('text-[11px]', active ? 'opacity-80' : 'text-text-dim')}>
+        <span className={cn('text-xs', active ? 'opacity-80' : 'text-text-dim')}>
           {profile.techFocus}
         </span>
       )}

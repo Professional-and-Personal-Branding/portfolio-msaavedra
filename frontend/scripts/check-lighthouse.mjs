@@ -18,10 +18,16 @@
  *   PERF_CHECK_RUNS                  corridas por página pública (por defecto 3).
  *   PERF_CHECK_MIN_PERFORMANCE       umbral de la mediana de Performance (por defecto 90).
  *   PERF_CHECK_PROFILE               perfil a medir (por defecto `tech-lead-dotnet`).
+ *   PERF_CHECK_MAX_CLS               tope de la mediana de Cumulative Layout Shift de una página
+ *                                    pública (por defecto 0,1, el umbral «bueno» de Core Web Vitals).
+ *   PERF_CHECK_SCREEN_WIDTH          ancho (px) de la pantalla móvil a emular (alto 812); sin ella,
+ *                                    la emulación por defecto de Lighthouse (412 px). Es la corrida
+ *                                    de evidencia de `relook-typography-and-controls` a 375.
  *   CHROME_PATH                      Chrome del sistema.
  *
  * Accessibility, Best Practices y SEO usan siempre 90. Sale con código 1 si alguna mediana
- * queda por debajo, 2 si falta A11Y_CHECK_DISPOSABLE_DB=1.
+ * queda por debajo o si la mediana de CLS de una página pública supera `PERF_CHECK_MAX_CLS`,
+ * 2 si falta A11Y_CHECK_DISPOSABLE_DB=1.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -44,6 +50,18 @@ const { base: BASE, out: OUT } = parseArgs();
 const RUNS = Math.max(1, Number(process.env.PERF_CHECK_RUNS ?? 3));
 const MIN_PERFORMANCE = Number(process.env.PERF_CHECK_MIN_PERFORMANCE ?? 90);
 const MIN_OTHER = 90;
+const MAX_CLS = Number(process.env.PERF_CHECK_MAX_CLS ?? 0.1);
+const SCREEN_WIDTH = process.env.PERF_CHECK_SCREEN_WIDTH
+  ? Number(process.env.PERF_CHECK_SCREEN_WIDTH)
+  : null;
+if (SCREEN_WIDTH !== null && (!Number.isInteger(SCREEN_WIDTH) || SCREEN_WIDTH < 240)) {
+  console.error('PERF_CHECK_SCREEN_WIDTH debe ser un entero de 240 o más (px).');
+  process.exit(2);
+}
+if (!Number.isFinite(MAX_CLS) || MAX_CLS < 0) {
+  console.error('PERF_CHECK_MAX_CLS debe ser un número de 0 o más.');
+  process.exit(2);
+}
 const PROFILE = process.env.PERF_CHECK_PROFILE ?? 'tech-lead-dotnet';
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
 const LABELS = {
@@ -86,6 +104,15 @@ function runLighthouse(page, run) {
     // La visita queda como BOT y no suma en `views` (classify-profile-views, D10).
     `--emulated-user-agent=${LIGHTHOUSE_MOBILE_USER_AGENT}`,
     `--only-categories=${CATEGORIES.join(',')}`,
+    // Corrida de evidencia a un ancho fijo (alto 812, densidad 2,625 como el Moto G de Lighthouse).
+    ...(SCREEN_WIDTH === null
+      ? []
+      : [
+          '--screenEmulation.mobile',
+          `--screenEmulation.width=${SCREEN_WIDTH}`,
+          '--screenEmulation.height=812',
+          '--screenEmulation.deviceScaleFactor=2.625',
+        ]),
   ];
   // `shell: true` hace falta para `npx` en Windows; con shell, `&` de la URL y los espacios de las
   // rutas rompen el comando, así que cada argumento va entre comillas dobles (valen en cmd y en sh).
@@ -137,6 +164,11 @@ for (const page of PAGES) {
     scriptKb: median(runs.map((r) => r.scriptKb)),
   });
 
+  if (page.kind === 'public' && rows.at(-1).cls > MAX_CLS) {
+    failures.push(
+      `${page.path}: CLS mediana ${rows.at(-1).cls.toFixed(3)} > ${MAX_CLS} (${runs.map((r) => r.cls.toFixed(3)).join(', ')})`,
+    );
+  }
   for (const category of CATEGORIES) {
     const blocking =
       page.kind === 'public' || category === 'accessibility' || category === 'best-practices';
@@ -150,7 +182,9 @@ for (const page of PAGES) {
   }
 }
 
-let md = `# perf:check · ${LIGHTHOUSE} · mobile\n\nBase: ${BASE} · ${new Date().toISOString()} · ${RUNS} corrida(s) por página pública · umbral Performance ${MIN_PERFORMANCE}, resto ${MIN_OTHER}\n\n`;
+const screen =
+  SCREEN_WIDTH === null ? 'emulación por defecto (412 px)' : `${SCREEN_WIDTH} × 812 px`;
+let md = `# perf:check · ${LIGHTHOUSE} · mobile · pantalla ${screen}\n\nBase: ${BASE} · ${new Date().toISOString()} · ${RUNS} corrida(s) por página pública · umbral Performance ${MIN_PERFORMANCE}, resto ${MIN_OTHER} · tope de CLS ${MAX_CLS}\n\n`;
 md +=
   '| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |\n|---|---|---|---|---|---|---|---|---|---|\n';
 for (const { page, runs, med, lcp, tbt, cls, scriptKb } of rows) {

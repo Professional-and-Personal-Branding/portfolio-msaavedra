@@ -24,7 +24,7 @@ export function Education({ data }: SectionProps) {
               <h3 className="font-bold">
                 {item.degree}
                 {item.inProgress && (
-                  <span className="ml-2 inline-block rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 align-middle text-[11px] font-medium text-brand-ink">
+                  <span className="ml-2 inline-block rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 align-middle text-xs font-medium text-brand-ink">
                     {t('education.inProgress')}
                   </span>
                 )}

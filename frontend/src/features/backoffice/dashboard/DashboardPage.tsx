@@ -371,7 +371,7 @@ function DayBars({ data }: { data: { day: string; views: number }[] }) {
             className="flex h-full min-w-4 flex-1 flex-col items-center gap-1"
             title={`${formatDay(row.day)}: ${row.views}`}
           >
-            <span className="text-[10px] text-text-dim tabular-nums">{row.views}</span>
+            <span className="text-xs text-text-dim tabular-nums">{row.views}</span>
             {/* El alto de la barra es un % de este contenedor (definido por flex-1). */}
             <div className="relative min-h-0 w-full flex-1" data-testid="day-bar-track">
               <div
@@ -381,7 +381,7 @@ function DayBars({ data }: { data: { day: string; views: number }[] }) {
                 style={{ height: `${barPercent(row.views, max)}%` }}
               />
             </div>
-            <span className="text-[10px] whitespace-nowrap text-text-dim">
+            <span className="text-xs whitespace-nowrap text-text-dim">
               {formatDay(row.day)}
             </span>
           </li>
