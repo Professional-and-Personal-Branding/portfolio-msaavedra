@@ -381,6 +381,47 @@ describe('DashboardPage — enlaces de seguimiento y portales', () => {
     }
   });
 
+  // relook-components (D6): caption, encabezado fijo y rótulos de celda para la versión apilada.
+  it('las tablas tienen nombre propio, encabezado fijo y rótulo en cada celda', async () => {
+    server.use(
+      attributed({
+        total: 10,
+        byShareLink: [
+          {
+            shareLinkId: 'a',
+            code: 'k7m2q9xw4t',
+            label: 'Acme',
+            slug: 'acme-backend',
+            portal: 'linkedin',
+            revoked: false,
+            views: 4,
+          },
+        ],
+        bySource: [{ source: 'linkedin', views: 5 }],
+      }),
+      ...adminHandlers,
+    );
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+
+    const porEnlace = await screen.findByRole('table', { name: 'Visitas por enlace' });
+    expect(porEnlace.closest('[data-slot="table-container"]')).toHaveStyle({
+      maxBlockSize: '24rem',
+    });
+    const celdas = within(porEnlace).getAllByRole('cell');
+    expect(celdas.slice(0, 4).map((td) => td.getAttribute('data-label'))).toEqual([
+      'Enlace',
+      'Perfil',
+      'Portal',
+      'Visitas',
+    ]);
+    const porPortal = await screen.findByRole('table', { name: 'Visitas por portal' });
+    expect(
+      within(porPortal)
+        .getAllByRole('cell')
+        .map((td) => td.getAttribute('data-label')),
+    ).toEqual(['Portal', 'Visitas', 'Portal', 'Visitas']);
+  });
+
   it('con las listas vacías no hay regiones de tabla desplazable', async () => {
     server.use(attributed({ byShareLink: [], bySource: [] }), ...adminHandlers);
     renderWithProviders(<AppRouter />, { route: '/admin' });

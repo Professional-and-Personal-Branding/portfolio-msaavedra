@@ -1,4 +1,5 @@
 import { GraduationCap } from 'lucide-react';
+import { Badge } from '@/shared/components/ui/badge';
 import { useLocale } from '@/shared/i18n/use-locale';
 import { formatPeriod } from '@/shared/lib/format';
 import { MotionSection } from '@/themes/motion-section';
@@ -24,9 +25,10 @@ export function Education({ data }: SectionProps) {
               <h3 className="font-bold">
                 {item.degree}
                 {item.inProgress && (
-                  <span className="ml-2 inline-block rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 align-middle text-xs font-medium text-brand-ink">
+                  <Badge variant="tint" className="ml-2 align-middle">
+                    <GraduationCap aria-hidden />
                     {t('education.inProgress')}
-                  </span>
+                  </Badge>
                 )}
               </h3>
               <p className="text-sm text-text-muted">{item.institution}</p>

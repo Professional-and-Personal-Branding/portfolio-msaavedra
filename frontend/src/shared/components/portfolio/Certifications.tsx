@@ -41,8 +41,11 @@ export function Certifications({ data }: SectionProps) {
             validity === 'expired' ? t('certification.expired') : null,
           ].filter(Boolean);
           return (
-            <li key={item.id} className="surface flex items-center gap-3 px-4 py-3">
-              <Award className="size-5 shrink-0 text-brand-2" aria-hidden />
+            <li
+              key={item.id}
+              className="surface surface-card @container flex items-center gap-3 px-4 py-3"
+            >
+              <Award className="size-5 shrink-0 text-brand-2 @max-[18rem]:hidden" aria-hidden />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{item.name}</p>
                 <p className="text-xs text-text-dim">

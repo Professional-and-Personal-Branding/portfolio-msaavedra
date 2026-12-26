@@ -6,7 +6,7 @@ import { TagComboboxField } from '@/features/backoffice/shared/fields/TagCombobo
 import { buildTagVocabulary } from '@/features/backoffice/shared/tags/tag-vocabulary';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 import { makeAdminExperience } from '@/test/fixtures/admin';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from './dialog';
 
 const vocabulary = buildTagVocabulary({
   experiences: [makeAdminExperience({ tags: ['java'] })],
@@ -94,5 +94,36 @@ describe('DialogContent: Escape y combobox', () => {
     await user.click(screen.getByRole('combobox', { name: 'Tags' }));
     await user.keyboard('ja{Escape}');
     expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DialogContent: cierre localizado (D7 de relook-components)', () => {
+  it('el botón de cierre se llama «Cerrar» por defecto', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Nueva experiencia</DialogTitle>
+          <DialogDescription>Descripción</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('closeLabel cambia el nombre del botón de cierre y del pie', () => {
+    render(
+      <Dialog open>
+        <DialogContent closeLabel="Close">
+          <DialogTitle>New</DialogTitle>
+          <DialogDescription>Description</DialogDescription>
+          <DialogFooter showCloseButton closeLabel="Dismiss" />
+        </DialogContent>
+      </Dialog>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
   });
 });

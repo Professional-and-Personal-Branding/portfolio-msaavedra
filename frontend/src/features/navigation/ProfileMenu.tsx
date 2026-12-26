@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -80,7 +81,11 @@ export function ProfileMenu({ activeSlug, init }: ProfileMenuProps) {
           <SheetTrigger asChild>
             <MobileMenuTrigger autoFocus={focusTrigger} />
           </SheetTrigger>
-          <SheetContent side="left" className="w-[85vw] max-w-sm overflow-y-auto">
+          <SheetContent
+            side="left"
+            closeLabel={t('nav.close')}
+            className="w-[85vw] max-w-sm overflow-y-auto"
+          >
             <SheetHeader>
               <SheetTitle>{t('nav.profiles')}</SheetTitle>
               <SheetDescription>{t('nav.profilesHint')}</SheetDescription>
@@ -152,18 +157,18 @@ function ProfileLink({ profile, active, className, onClick }: ProfileLinkProps) 
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex flex-col items-start rounded-theme-sm border border-border bg-card px-3 py-2 text-left leading-tight transition-colors hover:border-brand hover:text-text',
-        active &&
-          'border-transparent bg-brand-gradient text-brand-foreground hover:text-brand-foreground',
+        'flex min-h-(--t-control-h) items-center gap-2 rounded-theme-sm border border-border bg-card px-3 py-2 text-left leading-tight transition-colors hover:border-brand hover:text-text',
+        // El activo se distingue sin depender del color (D1 de `relook-components`): tinte, borde
+        // fuerte, ícono y `aria-current`.
+        active && 'border-border-strong bg-brand-tint text-text',
         className,
       )}
     >
-      <span className="text-sm font-semibold">{profile.title}</span>
-      {profile.techFocus && (
-        <span className={cn('text-xs', active ? 'opacity-80' : 'text-text-dim')}>
-          {profile.techFocus}
-        </span>
-      )}
+      <span className="flex min-w-0 flex-1 flex-col items-start">
+        <span className="text-sm font-semibold">{profile.title}</span>
+        {profile.techFocus && <span className="text-xs text-text-dim">{profile.techFocus}</span>}
+      </span>
+      {active && <Check className="size-4 shrink-0 text-brand-ink" aria-hidden />}
     </Link>
   );
 }

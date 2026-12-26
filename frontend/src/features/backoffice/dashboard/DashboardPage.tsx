@@ -381,9 +381,7 @@ function DayBars({ data }: { data: { day: string; views: number }[] }) {
                 style={{ height: `${barPercent(row.views, max)}%` }}
               />
             </div>
-            <span className="text-xs whitespace-nowrap text-text-dim">
-              {formatDay(row.day)}
-            </span>
+            <span className="text-xs whitespace-nowrap text-text-dim">{formatDay(row.day)}</span>
           </li>
         ))}
       </ol>
@@ -415,7 +413,13 @@ function ShareLinkTable({ total, rows }: { total: number; rows: ProfileViews['by
           <strong>Publicación</strong> de un perfil y usá ese link al enviarlo.
         </p>
       ) : (
-        <Table regionLabel="Visitas por enlace">
+        <Table
+          regionLabel="Visitas por enlace"
+          caption="Visitas por enlace"
+          captionHidden
+          stickyHeader
+          stackBelow
+        >
           <TableHeader>
             <TableRow>
               <TableHead>Enlace</TableHead>
@@ -427,7 +431,10 @@ function ShareLinkTable({ total, rows }: { total: number; rows: ProfileViews['by
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.shareLinkId}>
-                <TableCell className="max-w-56 truncate">
+                <TableCell
+                  data-label="Enlace"
+                  className="max-w-56 truncate @max-[36rem]:max-w-none @max-[36rem]:break-words"
+                >
                   {row.label}
                   {row.revoked && (
                     <Badge variant="outline" className="ml-2 text-text-muted">
@@ -435,16 +442,20 @@ function ShareLinkTable({ total, rows }: { total: number; rows: ProfileViews['by
                     </Badge>
                   )}
                 </TableCell>
-                <TableCell>{row.slug}</TableCell>
-                <TableCell>{row.portal ?? '—'}</TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{row.views}</TableCell>
+                <TableCell data-label="Perfil">{row.slug}</TableCell>
+                <TableCell data-label="Portal">{row.portal ?? '—'}</TableCell>
+                <TableCell data-label="Visitas" className="text-right font-semibold tabular-nums">
+                  {row.views}
+                </TableCell>
               </TableRow>
             ))}
             <TableRow>
-              <TableCell className="text-text-muted">Sin enlace</TableCell>
-              <TableCell />
-              <TableCell />
-              <TableCell className="text-right font-semibold tabular-nums">
+              <TableCell data-label="Enlace" className="text-text-muted">
+                Sin enlace
+              </TableCell>
+              <TableCell className="@max-[36rem]:hidden" />
+              <TableCell className="@max-[36rem]:hidden" />
+              <TableCell data-label="Visitas" className="text-right font-semibold tabular-nums">
                 {unattributed(total, rows)}
               </TableCell>
             </TableRow>
@@ -472,7 +483,13 @@ function SourceTable({ total, rows }: { total: number; rows: ProfileViews['bySou
           <strong>Publicación</strong> de un perfil.
         </p>
       ) : (
-        <Table regionLabel="Visitas por portal">
+        <Table
+          regionLabel="Visitas por portal"
+          caption="Visitas por portal"
+          captionHidden
+          stickyHeader
+          stackBelow
+        >
           <TableHeader>
             <TableRow>
               <TableHead>Portal</TableHead>
@@ -482,13 +499,17 @@ function SourceTable({ total, rows }: { total: number; rows: ProfileViews['bySou
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.source}>
-                <TableCell>{row.source}</TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{row.views}</TableCell>
+                <TableCell data-label="Portal">{row.source}</TableCell>
+                <TableCell data-label="Visitas" className="text-right font-semibold tabular-nums">
+                  {row.views}
+                </TableCell>
               </TableRow>
             ))}
             <TableRow>
-              <TableCell className="text-text-muted">Sin portal</TableCell>
-              <TableCell className="text-right font-semibold tabular-nums">
+              <TableCell data-label="Portal" className="text-text-muted">
+                Sin portal
+              </TableCell>
+              <TableCell data-label="Visitas" className="text-right font-semibold tabular-nums">
                 {unattributed(total, rows)}
               </TableCell>
             </TableRow>

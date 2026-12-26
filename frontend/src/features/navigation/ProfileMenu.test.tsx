@@ -1,9 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { makeCuratedProfileList } from '@/test/fixtures/curated-profile';
 import { groupProfilesByRoleType } from './group-profiles';
-import { ProfileMenuList } from './ProfileMenu';
+import { API, http, HttpResponse, server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+import { ProfileMenu, ProfileMenuList } from './ProfileMenu';
 
 describe('groupProfilesByRoleType', () => {
   it('agrupa 14 perfiles por roleType conservando el orden; el perfil sin roleType va primero', () => {
@@ -63,5 +67,55 @@ describe('ProfileMenuList', () => {
       'href',
       '/?lang=en&theme=elegant',
     );
+  });
+});
+
+describe('ProfileMenuList — estado activo sin depender del color (D1 de relook-components)', () => {
+  it('el perfil activo lleva aria-current, un check oculto y tinte con borde fuerte; los demás no', () => {
+    render(
+      <MemoryRouter initialEntries={['/perfil-3']}>
+        <ProfileMenuList profiles={makeCuratedProfileList()} activeSlug="perfil-3" />
+      </MemoryRouter>,
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Perfiles' });
+    const active = within(nav).getByRole('link', { current: 'page' });
+    expect(active.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(active).toHaveClass('bg-brand-tint', 'border-border-strong');
+    expect(active.className).not.toContain('gradient');
+    const others = within(nav)
+      .getAllByRole('link')
+      .filter((link) => link !== active);
+    expect(others).toHaveLength(13);
+    for (const link of others) expect(link.querySelector('svg')).toBeNull();
+  });
+
+  it('el código del menú no usa bg-brand-gradient', () => {
+    const source = readFileSync(
+      join(process.cwd(), 'src/features/navigation/ProfileMenu.tsx'),
+      'utf8',
+    );
+    expect(source).not.toContain('bg-brand-gradient');
+  });
+});
+
+describe('ProfileMenu — panel móvil con cierre localizado (D7 de relook-components)', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
+
+  it.each([
+    ['/?lang=en', 'Close'],
+    ['/', 'Cerrar'],
+  ])('en %s el botón de cierre del panel se llama «%s»', async (route, name) => {
+    server.use(
+      http.get(`${API}/curated-profiles`, () => HttpResponse.json(makeCuratedProfileList())),
+    );
+    renderWithProviders(<ProfileMenu activeSlug="all" init={{ open: 'mobile', focus: false }} />, {
+      route,
+    });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name })).toBeInTheDocument();
   });
 });
