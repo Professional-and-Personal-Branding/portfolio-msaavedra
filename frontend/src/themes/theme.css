@@ -32,13 +32,17 @@
   --color-bg-soft: var(--t-bg-soft);
   --color-card: var(--t-card);
   --color-border: var(--t-border);
+  /* Contorno de los controles (≥ 3:1, derivado); `border` queda para separadores y tarjetas. */
+  --color-border-strong: var(--t-border-strong);
   --color-text: var(--t-text);
   --color-text-muted: var(--t-text-muted);
   /* Derivados con contraste AA garantizado (`tokensToCssVars`, spec `web-accessibility`). */
   --color-text-dim: var(--t-text-dim);
   --color-brand: var(--t-accent);
   --color-brand-ink: var(--t-accent-ink);
-  --color-success: #00bc7d;
+  --color-brand-tint: var(--t-accent-tint);
+  --color-surface-raised: var(--t-surface-raised);
+  --color-success: var(--t-success);
   --color-success-ink: var(--t-success-ink);
   --color-danger-ink: var(--t-danger-ink);
   --color-brand-2: var(--t-accent2);
@@ -59,8 +63,8 @@
   --color-muted-foreground: var(--t-text-muted);
   --color-accent: color-mix(in srgb, var(--t-accent) 14%, var(--t-card));
   --color-accent-foreground: var(--t-text);
-  --color-destructive: #dc2626;
-  --color-input: var(--t-border);
+  --color-destructive: var(--t-danger);
+  --color-input: var(--t-border-strong);
   --color-ring: var(--t-ring);
 
   --radius-theme: var(--t-radius);
@@ -80,10 +84,13 @@
 
 /* Defaults = preset modern-dark: la app pinta bien incluso antes de que el provider aplique tokens. */
 :root {
+  /* El documento sigue al modo del tema (el `ThemeProvider` raíz lo fija); el default es oscuro. */
+  color-scheme: dark;
   --t-bg: #0a0e1a;
   --t-bg-soft: #111827;
   --t-card: #161d2e;
   --t-border: #252d42;
+  --t-border-strong: #616979;
   --t-text: #e8edf5;
   --t-text-muted: #94a3b8;
   --t-accent: #38bdf8;
@@ -91,9 +98,13 @@
   --t-accent-foreground: #0a0e1a;
   --t-accent-ink: #38bdf8;
   --t-accent2-ink: #818cf8;
+  --t-success: #00bc7d;
+  --t-danger: #dc2626;
+  --t-accent-tint: #1a3046;
+  --t-surface-raised: #272e3e;
   --t-success-ink: #00bc7d;
-  --t-danger-ink: #e45656;
-  --t-text-dim: #7a879a;
+  --t-danger-ink: #e87171;
+  --t-text-dim: #8896aa;
   --t-ring: #38bdf8;
   --t-radius: 16px;
   --t-max-width: 1080px;

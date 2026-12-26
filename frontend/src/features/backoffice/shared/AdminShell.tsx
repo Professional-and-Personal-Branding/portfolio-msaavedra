@@ -82,7 +82,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ThemeProvider presetSlug="modern-dark">
+    <ThemeProvider documentColorScheme presetSlug="modern-dark">
       {/* `--admin-action-bar-h` (4 rem) es el alto de `StickyActionBar`: una constante de diseño del panel, no un token del tema. */}
       <div className="contents" style={{ '--admin-action-bar-h': '4rem' } as CSSProperties}>
         <ActionBarInsetProvider>

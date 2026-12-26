@@ -1,4 +1,4 @@
-import { accentInk, mix, parseHex, readableOn, textDim, toHex } from './contrast';
+import { accentInk, borderStrong, mix, parseHex, readableOn, textDim, toHex } from './contrast';
 import type { Density, ThemeTokens } from './tokens';
 
 export { readableOn };
@@ -38,6 +38,8 @@ export interface ThemeCssVars {
   '--t-bg-soft': string;
   '--t-card': string;
   '--t-border': string;
+  /** Borde de los controles con contraste ≥ 3:1 (WCAG 1.4.11): derivado, no se guarda. */
+  '--t-border-strong': string;
   '--t-text': string;
   '--t-text-muted': string;
   '--t-accent': string;
@@ -45,6 +47,14 @@ export interface ThemeCssVars {
   '--t-accent-foreground': string;
   /** Acento legible como texto (≥ 4,5:1): derivado, no se guarda (spec `web-accessibility`). */
   '--t-accent-ink': string;
+  /** Verde de estado (relleno): la constante `SUCCESS`, emitida para que `theme.css` no la escriba. */
+  '--t-success': string;
+  /** Rojo de error (relleno): la constante `DANGER`, emitida por la misma razón. */
+  '--t-danger': string;
+  /** Tinte del acento (12 % sobre `card`), en hex para poder validarlo; lo adopta la F3. */
+  '--t-accent-tint': string;
+  /** Superficie elevada (menús y diálogos): `card` 8 % hacia `text`, en hex. */
+  '--t-surface-raised': string;
   /** Verde de estado como texto (≥ 4,5:1): derivado como el acento, no se guarda. */
   '--t-success-ink': string;
   /** Rojo de error como texto (≥ 4,5:1): derivado como el verde, no se guarda. */
@@ -70,26 +80,40 @@ export interface ThemeCssVars {
 export function tokensToCssVars(tokens: ThemeTokens): ThemeCssVars {
   const { colors, typography, layout, effects } = tokens;
   const density = DENSITY_SCALE[layout.density];
-  const ink = accentInk(colors.accent, inkSurfaces(tokens), tokens.mode);
+  const backgrounds = [colors.bg, colors.bgSoft, colors.card];
+  const tint = accentTint(tokens);
+  const raised = surfaceRaised(tokens);
+  const extra = [tint, raised].filter((c): c is string => c !== null);
+  const raisedOnly = raised ? [raised] : [];
+  const ink = accentInk(colors.accent, [...inkSurfaces(tokens), ...extra], tokens.mode);
   return {
     '--t-bg': colors.bg,
     '--t-bg-soft': colors.bgSoft,
     '--t-card': colors.card,
     '--t-border': colors.border,
+    '--t-border-strong': borderStrong(colors.border, colors.text, backgrounds),
     '--t-text': colors.text,
     '--t-text-muted': colors.textMuted,
     '--t-accent': colors.accent,
     '--t-accent2': colors.accent2,
     '--t-accent-foreground': readableOn(colors.accent),
     '--t-accent-ink': ink,
-    '--t-success-ink': accentInk(SUCCESS, inkSurfaces(tokens, SUCCESS, 0.15), tokens.mode),
-    '--t-danger-ink': accentInk(DANGER, [colors.bg, colors.bgSoft, colors.card], tokens.mode),
+    '--t-success': SUCCESS,
+    '--t-danger': DANGER,
+    '--t-accent-tint': tint ?? colors.card,
+    '--t-surface-raised': raised ?? colors.card,
+    '--t-success-ink': accentInk(
+      SUCCESS,
+      [...inkSurfaces(tokens, SUCCESS, 0.15), ...raisedOnly],
+      tokens.mode,
+    ),
+    '--t-danger-ink': accentInk(DANGER, [...backgrounds, ...raisedOnly], tokens.mode),
     '--t-accent2-ink': accentInk(
       colors.accent2,
       [colors.bg, colors.bgSoft, colors.card],
       tokens.mode,
     ),
-    '--t-text-dim': textDim(colors.textMuted, colors.bg, [colors.bg, colors.bgSoft, colors.card]),
+    '--t-text-dim': textDim(colors.textMuted, colors.bg, [...backgrounds, ...raisedOnly]),
     '--t-ring': ink,
     '--t-radius': layout.radius,
     '--t-max-width': layout.maxWidth,
@@ -101,6 +125,20 @@ export function tokensToCssVars(tokens: ThemeTokens): ThemeCssVars {
     '--t-glass': effects.glassmorphism ? '1' : '0',
     '--t-motion': effects.animations ? '1' : '0',
   };
+}
+
+/** Tinte del acento: mezcla sRGB del acento al 12 % sobre `card`, cuantizada a hex (D3). */
+function accentTint({ colors }: ThemeTokens): string | null {
+  const accent = parseHex(colors.accent);
+  const card = parseHex(colors.card);
+  return accent && card ? toHex(mix(card, accent, 0.12)) : null;
+}
+
+/** Superficie elevada: `card` al 8 % hacia `text`, cuantizada a hex (D3). */
+function surfaceRaised({ colors }: ThemeTokens): string | null {
+  const text = parseHex(colors.text);
+  const card = parseHex(colors.card);
+  return text && card ? toHex(mix(card, text, 0.08)) : null;
 }
 
 /**
