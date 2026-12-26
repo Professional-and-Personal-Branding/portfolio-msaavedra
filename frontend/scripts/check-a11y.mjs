@@ -1507,7 +1507,7 @@ const sessionExpiringEntry = {
 };
 ERROR_ENTRIES['admin-sesion-por-vencer'] = sessionExpiringEntry;
 
-async function audit(entry, viewportName, { keyboard = false, skipLink = true } = {}) {
+async function audit(entry, viewportName, { keyboard = false, skipLink = true, touch = false } = {}) {
   const page = await browser.newPage();
   await page.setViewport(VIEWPORTS[viewportName]);
   const errorEntry = ERROR_ENTRIES[entry.id];
@@ -1525,9 +1525,8 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true } 
   prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
   row.borders = await measureControlBorders(page);
-  // Objetivos táctiles solo en las páginas públicas con barra, en el viewport móvil (el panel no se mide).
-  if (viewportName === 'mobile' && !entry.id.startsWith('admin-') && entry.id !== 'not-found')
-    row.touch = await measureTouchTargets(page);
+  // Objetivos táctiles solo en las páginas públicas con barra (`touch`), en el viewport móvil: el panel no se mide.
+  if (touch && viewportName === 'mobile') row.touch = await measureTouchTargets(page);
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;
   if (keyboard) row.keyboard = await keyboardWalk(page, { expectSkipLink: skipLink });
   results.push(row);
@@ -1575,6 +1574,7 @@ for (const viewport of Object.keys(VIEWPORTS)) {
     await audit(entry, viewport, {
       keyboard: Boolean(entry.keyboard),
       skipLink: entry.skipLink !== false,
+      touch: !entry.id.startsWith('admin-') && entry.id !== 'not-found',
     });
   }
 }
