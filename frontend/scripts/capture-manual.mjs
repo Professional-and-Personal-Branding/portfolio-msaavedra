@@ -63,6 +63,8 @@ const only = onlyFlag >= 0 ? new Set(args[onlyFlag + 1].split(',')) : null;
 const VIEWPORTS = {
   desktop: { width: 1280, height: 800, deviceScaleFactor: 1 },
   mobile: { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
+  // Teléfono de 375 × 812 (TC-73): el ancho de la auditoría de accesibilidad.
+  mobile375: { width: 375, height: 812, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
   // Zoom del navegador al 200 % en una ventana de 1280 × 800: 640 × 400 px CSS a densidad 2 (TC-72).
   zoom200: { width: 640, height: 400, deviceScaleFactor: 2 },
 };
@@ -79,6 +81,17 @@ const L = '?lang=es';
 const MANIFEST = [
   // El dashboard va primero: las cargas públicas siguientes registran visitas.
   { id: 'tc18-dashboard', ruta: '/admin', sesion: true, esperar: 'Por origen', recorte: { fullPage: true } },
+  // El Dashboard a 375 px con «Por enlace» apilada: cada fila es un bloque con el rótulo de sus columnas (change
+  // `relook-components`, TC-73). Solo lectura, antes de las cargas públicas.
+  {
+    id: 'tc73-tabla-apilada',
+    ruta: '/admin',
+    sesion: true,
+    viewport: 'mobile375',
+    esperar: 'Por origen',
+    pasos: [['verSeccion', '#por-enlace'], ['esperar', 500]],
+    recorte: '#por-enlace',
+  },
   // Dashboard de un solo perfil y bloque «Actividad» (change `add-dashboard-profile-filter`, TC-66): solo lectura,
   // con las visitas que el ejemplo siembra en los últimos días. Van antes de las cargas públicas.
   {

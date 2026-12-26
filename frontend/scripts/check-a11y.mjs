@@ -67,6 +67,10 @@
  * fondo opaco de sus ancestros (≥ 3:1, WCAG 1.4.11; axe no lo mide). Un control sin borde cuyo relleno ya contrasta
  * 3:1 pasa. `A11Y_CHECK_INJECT_WEAK_BORDER=1` inyecta un `<input class="border-border">` para probar que la
  * medición falla (solo para las pruebas del propio script; no se usa en el CI).
+ * Colores forzados (change `relook-components`, D8): `home-menu-colores-forzados` (solo escritorio) abre el
+ * menú de perfiles con el teclado y `admin-pestanas-colores-forzados` mira las pestañas del constructor, las
+ * dos con `forced-colors: active` emulado; fallan con código 1 si el ítem o la pestaña activos pierden su
+ * borde o su ícono. `A11Y_CHECK_INJECT_NO_ACTIVE_ICON=1` quita el ícono del ítem activo para probarlo.
  * Objetivos táctiles (change `relook-typography-and-controls`, D9): en el viewport móvil de las páginas públicas con
  * barra, cada control visible de la barra superior (`<header>`) y del hero mide 44 × 44 px o más; el panel no se
  * mide. `A11Y_CHECK_INJECT_SMALL_TRIGGER=1` inyecta un disparador de 32 px para probar que la medición falla.
@@ -1330,8 +1334,10 @@ const ERROR_ENTRIES = {
 
 /**
  * Dashboard con las tablas «Por enlace» y «Por portal» con filas (change `polish-pre-deploy-cleanup`,
- * D8). Exige filas en las dos tablas y, en móvil, que la de «Por enlace» desborde (`scrollWidth >
- * clientWidth`): si no, la entrada no prueba lo que dice. Que el contenedor sea enfocable lo juzga axe.
+ * D8). Exige filas en las dos tablas y, en móvil (change `relook-components`, D6), que la de «Por
+ * enlace» se vea apilada: sin desborde horizontal (`scrollWidth` igual a `clientWidth`) y con el rótulo
+ * de cada celda a la vista (`::before` con `content` = el `data-label`). Si no se apila, la entrada no
+ * prueba lo que dice. Que el contenedor sea enfocable lo juzga axe.
  */
 const dashboardTablesEntry = {
   async setup() {},
@@ -1347,18 +1353,135 @@ const dashboardTablesEntry = {
         'las tablas «Por enlace» y «Por portal» no tienen filas: las visitas de preparación no llegaron a HUMAN con enlace y portal',
       ];
     if (!page.viewport()?.isMobile) return [];
-    const overflow = await page.evaluate(() => {
+    const stacked = await page.evaluate(() => {
       const el = document.querySelector(
         'section[aria-labelledby="por-enlace"] [data-slot="table-container"]',
       );
-      return el ? el.scrollWidth - el.clientWidth : -1;
+      const cell = el?.querySelector('tbody td[data-label]');
+      const label = cell ? getComputedStyle(cell, '::before').content : 'none';
+      return {
+        overflow: el ? el.scrollWidth - el.clientWidth : -1,
+        label,
+        display: cell ? getComputedStyle(cell).display : 'none',
+      };
     });
-    return overflow > 0
-      ? []
-      : [`en móvil la tabla «Por enlace» no desborda (scrollWidth - clientWidth = ${overflow})`];
+    const problems = [];
+    if (stacked.overflow !== 0)
+      problems.push(
+        `en móvil la tabla «Por enlace» desborda en horizontal (scrollWidth - clientWidth = ${stacked.overflow}): no se apila`,
+      );
+    if (!/^"[^"]+"$/.test(stacked.label))
+      problems.push(
+        `en móvil las celdas de «Por enlace» no muestran su rótulo (::before content = ${stacked.label}, display = ${stacked.display})`,
+      );
+    return problems;
   },
 };
 ERROR_ENTRIES['admin-dashboard-tablas'] = dashboardTablesEntry;
+
+/**
+ * Colores forzados (change `relook-components`, D8): emula `forced-colors: active` antes de cargar
+ * la página. Con ese modo el navegador reemplaza los fondos por `Canvas` y conserva los bordes, así
+ * que lo que marca un estado tiene que vivir en un borde o en un ícono.
+ */
+async function emulateForcedColors(page) {
+  await page.emulateMediaFeatures([{ name: 'forced-colors', value: 'active' }]);
+}
+
+/**
+ * Menú de perfiles abierto en la home con colores forzados. Se abre con el teclado (Enter en el
+ * disparador «Perfiles») y se mide el ítem `aria-current="page"`: conserva su ícono y un borde de 1 px
+ * o más de un color distinto del fondo del menú. `A11Y_CHECK_INJECT_NO_ACTIVE_ICON=1` le quita el
+ * ícono antes de medir, para probar que la comprobación falla con código 1.
+ */
+const forcedMenuEntry = {
+  setup: emulateForcedColors,
+  async prepare(page) {
+    const focused = await page.evaluate(() => {
+      const trigger = [...document.querySelectorAll('header button')].find(
+        (b) => b.offsetParent !== null && /^(Perfiles|Profiles)$/.test(b.textContent?.trim() ?? ''),
+      );
+      trigger?.focus();
+      return Boolean(trigger);
+    });
+    if (!focused) return ['no hay un disparador «Perfiles» visible en la barra'];
+    await page.keyboard.press('Enter');
+    const open = await waitFor(
+      page,
+      () => document.querySelector('[role="menu"] a[aria-current="page"]') !== null,
+    );
+    if (!open) return ['el menú de perfiles no abrió con Enter o no marca un perfil activo'];
+    if (process.env.A11Y_CHECK_INJECT_NO_ACTIVE_ICON === '1') {
+      await page.evaluate(() =>
+        document.querySelector('[role="menu"] a[aria-current="page"] svg')?.remove(),
+      );
+    }
+    // Que termine la animación de entrada: axe a mitad de la transición mide un contraste falso.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const info = await page.evaluate(() => {
+      const item = document.querySelector('[role="menu"] a[aria-current="page"]');
+      const menu = item?.closest('[role="menu"]');
+      if (!item || !menu) return null;
+      const style = getComputedStyle(item);
+      return {
+        icon: item.querySelector('svg') !== null,
+        width: parseFloat(style.borderTopWidth),
+        border: style.borderTopColor,
+        menuBackground: getComputedStyle(menu).backgroundColor,
+        forced: window.matchMedia('(forced-colors: active)').matches,
+      };
+    });
+    if (!info) return ['no se pudo medir el ítem activo del menú'];
+    const problems = [];
+    if (!info.forced) problems.push('el navegador no activó forced-colors');
+    if (!info.icon) problems.push('el ítem activo perdió el ícono de check con colores forzados');
+    if (!(info.width >= 1))
+      problems.push(`el ítem activo no tiene borde (ancho ${info.width} px) con colores forzados`);
+    else if (info.border === info.menuBackground)
+      problems.push(
+        `el borde del ítem activo (${info.border}) es del mismo color que el fondo del menú`,
+      );
+    return problems;
+  },
+};
+ERROR_ENTRIES['home-menu-colores-forzados'] = forcedMenuEntry;
+
+/**
+ * Pestañas del constructor (`?tab=diseno` del perfil `all`) con colores forzados: la pestaña activa
+ * conserva su borde inferior de 2 px, visible (no transparente).
+ */
+const forcedTabsEntry = {
+  setup: emulateForcedColors,
+  async prepare(page) {
+    const ready = await waitFor(
+      page,
+      () => document.querySelector('[role="tab"][aria-selected="true"]') !== null,
+    );
+    if (!ready) return ['no apareció ninguna pestaña activa'];
+    const info = await page.evaluate(() => {
+      const active = document.querySelector('[role="tab"][aria-selected="true"]');
+      if (!active) return null;
+      const style = getComputedStyle(active);
+      return {
+        label: active.textContent?.trim(),
+        width: parseFloat(style.borderBottomWidth),
+        color: style.borderBottomColor,
+        forced: window.matchMedia('(forced-colors: active)').matches,
+      };
+    });
+    if (!info) return ['no se pudo medir la pestaña activa'];
+    const problems = [];
+    if (!info.forced) problems.push('el navegador no activó forced-colors');
+    if (!(info.width >= 2))
+      problems.push(
+        `la pestaña activa «${info.label}» perdió su borde inferior de 2 px con colores forzados (ancho ${info.width} px)`,
+      );
+    if (/^rgba\(.*,\s*0\)$/.test(info.color) || info.color === 'transparent')
+      problems.push(`la pestaña activa «${info.label}» tiene el borde inferior transparente`);
+    return problems;
+  },
+};
+ERROR_ENTRIES['admin-pestanas-colores-forzados'] = forcedTabsEntry;
 
 /**
  * Cuenta las escrituras a `/api/admin/` de una página (`page.adminWrites`). El constructor pide la
@@ -1558,6 +1681,8 @@ const publicPages = [
     keyboard: true,
   },
   { id: 'not-found', path: '/no-existe-este-perfil' },
+  // Solo escritorio: en móvil el menú es un panel lateral (change `relook-components`, D8).
+  { id: 'home-menu-colores-forzados', path: '/', desktopOnly: true },
   { id: 'admin-login', path: '/admin/login', skipLink: false },
   { id: 'admin-login-error', path: '/admin/login', skipLink: false },
   ...PRESETS.flatMap((preset) =>
@@ -1571,6 +1696,7 @@ const publicPages = [
 
 for (const viewport of Object.keys(VIEWPORTS)) {
   for (const entry of publicPages) {
+    if (entry.desktopOnly && viewport !== 'desktop') continue;
     await audit(entry, viewport, {
       keyboard: Boolean(entry.keyboard),
       skipLink: entry.skipLink !== false,
@@ -1833,6 +1959,10 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   const adminPages = [
     ['admin', '/admin'],
     ['admin-dashboard-tablas', '/admin'],
+    // Pestañas del constructor con colores forzados (change `relook-components`, D8).
+    ...(homeProfile?.id
+      ? [['admin-pestanas-colores-forzados', `/admin/perfiles/${homeProfile.id}?tab=diseno`]]
+      : []),
     // Dashboard de un solo perfil (`all`, el que recibe las visitas con enlace de la preparación).
     ...(homeProfile?.id ? [['admin-dashboard-perfil', `/admin?perfil=${homeProfile.id}`]] : []),
     ['admin-portada', '/admin/portada'],
