@@ -73,7 +73,7 @@ Las fuentes del customizador SHALL salir de la lista que exporta `themes/fonts.t
 
 #### Scenario: Fuentes disponibles
 - **WHEN** se abre el selector «Fuente del cuerpo»
-- **THEN** lista Inter, las familias de Google que carga `themes/fonts.ts` (Lora y Merriweather incluidas) y Georgia
+- **THEN** lista Inter, las familias alojadas en el sitio que carga `themes/fonts.ts` (Lora y Merriweather incluidas) y Georgia
 
 #### Scenario: Radio guardado en px
 - **WHEN** se abre **Diseño** de un perfil con `layout.radius: "16px"`

@@ -28,8 +28,8 @@
 ## 3. Pierna `a11y-ai` en el CI
 
 - [x] 3.1 `web-quality`: `matrix.check` suma `a11y-ai`; la preparación de la base usa `seed:example` para `a11y-ai` como para `a11y-example`. Verificar: revisión del diff.
-- [ ] 3.2 Paso de arranque de la API: para `a11y-ai`, `NODE_ENV=development`, `AI_ENABLED=true`, `AI_PROVIDER=fake`; antes de arrancar, `test -z "${ANTHROPIC_API_KEY:-}" && test -z "${AI_EVAL_API_KEY:-}"` o falla (D4). Las otras piernas, sin cambios (`NODE_ENV=production`, sin `AI_*`). Verificar: en la corrida del PR, el registro de la pierna muestra el arranque en `development` y las otras en `production`.
-- [ ] 3.3 Paso de accesibilidad: para `a11y-ai`, `A11Y_CHECK_SCOPE=ia`, `A11Y_CHECK_PROFILE=ejemplo-backend` y `A11Y_CHECK_PANEL_THEME=dark`. Verificar: la pierna `a11y-ai` del PR en verde con `admin-builder-traduccion` y `admin-integraciones` en los dos viewports; copia del resumen en `verification/3.3-ci.txt`.
+- [x] 3.2 Paso de arranque de la API: para `a11y-ai`, `NODE_ENV=development`, `AI_ENABLED=true`, `AI_PROVIDER=fake`; antes de arrancar, `test -z "${ANTHROPIC_API_KEY:-}" && test -z "${AI_EVAL_API_KEY:-}"` o falla (D4). Las otras piernas, sin cambios (`NODE_ENV=production`, sin `AI_*`). Verificar: en la corrida del PR, el registro de la pierna muestra el arranque en `development` y las otras en `production`.
+- [x] 3.3 Paso de accesibilidad: para `a11y-ai`, `A11Y_CHECK_SCOPE=ia`, `A11Y_CHECK_PROFILE=ejemplo-backend` y `A11Y_CHECK_PANEL_THEME=dark`. Verificar: la pierna `a11y-ai` del PR en verde con `admin-builder-traduccion` y `admin-integraciones` en los dos viewports; copia del resumen en `verification/3.3-ci.txt`.
 - [x] 3.4 Comentario de cabecera del job: describir la pierna `a11y-ai` y por qué corre en `development`. Verificar: revisión del diff.
 - [x] 3.5 Prueba en local del mismo recorrido: base descartable, `seed:example`, administrador de prueba, API en un puerto libre con `fake` y la imagen de `frontend/Dockerfile`; `A11Y_CHECK_DISPOSABLE_DB=1 A11Y_CHECK_SCOPE=ia npm run a11y:check -- http://localhost:8092`. Verificar: sale con 0 y el reporte trae las dos entradas; salida en `verification/3.5-local.txt`.
 - [x] 3.6 Autocontrol: en una corrida de prueba (commit temporal que se revierte, o en local), arrancar la pierna sin `AI_PROVIDER=fake`. Verificar: `a11y:check` sale con 1 con el mensaje de 2.2.
@@ -38,4 +38,4 @@
 
 - [x] 4.1 `docs/CHANGELOG.md`: entrada con la pierna nueva y el alcance `ia`. Verificar: revisión del diff.
 - [x] 4.2 Borrar las bases descartables y detener la API y el contenedor de prueba (solo los procesos iniciados para este change). Verificar: `psql -l` sin `portfolio_ai_ci_check`; 3300 y 5173 siguen como estaban.
-- [ ] 4.3 Al archivar: sincronizar `openspec/specs/web-accessibility/spec.md`, mover el change a `openspec/changes/archive/` y marcar `run-ai-fake-in-ci` en el Roadmap de `CLAUDE.md` con la fecha. Verificar: `npx --no-install openspec validate --all --strict` sin fallas nuevas y el ítem del Roadmap en el diff.
+- [x] 4.3 Al archivar: sincronizar `openspec/specs/web-accessibility/spec.md`, mover el change a `openspec/changes/archive/` y marcar `run-ai-fake-in-ci` en el Roadmap de `CLAUDE.md` con la fecha. Verificar: `npx --no-install openspec validate --all --strict` sin fallas nuevas y el ítem del Roadmap en el diff.

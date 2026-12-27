@@ -330,7 +330,7 @@ Cada confirmación del panel SHALL declarar un tono. `destructive` (borrar, revo
 
 #### Scenario: El aviso no tapa la barra
 - **WHEN** con una barra montada aparece un aviso de éxito
-- **THEN** el Toaster usa un desplazamiento inferior de `calc(var(--admin-action-bar-h) + 24px)` y, sin barras montadas, vuelve al de sonner
+- **THEN** los avisos quedan a `calc(var(--admin-action-bar-h) + 24px)` del borde inferior (16 px en lugar de 24 en móvil) y, sin barras montadas, a 24 px (16 en móvil)
 
 ### Requirement: Barra de búsqueda de listas
 `ListToolbar` SHALL ofrecer un landmark `role="search"` con nombre, un campo de búsqueda con etiqueta, **Limpiar búsqueda** con texto escrito, un hueco para filtros y un conteo opcional en `role="status"`. SHALL ser controlada: informa cada cambio con `onQueryChange` y MUST NOT leer ni escribir la URL. Escape en el campo con texto SHALL vaciarlo y conservar el foco.
@@ -740,3 +740,30 @@ La tabla de Postulaciones SHALL tener un `caption` y, con su contenedor por deba
 #### Scenario: Postulaciones en el teléfono
 - **WHEN** a 375 px se abre `/admin/postulaciones` con cinco postulaciones
 - **THEN** cada postulación se ve como un bloque con sus rótulos, sin desplazamiento horizontal, y el menú de cada fila sigue alcanzable con Tab
+
+### Requirement: Avisos del panel accesibles y sin estilos en línea
+Los avisos SHALL salir de `shared/components/ui/toast.tsx`, sin `sonner`: éxito en una región `role="status"` y error en una `role="alert"`, presentes desde que se monta el panel. Cada aviso SHALL mostrar texto, descripción opcional y **Cerrar aviso**, y cerrarse solo (éxito a los 5 s, error a los 10 s) salvo mientras el puntero o el foco estén encima. Habrá como mucho 3 a la vez. El componente MUST NOT insertar `<style>`.
+
+#### Scenario: Aviso de éxito anunciado
+- **WHEN** se llama a `toast.success('Perfil guardado')`
+- **THEN** el texto aparece dentro de la región `role="status"`, que ya existía vacía antes del aviso
+
+#### Scenario: Error con descripción
+- **WHEN** se llama a `toast.error('No se pudo cambiar la visibilidad de X', { description: 'Abrí el formulario para revisar sus datos.' })`
+- **THEN** el texto y la descripción aparecen dentro de la región `role="alert"` con el botón **Cerrar aviso**
+
+#### Scenario: Pausa con el foco
+- **WHEN** el foco está en **Cerrar aviso** de un aviso de éxito y pasan más de 5 s
+- **THEN** el aviso sigue visible y se cierra a los 5 s de que el foco sale
+
+#### Scenario: Cerrar todos
+- **WHEN** se llama a `toast.dismiss()` con avisos visibles
+- **THEN** no queda ninguno y las dos regiones siguen en el documento
+
+#### Scenario: Tope de avisos
+- **WHEN** se disparan cuatro avisos seguidos
+- **THEN** se ven los tres últimos
+
+#### Scenario: Sin elementos de estilo
+- **WHEN** se monta el `Toaster` y se muestra un aviso
+- **THEN** el documento no tiene ningún `<style>` nuevo

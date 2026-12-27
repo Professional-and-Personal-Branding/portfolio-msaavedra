@@ -123,11 +123,15 @@ Imprimir MUST NOT hacer peticiones a la API ni registrar visitas o métricas. La
 - **THEN** no sale ninguna petición nueva a `/api/*` y el contador de visitas del perfil no cambia
 
 ### Requirement: Sin recursos nuevos en el borde
-La hoja y el botón MUST NOT agregar scripts inline, recursos de otros orígenes ni dependencias de runtime. La CSP del sitio SHALL quedar igual y el sitio SHALL imprimir sin violaciones de CSP en la consola.
+La hoja y el botón MUST NOT agregar scripts inline, estilos inline, recursos de otros orígenes ni dependencias de runtime. La hoja SHALL funcionar con la CSP vigente del sitio sin cambiarla, y el sitio SHALL imprimir sin violaciones de CSP en la consola.
 
 #### Scenario: Impresión en el contenedor web
 - **WHEN** se abre un perfil en el contenedor `web` con la CSP activa y se usa el botón de imprimir
 - **THEN** la hoja se imprime y la consola no registra violaciones de CSP
+
+#### Scenario: `print:check` vigila la política
+- **WHEN** `print:check` corre contra la imagen de `frontend/Dockerfile`
+- **THEN** sale con 1 si alguna página impresa registra una violación de CSP, y con el resultado de sus demás criterios si no
 
 ### Requirement: Credenciales en la hoja
 En el bloque de certificaciones, cada certificación con `verificationUrl` SHALL llevar a continuación la etiqueta «Ver credencial» («View credential» en inglés) como enlace clicable en el PDF, sin imprimir la URL. Una certificación vencida según la fecha del navegador SHALL sumar «vencida» («expired») a su paréntesis. El ID y la fecha de vencimiento MUST NOT imprimirse. Los límites de `PRINT_LIMITS` y la hoja única SHALL mantenerse.
