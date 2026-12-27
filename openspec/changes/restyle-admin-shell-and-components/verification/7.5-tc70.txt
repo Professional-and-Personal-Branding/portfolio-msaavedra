@@ -1,0 +1,19 @@
+ok   1. login con el sistema en oscuro y sin cookie: data-theme=admin-dark
+ok   1. panel: data-theme=admin-dark
+ok   2. grupos de la barra: Contenido, Distribución, Calidad, Sistema
+ok   2. enlaces (10): Dashboard | Portada | Experiencias | Skills | Formación | Proyectos | Perfiles curados | Postulaciones | Revisión3, 3 avisos | Cuenta; sin Integraciones
+ok   2. al contraer: admin_nav=icons;path=/admin;sameSite=Strict
+ok   2. tras recargar sigue contraída: Expandir barra aria-expanded=false
+ok   3. foco en «Dashboard» muestra tooltip: Dashboard
+ok   3. enlace actual «Dashboard» con borde izquierdo 3px
+ok   4. tras elegir Claro: data-theme=admin-light
+ok   4. cookies: admin_nav=icons;path=/admin;sameSite=Strict ; admin_theme=light;path=/admin;sameSite=Strict
+ok   4. tras recargar: data-theme=admin-light
+ok   4. localStorage=[] sessionStorage=[]
+ok   5. con Sistema, cookies: admin_nav=icons;path=/admin;sameSite=Strict; data-theme=admin-dark
+ok   5. sitio público data-theme=profile
+ok   6. Texto = Fondo (#0a0e1a): insignias 3, Decorativo, Bajo, AA, Se ajusta en texto, AA, In progress; Guardar deshabilitado=false
+ok   7. /admin/postulaciones?estado=todas a 375 px: controles bajo 44 px=[]; desborde horizontal=0; caption=Postulaciones; rótulo de celda="Empresa y puesto"
+ok   7. /admin/perfiles a 375 px: controles bajo 44 px=[]; desborde horizontal=0
+ok   8. orden de títulos del Dashboard: h1:Dashboard > h2:Avisos > h2:Para hacer hoy > h2:Por enlace > h2:Por portal > h2:Visitas por día > h2:Por perfil > h2:Detalle > h3:Por origen > h3:Por idioma > h3:Por tipo
+ok   8. elementos con degradado en main: 0
