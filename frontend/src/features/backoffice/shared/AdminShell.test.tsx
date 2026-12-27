@@ -8,6 +8,7 @@ import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers, anonymousHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
 import { renderWithRouter } from '@/test/render-with-router';
+import { queryPageAlert } from '@/test/page-alert';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 beforeEach(() => resetAdminPreferences());
@@ -191,10 +192,8 @@ describe('AdminShell — avisos y barra fija', () => {
     const { StickyActionBar } = await import('./StickyActionBar');
     const { AdminShell } = await import('./AdminShell');
     const { notifySuccess } = await import('./use-admin-api');
-    const offset = () =>
-      (
-        document.querySelector('[data-sonner-toaster]') as HTMLElement | null
-      )?.style.getPropertyValue('--offset-bottom');
+    // La ubicación va por `data-above-bar` y una clase del propio Toaster, sin estilos en línea (D4).
+    const aboveBar = () => document.querySelector('[data-toaster]')?.getAttribute('data-above-bar');
 
     const { rerender } = renderWithProviders(
       <AdminShell>
@@ -203,14 +202,14 @@ describe('AdminShell — avisos y barra fija', () => {
     );
     notifySuccess('Guardado');
     await screen.findByText('Guardado');
-    await waitFor(() => expect(offset()).toBe('calc(var(--admin-action-bar-h) + 24px)'));
+    await waitFor(() => expect(aboveBar()).toBe('true'));
 
     rerender(
       <AdminShell>
         <p>Sin barra</p>
       </AdminShell>,
     );
-    await waitFor(() => expect(offset()).toBe('24px'));
+    await waitFor(() => expect(aboveBar()).toBe('false'));
   });
 });
 
@@ -300,7 +299,7 @@ describe('AdminShell — contador de Revisión', () => {
     // ninguna consulta en vuelo antes de afirmar la ausencia.
     await waitFor(() => expect(reviewLink()).toHaveAccessibleName('Revisión'));
     expect(screen.queryByTestId('review-badge')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(queryPageAlert()).toBeNull();
   });
 
   it('Navegar no repite la petición: Experiencias, Skills y Perfiles hacen un solo GET', async () => {

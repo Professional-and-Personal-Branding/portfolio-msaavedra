@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { fileURLToPath, URL } from 'node:url';
+import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -8,9 +8,15 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+    alias: [
+      { find: '@', replacement: resolve(import.meta.dirname, 'src') },
+      // D2 de `enforce-strict-site-csp`: los estilos de Radix (bloqueo de desplazamiento) van en hojas
+      // construidas y no en un `<style>`. Coincidencia exacta: no toca `react-style-singleton/...`.
+      {
+        find: /^react-style-singleton$/,
+        replacement: resolve(import.meta.dirname, 'src/shared/lib/style-singleton.ts'),
+      },
+    ],
   },
   server: {
     port: 5173,
@@ -23,6 +29,9 @@ export default defineConfig({
     },
   },
   build: {
+    // Nunca incrusta una fuente como `data:` (D6 de `enforce-strict-site-csp`): `font-src 'self'` la bloquearía.
+    // Para el resto de los assets, `undefined` deja el criterio por defecto de Vite (4 KiB).
+    assetsInlineLimit: (filePath) => (/\.woff2?$/i.test(filePath) ? false : undefined),
     rollupOptions: {
       output: {
         // Un solo chunk de arranque (D4 de `improve-mobile-performance`): todo lo que el entry importa de

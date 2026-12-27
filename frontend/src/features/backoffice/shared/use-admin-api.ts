@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@/shared/components/ui/toast';
 import { api, apiErrorMessage, HttpError, isHttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   AdminCuratedProfile,

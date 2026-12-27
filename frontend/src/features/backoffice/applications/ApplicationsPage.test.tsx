@@ -9,6 +9,7 @@ import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
 import { localToday } from './application-status';
+import { findPageAlert } from '@/test/page-alert';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
@@ -168,7 +169,7 @@ describe('ApplicationsPage — lista y filtro (D11)', () => {
       ...adminHandlers,
     );
     renderWithProviders(<AppRouter />, { route: '/admin/postulaciones' });
-    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar los datos');
+    expect(await findPageAlert()).toHaveTextContent('No pudimos cargar los datos');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
 

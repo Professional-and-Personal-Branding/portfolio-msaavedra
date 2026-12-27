@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { readFrontendFile } from '@/test/source-files';
 
@@ -23,5 +24,44 @@ describe('Caddyfile: Cache-Control por defecto', () => {
       'header /assets/* Cache-Control "public, max-age=31536000, immutable"',
     );
     expect(lineas).toContain('header /fonts/* Cache-Control "public, max-age=31536000, immutable"');
+  });
+});
+
+// D1 y D3 de `enforce-strict-site-csp`: la CSP del sitio sin 'unsafe-inline' ni terceros, con el
+// hash del <style> fijo de Radix Select recalculado desde `node_modules`.
+describe('Caddyfile: CSP estricta', () => {
+  const POLICY =
+    "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+  const lineas = readFrontendFile('Caddyfile')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('header {$CSP_HEADER'));
+  const linea = lineas[0] ?? '';
+  const politica = /"([^"]*)"/.exec(linea)?.[1] ?? '';
+
+  it('hay una sola línea de CSP y su nombre de cabecera sale de CSP_HEADER', () => {
+    expect(lineas).toHaveLength(1);
+    expect(linea.startsWith('header {$CSP_HEADER:Content-Security-Policy} ')).toBe(true);
+  });
+
+  it('la política es exactamente la de D1', () => {
+    expect(politica).toBe(POLICY);
+  });
+
+  it("no autoriza 'unsafe-inline', 'unsafe-eval' ni a Google", () => {
+    for (const prohibido of ['unsafe-inline', 'unsafe-eval', 'googleapis', 'gstatic']) {
+      expect(politica).not.toContain(prohibido);
+    }
+  });
+
+  it('el único hash es el SHA-256 del <style> de SelectViewport en node_modules', () => {
+    const fuente = readFrontendFile('node_modules/@radix-ui/react-select/dist/index.mjs');
+    const html = /__html:\s*`([^`]*)`/.exec(fuente)?.[1];
+    expect(html).toBeDefined();
+    const hash = `'sha256-${createHash('sha256')
+      .update(html as string, 'utf8')
+      .digest('base64')}'`;
+    expect(politica.match(/'sha256-[^']+'/g)).toEqual([hash]);
   });
 });

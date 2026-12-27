@@ -6,6 +6,7 @@ import { ADMIN } from '@/test/fixtures/admin';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers, anonymousHandlers, unauthorized } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { findPageAlert } from '@/test/page-alert';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -63,7 +64,7 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'mala');
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email o contraseña incorrectos');
+    expect(await findPageAlert()).toHaveTextContent('Email o contraseña incorrectos');
     expect(screen.getByLabelText('Email')).toHaveValue('admin@example.com');
     expect(screen.queryByRole('heading', { name: 'Dashboard' })).not.toBeInTheDocument();
   });

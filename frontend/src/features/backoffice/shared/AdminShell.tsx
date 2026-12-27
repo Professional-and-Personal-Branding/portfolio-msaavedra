@@ -21,7 +21,7 @@ import {
   SheetTrigger,
 } from '@/shared/components/ui/sheet';
 import { MAIN_CONTENT_ID, SkipLink } from '@/shared/components/skip-link';
-import { Toaster } from '@/shared/components/ui/sonner';
+import { Toaster } from '@/shared/components/ui/toast';
 import { cn } from '@/shared/lib/utils';
 import { translate } from '@/shared/i18n/messages';
 import { applyDocumentMeta, restoreDocumentMeta } from '@/shared/lib/document-meta';
@@ -80,15 +80,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 /** Los avisos suben por encima de la barra fija mientras haya una montada (D6 de `add-admin-ui-kit`). */
 function ShellToaster() {
   const withBar = useActionBarInset();
-  return (
-    <Toaster
-      position="bottom-right"
-      richColors
-      closeButton
-      offset={withBar ? { bottom: 'calc(var(--admin-action-bar-h) + 24px)' } : undefined}
-      mobileOffset={withBar ? { bottom: 'calc(var(--admin-action-bar-h) + 16px)' } : undefined}
-    />
-  );
+  return <Toaster aboveActionBar={withBar} />;
 }
 
 /** Etiquetas del conmutador «Tema del panel» (D2). */

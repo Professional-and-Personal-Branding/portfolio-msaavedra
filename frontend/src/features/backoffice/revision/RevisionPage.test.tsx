@@ -8,6 +8,7 @@ import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
 import { experienceText, summaryText } from './revision-text';
+import { findPageAlert } from '@/test/page-alert';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -159,7 +160,7 @@ describe('RevisionPage', () => {
     );
     const user = userEvent.setup();
     await open();
-    const alert = await screen.findByRole('alert');
+    const alert = await findPageAlert();
     expect(alert).toHaveTextContent('No pudimos cargar los datos');
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('heading', { name: 'Errores' })).toBeInTheDocument();
