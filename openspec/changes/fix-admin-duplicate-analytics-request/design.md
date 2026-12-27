@@ -50,6 +50,10 @@ Alternativa descartada: **sumar los casos a `DashboardPage.test.tsx`**. #97 modi
 | jsdom no reproduce un montaje doble que solo pasa en un navegador real | D1 usa la imagen de producción en Chrome; el test es la red de regresión, no la prueba de que no hay defecto. |
 | El conteo del test depende de detalles de TanStack Query | Se cuenta en `fetch`, no en la caché. |
 
+## Resultado de D1 (2026-12-27)
+
+La reproducción (`verification/1-reproduccion.txt`) dio un pedido con estado 200 por combinación en las cuatro URLs y los dos viewports, y con una recarga salen dos: no hay defecto en la app. D2 no aplica y el change queda como regla (D3) más la prueba de regresión (D4). Desvío menor: la API corrió con `NODE_ENV=development` por el requisito de https de producción; el frontend es el build de producción de la imagen.
+
 ## Migration Plan
 
 Sin datos ni contrato. Si D1 no encuentra defecto, el change entrega la regla y la prueba.

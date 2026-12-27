@@ -1,5 +1,12 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`fix-admin-duplicate-analytics-request`)
+
+Change chico del panel. Se había visto el agregado de visitas pedido dos veces en el Dashboard en un teléfono. La reproducción con la imagen de producción, una base descartable y Chrome (375 × 812 táctil y 1280 × 800, cuatro URLs, sin recargar) dio **un solo pedido por combinación de filtros** en los ocho casos: no hay defecto en la app. Con una recarga salen dos (un `QueryClient` nuevo), que es lo que hace `a11y:check`. **Solo frontend**: sin cambios en el backend, la base, `openapi.json` ni el CI.
+
+- **Regla.** El Dashboard pide `GET /api/admin/analytics/views` una vez por combinación de `from`, `to` y `profileId` en una carga de `/admin`; volver a una combinación vista en los últimos 5 minutos no pide de nuevo. No cuentan el reintento ante un error distinto de 401 y 404, el reenvío tras reautenticarse ni **Reintentar**.
+- **Prueba de regresión.** `DashboardPage.requests.test.tsx` cuenta los pedidos en la red (MSW), con `StrictMode`, la caché real de la aplicación y los dos anchos; con una clave inestable falla (`verification/3.2-autocontrol.txt`).
+
 ## Update — Diciembre 2026 (`restyle-admin-shell-and-components`)
 
 Change 16 del backoffice (`docs/backoffice/PROPUESTA-BACKOFFICE.md`): el panel aplica lo hecho en las fases F1 a F3 del re-look y deja de usar el tema del perfil que se edita. **Solo frontend** (más el script `a11y:check` y el job `web-quality` del CI): sin cambios en el backend, la base ni `openapi.json`.
