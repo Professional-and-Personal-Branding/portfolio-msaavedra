@@ -9,6 +9,9 @@ export type Rgb = [number, number, number];
 /** Umbral AA de WCAG para texto normal. */
 export const AA_TEXT = 4.5;
 
+/** Umbral de WCAG 1.4.11 para el contorno de un control (contraste de componentes de interfaz). */
+export const AA_NON_TEXT = 3;
+
 const LIGHT_TEXT = '#ffffff';
 const DARK_TEXT = '#0a0e1a';
 
@@ -168,4 +171,42 @@ export function readableOn(hexColor: string): string {
   const light = contrastRgb(accent, parseHex(LIGHT_TEXT) as Rgb);
   const dark = contrastRgb(accent, parseHex(DARK_TEXT) as Rgb);
   return dark > light ? DARK_TEXT : LIGHT_TEXT;
+}
+
+/**
+ * Borde de los controles (D1 y D2 de `relook-theme-tokens`): `border` si ya llega a 3:1 contra
+ * todas las superficies; si no, la mezcla sRGB de `border` hacia `text` (del 1 al 100 %,
+ * cuantizada) más cercana a `border` que llega. Sin mezcla posible, el de mayor contraste
+ * mínimo entre `text`, `#0a0e1a` y `#ffffff` (con fondos que mezclan claros y oscuros puede
+ * quedar corto: es el mejor valor disponible).
+ */
+export function borderStrong(
+  border: string,
+  text: string,
+  surfaces: readonly string[],
+): string {
+  const base = parseHex(border);
+  const ink = parseHex(text);
+  const bases = surfaces.map(parseHex);
+  if (!base || bases.some((s) => s === null)) return border;
+  const rgbSurfaces = bases as Rgb[];
+  if (minContrast(base, rgbSurfaces) >= AA_NON_TEXT) return border;
+
+  if (ink) {
+    for (let percent = 1; percent <= 100; percent++) {
+      const candidate = mix(base, ink, percent / 100);
+      if (minContrast(candidate, rgbSurfaces) >= AA_NON_TEXT) return toHex(candidate);
+    }
+  }
+  const options = [...(ink ? [ink] : []), parseHex(DARK_TEXT) as Rgb, parseHex(LIGHT_TEXT) as Rgb];
+  let best = options[0] as Rgb;
+  let bestRatio = -1;
+  for (const option of options) {
+    const ratio = minContrast(option, rgbSurfaces);
+    if (ratio > bestRatio) {
+      best = option;
+      bestRatio = ratio;
+    }
+  }
+  return toHex(best);
 }

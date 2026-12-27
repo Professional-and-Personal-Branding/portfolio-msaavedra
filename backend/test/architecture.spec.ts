@@ -174,7 +174,11 @@ describe('Regla de dependencia (Clean Architecture)', () => {
 
   const JOB_POSTING_PORTS = /(^|\/)job-posting\/application\/ports\//;
   const JOB_POSTING_MODULE = /(^|\/)job-posting\/job-posting\.module$/;
-  const FROM_POSTING_USE_CASE = 'create-curated-profile-from-job-posting.use-case.ts';
+  /** Los únicos casos de uso de `curated-profile` que leen la vacante por el puerto (D12). */
+  const JOB_POSTING_CONSUMERS = [
+    'create-curated-profile-from-job-posting.use-case.ts',
+    'suggest-base-profiles.use-case.ts',
+  ];
 
   /** Regla 3: `curated-profile` solo importa de `job-posting/` los puertos (y el módulo, desde su módulo). */
   const curatedProfileImportsMoreThanPorts = (files: string[]): string[] =>
@@ -189,13 +193,13 @@ describe('Regla de dependencia (Clean Architecture)', () => {
         .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
     );
 
-  /** Regla 4: fuera de su módulo y del caso de uso del borrador, nadie de `curated-profile` importa `job-posting/`. */
+  /** Regla 4: fuera de su módulo y de los dos casos de uso consumidores, nadie de `curated-profile` importa `job-posting/`. */
   const curatedProfileImportsJobPostingOutsideAllowed = (files: string[]): string[] =>
     violations(
       files.filter(
         (file) =>
           path.basename(file) !== 'curated-profile.module.ts' &&
-          path.basename(file) !== FROM_POSTING_USE_CASE,
+          !JOB_POSTING_CONSUMERS.includes(path.basename(file)),
       ),
       [/(^|\/)job-posting(\/|$)/],
     );
@@ -217,7 +221,7 @@ describe('Regla de dependencia (Clean Architecture)', () => {
     expect(curatedProfileImportsMoreThanPorts(curatedProfileFiles())).toEqual([]);
   });
 
-  it('solo el módulo y el caso de uso del borrador de curated-profile importan job-posting (regla 4)', () => {
+  it('solo el módulo y los dos casos de uso consumidores de curated-profile importan job-posting (regla 4)', () => {
     expect(curatedProfileImportsJobPostingOutsideAllowed(curatedProfileFiles())).toEqual([]);
   });
 
@@ -272,13 +276,293 @@ describe('Regla de dependencia (Clean Architecture)', () => {
       expect(found).toEqual([]);
     });
 
-    it('la regla 4 detecta un import de job-posting fuera de los dos archivos permitidos', () => {
+    it('la regla 4 detecta un import de job-posting fuera de los archivos permitidos', () => {
       const found = withProbe(
         '__arch_probe_jp4__.ts',
         "import { X } from '../src/modules/job-posting/application/ports/job-posting.reader';\nexport const x = X;\n",
         curatedProfileImportsJobPostingOutsideAllowed,
       );
       expect(found).toHaveLength(1);
+    });
+
+    it('la regla 4 acepta el caso de uso de los perfiles base sugeridos', () => {
+      const found = withProbe(
+        'suggest-base-profiles.use-case.ts',
+        "import { X } from '../src/modules/job-posting/application/ports/job-posting.reader';\nexport const x = X;\n",
+        curatedProfileImportsJobPostingOutsideAllowed,
+      );
+      expect(found).toEqual([]);
+    });
+  });
+
+  // add-application-from-job-posting (D13): `application-tracking` orquesta el registro de una
+  // postulación sin importar repositorios ajenos ni escribir tablas que no son suyas.
+  const WRITES_FOREIGN_MODEL =
+    /\.(shareLink|curatedProfile|jobPosting|profileView)\.(create|createMany|update|updateMany|upsert|delete|deleteMany)/;
+  const CURATED_PROFILE_PORTS = /(^|\/)curated-profile\/application\/ports\//;
+  const CURATED_PROFILE_MODULE = /(^|\/)curated-profile\/curated-profile\.module$/;
+
+  /** Regla 1: nada de `application-tracking` importa una ruta de `job-posting/`. */
+  const trackingImportsJobPosting = (files: string[]): string[] =>
+    violations(files, [/(^|\/)job-posting(\/|$)/]);
+
+  /** Regla 2: de `curated-profile/` solo los puertos (y su módulo, desde el módulo de tracking). */
+  const trackingImportsMoreThanPorts = (files: string[]): string[] =>
+    files.flatMap((file) =>
+      importsOf(file)
+        .filter((imp) => /(^|\/)curated-profile\//.test(imp))
+        .filter(
+          (imp) =>
+            !CURATED_PROFILE_PORTS.test(imp) &&
+            !(
+              path.basename(file) === 'application-tracking.module.ts' &&
+              CURATED_PROFILE_MODULE.test(imp)
+            ),
+        )
+        .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
+    );
+
+  /** Regla 3: ningún archivo escribe con Prisma otro modelo que `application`. */
+  const trackingWritesForeignModel = (files: string[]): string[] =>
+    files
+      .filter((file) => WRITES_FOREIGN_MODEL.test(fs.readFileSync(file, 'utf-8')))
+      .map((file) => path.relative(SRC, file));
+
+  const trackingFiles = (): string[] => walk(path.join(SRC, 'modules', 'application-tracking'));
+
+  it('application-tracking no importa nada de job-posting (regla 1)', () => {
+    expect(trackingFiles().length).toBeGreaterThan(0);
+    expect(trackingImportsJobPosting(trackingFiles())).toEqual([]);
+  });
+
+  it('application-tracking importa de curated-profile solo puertos y su módulo (regla 2)', () => {
+    expect(trackingImportsMoreThanPorts(trackingFiles())).toEqual([]);
+  });
+
+  it('application-tracking no escribe ShareLink, CuratedProfile, JobPosting ni ProfileView (regla 3)', () => {
+    expect(trackingWritesForeignModel(trackingFiles())).toEqual([]);
+  });
+
+  it('el puerto SHARE_LINK_ISSUER realmente se importa desde application-tracking (la regla 2 no está vacía)', () => {
+    const imports = trackingFiles().flatMap((file) => importsOf(file));
+    expect(imports.some((imp) => CURATED_PROFILE_PORTS.test(imp))).toBe(true);
+  });
+
+  describe('autocontrol de las reglas de application-tracking', () => {
+    const withProbe = (
+      name: string,
+      body: string,
+      check: (files: string[]) => string[],
+    ): string[] => {
+      const tmp = path.join(__dirname, name);
+      fs.writeFileSync(tmp, body);
+      try {
+        return check([tmp]);
+      } finally {
+        fs.unlinkSync(tmp);
+      }
+    };
+
+    it('la regla 1 detecta un import de job-posting', () => {
+      const found = withProbe(
+        '__arch_probe_at1__.ts',
+        "import { X } from '../src/modules/job-posting/application/ports/job-posting.reader';\nexport const x = X;\n",
+        trackingImportsJobPosting,
+      );
+      expect(found).toHaveLength(1);
+    });
+
+    it('la regla 2 detecta un import de un caso de uso de curated-profile', () => {
+      const found = withProbe(
+        '__arch_probe_at2__.ts',
+        "import { X } from '../src/modules/curated-profile/application/use-cases/admin/share-links.use-cases';\nexport const x = X;\n",
+        trackingImportsMoreThanPorts,
+      );
+      expect(found).toHaveLength(1);
+    });
+
+    it('la regla 2 acepta el puerto del emisor de enlaces', () => {
+      const found = withProbe(
+        '__arch_probe_at2b__.ts',
+        "import { X } from '../src/modules/curated-profile/application/ports/share-link-issuer';\nexport const x = X;\n",
+        trackingImportsMoreThanPorts,
+      );
+      expect(found).toEqual([]);
+    });
+
+    it('la regla 3 detecta una escritura de ShareLink y deja pasar una lectura', () => {
+      expect(
+        withProbe(
+          '__arch_probe_at3__.ts',
+          'export const f = (prisma: unknown) => prisma.shareLink.create({});\n',
+          trackingWritesForeignModel,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_at3b__.ts',
+          'export const f = (prisma: unknown) => prisma.shareLink.findUnique({});\n',
+          trackingWritesForeignModel,
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  // add-curated-profile-health (D15): `cv-consistency` lee `curated-profile` por su dominio y por
+  // el puerto del inspector, lee `analytics` solo por su dominio y no escribe nada con Prisma.
+  const CURATED_PROFILE_ALLOWED = /(^|\/)curated-profile\/(domain\/|application\/ports\/)/;
+  const ANALYTICS_DOMAIN = /(^|\/)analytics\/domain\//;
+  const MODULE_IMPORT = (name: string) => new RegExp(`(^|/)${name}/${name}\\.module$`);
+  const WRITES_ANYTHING =
+    /\.\w+\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\s*\(|\b(INSERT\s+INTO|UPDATE\s+"?\w+"?\s+SET|DELETE\s+FROM)\b/i;
+
+  /** Regla 1: de `curated-profile/` solo `domain/` y `application/ports/` (y su módulo, desde el módulo). */
+  const healthImportsMoreThanDomainAndPorts = (files: string[]): string[] =>
+    files.flatMap((file) =>
+      importsOf(file)
+        .filter((imp) => /(^|\/)curated-profile\//.test(imp))
+        .filter(
+          (imp) =>
+            !CURATED_PROFILE_ALLOWED.test(imp) &&
+            !(
+              path.basename(file) === 'cv-consistency.module.ts' &&
+              MODULE_IMPORT('curated-profile').test(imp)
+            ),
+        )
+        .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
+    );
+
+  /** Regla 2: de `analytics/` solo `domain/` (y su módulo, desde el módulo). */
+  const healthImportsMoreThanAnalyticsDomain = (files: string[]): string[] =>
+    files.flatMap((file) =>
+      importsOf(file)
+        .filter((imp) => /(^|\/)analytics\//.test(imp))
+        .filter(
+          (imp) =>
+            !ANALYTICS_DOMAIN.test(imp) &&
+            !(
+              path.basename(file) === 'cv-consistency.module.ts' &&
+              MODULE_IMPORT('analytics').test(imp)
+            ),
+        )
+        .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
+    );
+
+  /** Regla 3: ningún archivo escribe con Prisma ni con SQL crudo. */
+  const healthWrites = (files: string[]): string[] =>
+    files
+      .filter((file) => WRITES_ANYTHING.test(fs.readFileSync(file, 'utf-8')))
+      .map((file) => path.relative(SRC, file));
+
+  const cvConsistencyFiles = (): string[] => walk(path.join(SRC, 'modules', 'cv-consistency'));
+
+  it('cv-consistency importa de curated-profile solo dominio, puertos y su módulo (regla 1)', () => {
+    expect(cvConsistencyFiles().length).toBeGreaterThan(0);
+    expect(healthImportsMoreThanDomainAndPorts(cvConsistencyFiles())).toEqual([]);
+  });
+
+  it('cv-consistency importa de analytics solo su dominio y su módulo (regla 2)', () => {
+    expect(healthImportsMoreThanAnalyticsDomain(cvConsistencyFiles())).toEqual([]);
+  });
+
+  it('cv-consistency no escribe con Prisma ni con SQL (regla 3)', () => {
+    expect(healthWrites(cvConsistencyFiles())).toEqual([]);
+  });
+
+  it('el puerto CURATED_PROFILE_INSPECTOR realmente se importa desde cv-consistency (la regla 1 no está vacía)', () => {
+    const imports = cvConsistencyFiles().flatMap((file) => importsOf(file));
+    expect(imports.some((imp) => /curated-profile\/application\/ports\//.test(imp))).toBe(true);
+  });
+
+  describe('autocontrol de las reglas de cv-consistency', () => {
+    const withProbe = (
+      name: string,
+      body: string,
+      check: (files: string[]) => string[],
+    ): string[] => {
+      const tmp = path.join(__dirname, name);
+      fs.writeFileSync(tmp, body);
+      try {
+        return check([tmp]);
+      } finally {
+        fs.unlinkSync(tmp);
+      }
+    };
+
+    it('Import prohibido: la regla 1 detecta el composer de curated-profile', () => {
+      const found = withProbe(
+        '__arch_probe_cv1__.ts',
+        "import { X } from '../src/modules/curated-profile/application/services/curated-profile.composer';\nexport const x = X;\n",
+        healthImportsMoreThanDomainAndPorts,
+      );
+      expect(found).toHaveLength(1);
+    });
+
+    it('la regla 1 detecta un import de infrastructure de curated-profile', () => {
+      const found = withProbe(
+        '__arch_probe_cv1b__.ts',
+        "import { X } from '../src/modules/curated-profile/infrastructure/persistence/prisma-share-link.repository';\nexport const x = X;\n",
+        healthImportsMoreThanDomainAndPorts,
+      );
+      expect(found).toHaveLength(1);
+    });
+
+    it('Puerto permitido: la regla 1 acepta el puerto del inspector y el dominio', () => {
+      expect(
+        withProbe(
+          '__arch_probe_cv1c__.ts',
+          "import { X } from '../src/modules/curated-profile/application/ports/curated-profile-inspector';\nexport const x = X;\n",
+          healthImportsMoreThanDomainAndPorts,
+        ),
+      ).toEqual([]);
+      expect(
+        withProbe(
+          '__arch_probe_cv1d__.ts',
+          "import { X } from '../src/modules/curated-profile/domain/services/select-by-tags';\nexport const x = X;\n",
+          healthImportsMoreThanDomainAndPorts,
+        ),
+      ).toEqual([]);
+    });
+
+    it('la regla 2 detecta un import de analytics que no es de dominio y acepta el de dominio', () => {
+      expect(
+        withProbe(
+          '__arch_probe_cv2__.ts',
+          "import { X } from '../src/modules/analytics/application/use-cases/get-analytics.use-case';\nexport const x = X;\n",
+          healthImportsMoreThanAnalyticsDomain,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_cv2b__.ts',
+          "import { X } from '../src/modules/analytics/domain/repositories/profile-view.repository';\nexport const x = X;\n",
+          healthImportsMoreThanAnalyticsDomain,
+        ),
+      ).toEqual([]);
+    });
+
+    it('la regla 3 detecta una escritura de ejemplo y deja pasar una lectura', () => {
+      expect(
+        withProbe(
+          '__arch_probe_cv3__.ts',
+          'export const f = (prisma: unknown) => prisma.shareLink.update({});\n',
+          healthWrites,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_cv3b__.ts',
+          'export const f = (prisma: unknown) => prisma.$executeRaw`DELETE FROM "ShareLink"`;\n',
+          healthWrites,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_cv3c__.ts',
+          'export const f = (prisma: unknown) => prisma.shareLink.groupBy({});\n',
+          healthWrites,
+        ),
+      ).toEqual([]);
     });
   });
 
@@ -506,6 +790,132 @@ describe('Módulo ai (add-ai-foundation)', () => {
           '__arch_probe_ai4c__.ts',
           'export const f = (tx: unknown) => { tx.aiRun.create({}); tx.$executeRaw`UPDATE "AiBudgetMonth" SET x = 1`; };\n',
           aiForeignWrites,
+        ),
+      ).toEqual([]);
+    });
+  });
+});
+
+// add-ai-translation-assist (D19): `translation-assist` solo propone. Lee por los puertos de los
+// módulos de contenido (nunca los escribe, nunca usa Prisma) y de `ai` toma solo el token del
+// runner, sus tipos y la tarea; jamás `ai/infrastructure`.
+describe('Módulo translation-assist (add-ai-translation-assist)', () => {
+  const translationFiles = (): string[] => walk(path.join(SRC, 'modules', 'translation-assist'));
+
+  /** Receptores que son repositorios de contenido (los inyecta el cargador de lectura). */
+  const REPOSITORY_RECEIVER =
+    '(?:\\w*[Rr]epositor\\w*|profiles|experiences|skills|education|certifications|projects|repositories|socialLinks|curatedProfiles)';
+  const WRITES_FOREIGN_REPOSITORY = new RegExp(
+    `\\b${REPOSITORY_RECEIVER}\\.(?:save|create|update|delete|replace|reorder)\\w*\\s*\\(`,
+  );
+  const USES_PRISMA = /@prisma\/client|PrismaService|\bprisma\b\./;
+
+  /** R5: ni escribe repositorios ajenos ni usa Prisma. */
+  const translationWritesOrUsesPrisma = (files: string[]): string[] =>
+    files
+      .filter((file) => {
+        const source = fs.readFileSync(file, 'utf-8');
+        return WRITES_FOREIGN_REPOSITORY.test(source) || USES_PRISMA.test(source);
+      })
+      .map((file) => path.relative(SRC, file));
+
+  /** Lo único que puede importar de `ai/` (fuera de su módulo, que solo lo importa el módulo propio). */
+  const AI_ALLOWED = [
+    /(^|\/)ai\/application\/ports\/ai-support\.ports$/,
+    /(^|\/)ai\/application\/services\/ai-task-runner$/,
+    /(^|\/)ai\/application\/tasks\/translation-propose-en\.task$/,
+    /(^|\/)ai\/application\/use-cases\/get-ai-usage\.use-case$/,
+    /(^|\/)ai\/domain\/errors\/(ai\.errors|ai-run-failed\.error)$/,
+    /(^|\/)ai\/domain\/estimate-cost$/,
+  ];
+
+  /** R6: de `ai/` solo el token, los tipos del runner, la tarea y sus errores; nunca `infrastructure`. */
+  const translationImportsMoreThanAllowedAi = (files: string[]): string[] =>
+    files.flatMap((file) =>
+      importsOf(file)
+        .filter((imp) => /(^|\/)ai\//.test(imp))
+        .filter(
+          (imp) =>
+            !AI_ALLOWED.some((rule) => rule.test(imp)) &&
+            !(
+              path.basename(file) === 'translation-assist.module.ts' &&
+              /(^|\/)ai\/ai\.module$/.test(imp)
+            ),
+        )
+        .map((imp) => `${path.relative(SRC, file)} → ${imp}`),
+    );
+
+  const withProbe = (name: string, body: string, check: (files: string[]) => string[]) => {
+    const tmp = path.join(__dirname, name);
+    fs.writeFileSync(tmp, body);
+    try {
+      return check([tmp]);
+    } finally {
+      fs.unlinkSync(tmp);
+    }
+  };
+
+  it('existe el módulo translation-assist y tiene archivos que auditar', () => {
+    expect(translationFiles().length).toBeGreaterThan(0);
+  });
+
+  it('no escribe repositorios ajenos ni usa Prisma (R5)', () => {
+    expect(translationWritesOrUsesPrisma(translationFiles())).toEqual([]);
+  });
+
+  it('de ai importa solo el token, los tipos del runner, la tarea y sus errores (R6)', () => {
+    expect(translationImportsMoreThanAllowedAi(translationFiles())).toEqual([]);
+    // La regla no está vacía: realmente importa el token del runner.
+    const imports = translationFiles().flatMap((file) => importsOf(file));
+    expect(imports.some((imp) => /ai\/application\/ports\/ai-support\.ports$/.test(imp))).toBe(
+      true,
+    );
+  });
+
+  describe('autocontrol de las reglas de translation-assist', () => {
+    it('R5 detecta una escritura de repositorio y un uso de Prisma, y deja pasar las lecturas y un replace de texto', () => {
+      const write = withProbe(
+        '__arch_probe_ta5a__.ts',
+        'export class X { constructor(private readonly experiences: { save(x: unknown): void }) {} run() { this.experiences.save({}); } }\n',
+        translationWritesOrUsesPrisma,
+      );
+      expect(write).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta5b__.ts',
+          "import { PrismaClient } from '@prisma/client';\nexport const x = PrismaClient;\n",
+          translationWritesOrUsesPrisma,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta5c__.ts',
+          "export const f = (r: { findAll(): unknown }, t: string) => [r.findAll(), t.replace('a', 'b')];\n",
+          translationWritesOrUsesPrisma,
+        ),
+      ).toEqual([]);
+    });
+
+    it('R6 detecta un import de ai/infrastructure y acepta el token del runner', () => {
+      expect(
+        withProbe(
+          '__arch_probe_ta6a__.ts',
+          "import { X } from '../src/modules/ai/infrastructure/fake/fake-llm.adapter';\nexport const x = X;\n",
+          translationImportsMoreThanAllowedAi,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta6b__.ts',
+          "import { X } from '../src/modules/ai/application/services/budget-guard';\nexport const x = X;\n",
+          translationImportsMoreThanAllowedAi,
+        ),
+      ).toHaveLength(1);
+      expect(
+        withProbe(
+          '__arch_probe_ta6c__.ts',
+          "import { AI_TASK_RUNNER } from '../src/modules/ai/application/ports/ai-support.ports';\nexport const x = AI_TASK_RUNNER;\n",
+          translationImportsMoreThanAllowedAi,
         ),
       ).toEqual([]);
     });

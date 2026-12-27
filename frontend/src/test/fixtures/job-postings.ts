@@ -42,7 +42,7 @@ export function makeSuggestion(
     },
     suggestedFilterTags: ['java', 'spring-boot'],
     suggestedTitle: 'Senior Platform Engineer',
-    suggestedSlugBase: 'acme-ejemplo-senior-platform-engineer',
+    suggestedSlugBase: 'senior-platform-engineer',
     ...overrides,
   };
 }

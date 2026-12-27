@@ -1,0 +1,12 @@
+# 10.3 Alcance (23 de diciembre de 2026)
+
+$ git diff --stat 7330222 HEAD -- backend/prisma backend/scripts frontend/src/test/setup.ts frontend/src/app frontend/src/shared/lib/api-client.ts frontend/package.json backend/package.json
+(vacío)
+
+$ grep -rni "refresh" backend/src --include=*.ts -l
+(ninguna coincidencia: no hay ruta refresh)
+
+Base del owner (portfolio), solo lectura: AdminUser=1 y CuratedProfile=14 antes y después, igual que en la línea base.
+portfolio_session_reauth_e2e y portfolio_session_reauth_check borradas (DROP DATABASE); pg_database sin ninguna 'portfolio_session_reauth%'.
+Servidores propios detenidos (API en 3301, contenedor web en 8091); imagen portfolio-web-reauth:check borrada.
+Checkout principal (portfolio-msaavedra): git status --short vacío.

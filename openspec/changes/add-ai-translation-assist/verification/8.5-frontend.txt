@@ -1,0 +1,1 @@
+frontend: lint ok · typecheck ok · npm test: 158 archivos / 2083 tests · build ok · perf:budget 151,2 KB gzip de 155 KB · manual:check: 69 casos, 82 imágenes (6,09 MB), index.html 536 KB

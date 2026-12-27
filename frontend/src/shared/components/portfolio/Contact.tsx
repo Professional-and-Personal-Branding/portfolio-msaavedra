@@ -69,14 +69,14 @@ export function Contact({ data, variant = 'default' }: SectionProps) {
         <div className={cn(compact && 'mb-5')}>
           {/* El título va fuera del `dl`: un `dl` solo admite grupos `div > dt + dd` (spec `web-accessibility`). */}
           {compact && (
-            <p className="mb-3 text-xs font-bold tracking-[0.15em] text-brand-ink uppercase">
+            <p className="mb-3 text-xs font-bold tracking-[0.08em] text-brand-ink uppercase">
               {t('section.contact.title')}
             </p>
           )}
           <dl className="flex flex-col gap-3">
             {rows.map((row) => (
               <div key={row.label}>
-                <dt className="flex items-center gap-3 text-[11px] tracking-wide text-text-dim uppercase">
+                <dt className="flex items-center gap-3 text-xs tracking-wide text-text-dim uppercase">
                   <row.icon className="size-4 shrink-0 text-brand" aria-hidden />
                   {row.label}
                 </dt>
@@ -100,7 +100,7 @@ export function Contact({ data, variant = 'default' }: SectionProps) {
                 key={label}
                 className="flex flex-col rounded-theme-sm border border-border bg-bg-soft px-3 py-2"
               >
-                <dt className="text-[11px] tracking-wide text-text-dim uppercase">{label}</dt>
+                <dt className="text-xs tracking-wide text-text-dim uppercase">{label}</dt>
                 <dd>{value}</dd>
               </div>
             ))}

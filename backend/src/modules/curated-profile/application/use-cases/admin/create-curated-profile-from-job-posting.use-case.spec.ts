@@ -6,6 +6,7 @@ import {
   CuratedProfile,
   NewCuratedProfileProps,
 } from '../../../domain/entities/curated-profile.entity';
+import { AccessToken } from '../../../domain/value-objects/access-token.vo';
 import { CuratedProfileRepository } from '../../../domain/repositories/curated-profile.repository';
 import { CreateCuratedProfileUseCase } from './curated-profile-admin.use-cases';
 import { CreateCuratedProfileFromJobPostingUseCase } from './create-curated-profile-from-job-posting.use-case';
@@ -15,11 +16,39 @@ const POSTING: JobPostingDraftSource = {
   title: 'Tech Lead Backend',
   company: 'Acme Ejemplo',
   language: 'es',
+  detectedTerms: ['java', 'spring-boot', 'kubernetes'],
 };
+
+/** Perfil base `PROTECTED` con estructura y textos propios. */
+const BASE = CuratedProfile.create({
+  id: 'base1',
+  slug: 'ejemplo-backend',
+  title: { es: 'Backend', en: 'Backend' },
+  headline: { es: 'Titular ajeno', en: 'Foreign headline' },
+  description: { es: 'Descripción ajena' },
+  roleType: { es: 'Backend' },
+  techFocus: 'Java',
+  filterTags: ['java'],
+  includeIds: ['exp1'],
+  excludeIds: ['exp2'],
+  themeId: 'theme1',
+  themeOverrides: { colors: { accent: '#5B2C87' } },
+  layout: 'sidebar',
+  sectionsOrder: ['skills', 'experience'],
+  sectionsHidden: ['education'],
+  visibility: 'PROTECTED',
+  accessToken: AccessToken.create('secreto-secreto-1234'),
+  sourceJobPostingId: null,
+  archivedAt: null,
+  listed: true,
+  views: 9,
+});
 
 class FakeRepo {
   readonly taken = new Set<string>();
   readonly created: NewCuratedProfileProps[] = [];
+  readonly profiles = new Map<string, CuratedProfile>();
+  findById = jest.fn((id: string) => Promise.resolve(this.profiles.get(id) ?? null));
   existsBySlug = jest.fn((slug: string) => Promise.resolve(this.taken.has(slug)));
   create = jest.fn((props: NewCuratedProfileProps) => {
     this.created.push(props);
@@ -39,7 +68,9 @@ class FakeRepo {
 
 function setup(options: { posting?: JobPostingDraftSource | null; tags?: string[] } = {}) {
   const repo = new FakeRepo();
-  const themes = { findById: jest.fn() } as unknown as ThemeRepository;
+  const themes = {
+    findById: jest.fn(() => Promise.resolve({ id: 'theme1' })),
+  } as unknown as ThemeRepository;
   const reader = {
     findDraftSource: jest.fn(() =>
       Promise.resolve(options.posting === undefined ? POSTING : options.posting),
@@ -79,7 +110,7 @@ describe('CreateCuratedProfileFromJobPostingUseCase (D17)', () => {
     expect(result.ok).toBe(true);
     const [props] = repo.created;
     expect(props).toMatchObject({
-      slug: 'acme-ejemplo-tech-lead-backend',
+      slug: 'tech-lead-backend',
       title: { es: 'Tech Lead Backend', en: 'Tech Lead Backend' },
       headline: {},
       description: null,
@@ -93,6 +124,7 @@ describe('CreateCuratedProfileFromJobPostingUseCase (D17)', () => {
       sectionsOrder: [],
       visibility: 'PRIVATE',
       listed: false,
+      sourceJobPostingId: 'jp1',
     });
     expect(props.accessToken.isSet).toBe(false);
     if (result.ok) {
@@ -137,10 +169,98 @@ describe('CreateCuratedProfileFromJobPostingUseCase (D17)', () => {
 
   it('deriva el slug con el primer sufijo libre', async () => {
     const { useCase, repo } = setup();
-    repo.taken.add('acme-ejemplo-tech-lead-backend');
-    repo.taken.add('acme-ejemplo-tech-lead-backend-2');
+    repo.taken.add('tech-lead-backend');
+    repo.taken.add('tech-lead-backend-2');
     const result = await useCase.execute({ jobPostingId: 'jp1', filterTags: ['java'] });
-    expect(result.ok && result.value.slug).toBe('acme-ejemplo-tech-lead-backend-3');
+    expect(result.ok && result.value.slug).toBe('tech-lead-backend-3');
+  });
+
+  it('un alias ocupado cuenta como slug ocupado (existsBySlug incluye alias)', async () => {
+    const { useCase, repo } = setup();
+    // El adaptador real responde true también para el alias de otro perfil.
+    repo.taken.add('tech-lead-backend');
+    const result = await useCase.execute({ jobPostingId: 'jp1', filterTags: ['java'] });
+    expect(result.ok && result.value.slug).toBe('tech-lead-backend-2');
+  });
+
+  it('el slug no nombra a la empresa: título con la empresa al final', async () => {
+    const { useCase } = setup({
+      posting: { ...POSTING, title: 'Tech Lead Java en Acme Ejemplo' },
+    });
+    const result = await useCase.execute({ jobPostingId: 'jp1', filterTags: ['java'] });
+    expect(result.ok && result.value.slug).toBe('tech-lead-java');
+  });
+
+  it('si el título es solo la empresa, el slug sale del primer tag elegido', async () => {
+    const { useCase } = setup({ posting: { ...POSTING, title: 'Acme Ejemplo' } });
+    const result = await useCase.execute({
+      jobPostingId: 'jp1',
+      filterTags: ['spring-boot', 'java'],
+    });
+    expect(result.ok && result.value.slug).toBe('spring-boot');
+  });
+
+  it('empresa pegada: «Mercado Libre» en el título se quita de «MercadoLibre»', async () => {
+    const { useCase } = setup({
+      posting: { ...POSTING, title: 'Backend Engineer Mercado Libre', company: 'MercadoLibre' },
+    });
+    const result = await useCase.execute({ jobPostingId: 'jp1', filterTags: ['java'] });
+    expect(result.ok && result.value.slug).toBe('backend-engineer');
+  });
+
+  describe('con perfil base (D5)', () => {
+    it('hereda la estructura, no los textos, y nace privado aunque la base sea protegida', async () => {
+      const { useCase, repo } = setup();
+      repo.profiles.set('base1', BASE);
+      const result = await useCase.execute({
+        jobPostingId: 'jp1',
+        filterTags: ['kubernetes'],
+        baseProfileId: 'base1',
+      });
+      expect(result.ok).toBe(true);
+      expect(repo.created[0]).toMatchObject({
+        includeIds: ['exp1'],
+        excludeIds: ['exp2'],
+        themeId: 'theme1',
+        themeOverrides: { colors: { accent: '#5B2C87' } },
+        layout: 'sidebar',
+        sectionsOrder: ['skills', 'experience'],
+        sectionsHidden: ['education'],
+        filterTags: ['kubernetes'],
+        headline: {},
+        description: null,
+        roleType: null,
+        techFocus: null,
+        visibility: 'PRIVATE',
+        listed: false,
+        sourceJobPostingId: 'jp1',
+      });
+      expect(repo.created[0].accessToken.isSet).toBe(false);
+      expect(repo.created[0].includeIds).not.toBe(BASE.includeIds);
+    });
+
+    it('un perfil base inexistente da 400 sin escribir', async () => {
+      const { useCase, repo } = setup();
+      const result = await useCase.execute({
+        jobPostingId: 'jp1',
+        filterTags: ['java'],
+        baseProfileId: 'nope',
+      });
+      expect(!result.ok && result.error.code).toBe('VALIDATION_ERROR');
+      expect(!result.ok && result.error.message).toBe('El perfil base ya no existe');
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('sin baseProfileId usa los valores por defecto', async () => {
+      const { useCase, repo } = setup();
+      await useCase.execute({ jobPostingId: 'jp1', filterTags: ['java'] });
+      expect(repo.findById).not.toHaveBeenCalled();
+      expect(repo.created[0]).toMatchObject({
+        layout: 'classic',
+        themeId: null,
+        themeOverrides: null,
+      });
+    });
   });
 
   it('sin slug libre hasta -50: 409', async () => {

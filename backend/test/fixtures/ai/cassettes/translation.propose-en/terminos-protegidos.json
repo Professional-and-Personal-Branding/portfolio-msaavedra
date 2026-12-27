@@ -1,0 +1,28 @@
+{
+  "task": "translation.propose-en",
+  "promptVersion": 1,
+  "promptSha256": "b69ec129be07a94211abf52ae586444f28d5a1195ddf8721cacd6d0a711772f3",
+  "model": "claude-haiku-5-5",
+  "cacheKey": "b79af03b02d50d58cc0858121822cb6ab3458ada3fb9405d10485d037c4095e7",
+  "recordedAt": "2026-12-24T00:00:00.000Z",
+  "sdkVersion": "1.9.0",
+  "pricingVerifiedAt": "2026-11-17",
+  "_nota": "Escrito a mano a partir de la forma documentada de la respuesta (no se grabó: no hay clave). Regrabar con npm run ai:eval -- --record.",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"campos\":[{\"ref\":\"c1\",\"texto\":\"Continuous delivery platform built with GitHub Actions, Terraform and Kubernetes for ten product teams.\"}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 420,
+      "output_tokens": 45,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0
+    },
+    "model": "claude-haiku-5-5"
+  }
+}

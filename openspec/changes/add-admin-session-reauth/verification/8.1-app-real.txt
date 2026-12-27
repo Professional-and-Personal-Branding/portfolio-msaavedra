@@ -1,0 +1,17 @@
+# 8.1 App real sobre base descartable (23 de diciembre de 2026)
+
+Base: portfolio_session_reauth_check en el contenedor portfolio-postgres (puerto 5434). Administrador de prueba generado para la sesión (la contraseña no se registra).
+
+$ npm run prisma:status
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "portfolio_session_reauth_check", schema "public" at "localhost:5434"
+15 migrations found in prisma/migrations
+Database schema is up to date!
+
+$ curl -s -o /dev/null -w "%{http_code}" http://localhost:3301/health
+200
+$ curl -s -o /dev/null -w "%{http_code}" http://localhost:8091/api/profile   (imagen frontend/Dockerfile, Caddy en 8091, API en 3301)
+200
+
+Seed: SEED_DISPOSABLE_DB=1 npm run seed:example (OK); admin:bootstrap (OK, administrador reauth-check@example.test).
+API arrancada con JWT_EXPIRES_IN=7m para la fase 1 de TC-59, 3m para los pasos 2 a 6 y 1d para a11y:check (8.2).

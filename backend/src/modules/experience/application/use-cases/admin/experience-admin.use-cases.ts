@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ValidationError } from '../../../../../shared/domain/errors';
+import { ValidationError, ReorderMismatchError } from '../../../../../shared/domain/errors';
+import { checkExactPermutation } from '../../../../../shared/domain/ordering/check-exact-permutation';
 import { fail, ok, Ok, Result } from '../../../../../shared/domain/result';
 import { Experience, NewExperienceProps } from '../../../domain/entities/experience.entity';
 import { ExperienceNotFoundError } from '../../../domain/errors/experience-not-found.error';
@@ -82,6 +83,23 @@ export class DeleteExperienceUseCase {
   async execute(input: { id: string }): Promise<Result<void, ExperienceNotFoundError>> {
     const deleted = await this.experiences.delete(input.id);
     if (!deleted) return fail(new ExperienceNotFoundError(input.id));
+    return ok(undefined);
+  }
+}
+
+/** Reordena las experiencias: `ids` es la lista completa (ocultos incluidos), permutación exacta. */
+@Injectable()
+export class ReorderExperiencesUseCase {
+  constructor(@Inject(EXPERIENCE_REPOSITORY) private readonly repo: ExperienceRepository) {}
+
+  async execute(input: { ids: readonly string[] }): Promise<Result<void, ReorderMismatchError>> {
+    const current = (await this.repo.findAll()).map((item) => item.id);
+    const valid = checkExactPermutation(current, input.ids);
+    if (!valid.ok) return valid;
+    // false: algún ítem desapareció entre la lectura y la escritura; la transacción no cambió nada.
+    if (!(await this.repo.applyOrder(input.ids))) {
+      return fail(new ReorderMismatchError({ missing: 1, unknown: 0, duplicated: 0 }));
+    }
     return ok(undefined);
   }
 }

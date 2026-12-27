@@ -1,0 +1,6 @@
+# 6.3 Alcance (26 de diciembre de 2026)
+
+- `git diff --stat b5335b5 -- backend frontend/package.json frontend/Caddyfile .github` (base: el commit de la spec): vacio. Sin cambios en backend, dependencias, Caddyfile ni CI (D10). `backend/openapi.json` sin diferencias tras `npm run openapi:export` (6.1).
+- Base `portfolio` del owner (Postgres 5434): sin escrituras. Se crearon y se borraron con `DROP DATABASE ... WITH (FORCE)` las bases descartables `portfolio_relook_f1_check` (seed:example) y `portfolio_relook_f1_owner` (seed de cv-data.json sobre una base vacia propia). `SELECT datname FROM pg_database` final: postgres, portfolio, template0, template1.
+- Puertos usados: 3301/5174 (ejemplo) y 3302/5175 (semilla del owner); apagados al terminar. No se uso 3300 ni 5173.
+- Checkout principal (D:\projects\portfolio-msaavedra\portfolio-msaavedra): `git status --short` vacio.

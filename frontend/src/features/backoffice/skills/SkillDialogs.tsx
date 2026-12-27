@@ -19,7 +19,8 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import type { AdminSkillCategory } from '../shared/admin-types';
-import { ChipListField } from '../shared/fields/ChipListField';
+import { TagComboboxField } from '../shared/fields/TagComboboxField';
+import { useTagVocabulary } from '../shared/tags/use-tag-vocabulary';
 import { LocalizedField } from '../shared/fields/LocalizedField';
 import { UnsavedChangesPrompt } from '../shared/UnsavedChangesPrompt';
 import { useDialogDiscardGuard } from '../shared/use-dialog-discard-guard';
@@ -175,6 +176,7 @@ export function SkillDialog({ initial, categories, saving, onSubmit, onClose }: 
       order: values.order ?? 0,
       categoryId: values.categoryId ?? initial.categoryId,
     }) !== skillDirtyKey(initial);
+  const vocabulary = useTagVocabulary();
   const guard = useDialogDiscardGuard({ dirty, onClose, saving });
 
   const submit = handleSubmit((parsed) => onSubmit({ ...initial, ...parsed }));
@@ -235,11 +237,13 @@ export function SkillDialog({ initial, categories, saving, onSubmit, onClose }: 
             control={control}
             name="tags"
             render={({ field }) => (
-              <ChipListField
+              <TagComboboxField
                 label="Tags"
+                context="item"
+                vocabulary={vocabulary}
                 value={field.value}
                 placeholder="java"
-                description="Deciden en qué perfiles curados aparece esta skill."
+                description="Deciden en qué perfiles curados aparece esta skill. Los perfiles sin tags de filtrado muestran todo."
                 onChange={field.onChange}
               />
             )}

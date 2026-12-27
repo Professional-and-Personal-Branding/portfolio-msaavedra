@@ -137,6 +137,7 @@ npm run integrations:rekey  # recifra las credenciales con la clave activa del k
 npm run job-postings:purge  # simula: cuántas vacantes vencidas (90 días) purgaría; `-- --apply` borra su texto crudo
 npm run ai:eval          # evals en vivo contra Anthropic: exige AI_EVAL_API_KEY (workspace de evals, distinta de ANTHROPIC_API_KEY) y AI_EVAL_ALLOW_SPEND=1; tope 2 USD; se niega en producción (código 2)
 npm run ai-runs:purge    # deja en nulo la salida de las corridas de IA de más de 180 días (simulación; `-- --apply` escribe)
+npm run sent-snapshots:purge   # vacía la versión enviada de las postulaciones cerradas hace más de 180 días (simulación; `-- --apply` escribe)
 npm run openapi:export   # escribe backend/openapi.json (fuente de los tipos del frontend; sin servidor ni DB)
 npm run prisma:deploy    # aplica migraciones en producción (NUNCA prisma db push)
 # El backoffice vive en el frontend: http://localhost:5173/admin

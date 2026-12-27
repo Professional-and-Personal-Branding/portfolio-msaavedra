@@ -1,0 +1,26 @@
+# 5.3 frontend
+## lint
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+## typecheck
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+## test
+ Test Files  145 passed (145)
+      Tests  1899 passed (1899)
+## build
+dist/assets/BackofficeApp-Dgsc9tDi.js       444.97 kB │ gzip: 124.78 kB
+dist/assets/index-BzCcs_hA.js               485.69 kB │ gzip: 151.74 kB
+
+[32m✓ built in 375ms[39m
+## perf:budget
+| /assets/index-BzCcs_hA.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+## referencia 1.1: index 150.0 + prefetch 1.2 = Total 151.2 KB gzip

@@ -1,0 +1,1 @@
+backend: lint ok · typecheck ok · npm test: 226 suites / 2936 tests (sin ANTHROPIC_API_KEY ni AI_EVAL_API_KEY) · build ok · openapi:export sin deriva · test:e2e (base descartable portfolio_translate_e2e): 43 suites / 661 tests

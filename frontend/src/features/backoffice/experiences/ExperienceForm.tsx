@@ -12,6 +12,8 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Switch } from '@/shared/components/ui/switch';
 import { ChipListField } from '../shared/fields/ChipListField';
+import { TagComboboxField } from '../shared/fields/TagComboboxField';
+import { useTagVocabulary } from '../shared/tags/use-tag-vocabulary';
 import { LocalizedField } from '../shared/fields/LocalizedField';
 import {
   EMPTY_EXPERIENCE,
@@ -43,6 +45,7 @@ export function ExperienceForm({
   const [values, setValues] = useState<ExperienceFormValues>(initialValues ?? EMPTY_EXPERIENCE);
   const [initial] = useState<ExperienceFormValues>(initialValues ?? EMPTY_EXPERIENCE);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const vocabulary = useTagVocabulary();
   const guard = useDialogDiscardGuard({
     dirty: JSON.stringify(toExperienceBody(values)) !== JSON.stringify(toExperienceBody(initial)),
     onClose: () => onOpenChange(false),
@@ -214,10 +217,13 @@ export function ExperienceForm({
               placeholder="React"
               onChange={(items) => set('technologies', items)}
             />
-            <ChipListField
+            <TagComboboxField
               label="Tags"
+              context="item"
+              vocabulary={vocabulary}
               value={values.tags}
               placeholder="dotnet"
+              description="Deciden en qué perfiles curados aparece. Los perfiles sin tags de filtrado muestran todo."
               onChange={(items) => set('tags', items)}
             />
             <ChipListField

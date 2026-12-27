@@ -6,6 +6,7 @@ import { makeAdminCuratedProfile } from '@/test/fixtures/admin';
 import { makeCuratedProfile } from '@/test/fixtures/curated-profile';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
+import { expirableSession } from '@/test/reauth-helpers';
 import { renderWithProviders } from '@/test/render';
 import type { ShareLink } from '../shared/admin-types';
 
@@ -340,5 +341,36 @@ describe('Compartir en LinkedIn', () => {
 
     await waitFor(() => expect(tab.close).toHaveBeenCalledTimes(1));
     expect(tab.location.href).toBe('');
+  });
+});
+
+// add-admin-session-reauth (D6): un POST con la sesión vencida no se reintenta, se vuelve a ofrecer.
+describe('Enlaces de seguimiento — sesión vencida', () => {
+  it('un POST se vuelve a ofrecer: un solo POST, «1 acción no se completó» y el botón disponible', async () => {
+    const session = expirableSession();
+    const { calls } = shareLinksApi();
+    const base = `${API}/admin/curated-profiles/:id/share-links`;
+    server.use(
+      http.post(
+        base,
+        session.guard(() => HttpResponse.json(makeLink(), { status: 201 })),
+      ),
+      ...session.handlers,
+    );
+    const user = await openPublication();
+    await user.type(await screen.findByLabelText('Etiqueta'), 'Acme — RR. HH.');
+
+    session.state.expired = true;
+    await user.click(screen.getByRole('button', { name: 'Crear enlace' }));
+    const box = await screen.findByRole('alertdialog', { name: 'Tu sesión venció' });
+    await user.type(within(box).getByLabelText('Contraseña'), 'clave-de-prueba');
+    await user.click(within(box).getByRole('button', { name: 'Volver a entrar' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    const status = await screen.findByText('1 acción no se completó: volvé a hacerla');
+    expect(status.closest('[role="status"]')).not.toBeNull();
+    expect(calls.filter((call) => call === 'POST')).toEqual([]); // el simulado no llegó a crear
+    expect(screen.getByRole('button', { name: 'Crear enlace' })).toBeEnabled();
+    expect(screen.queryByText('Unauthorized')).not.toBeInTheDocument();
   });
 });

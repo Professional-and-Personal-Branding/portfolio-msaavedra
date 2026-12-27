@@ -1,0 +1,30 @@
+# 6.2 Frontend (23 de diciembre de 2026)
+
+$ npm run lint
+> eslint .
+
+$ npm run typecheck
+> tsc -b
+
+$ npm test
+ Test Files  118 passed (118)
+      Tests  1639 passed (1639)
+$ npm run build
+dist/assets/index-BTE25lZ3.css               72.36 kB │ gzip:  13.07 kB
+dist/assets/index-BnnsGrTa.js               485.68 kB │ gzip: 151.75 kB
+[32m✓ built in 406ms[39m
+$ npm run perf:budget
+|---|---|---|
+| /assets/index-BnnsGrTa.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+$ npm run manual:check
+manual:check ok: 59 casos alineados, 69 imágenes (4.93 MB), index.html 442 KB, 247 ids.
+$ npm run api:types && git diff --exit-code -- src/shared/types/api.d.ts
+Tipos generados en D:\projects\portfolio-msaavedra\wt-backoffice\frontend\src\shared\types\api.d.ts
+api.d.ts sin diferencias
+
+Referencia en el punto de partida (1.1): 111 archivos y 1572 tests; ahora 118 y 1639 (67 tests nuevos en 7 archivos nuevos). El arranque público no cambia: index-BnnsGrTa.js = 485,68 kB (151,75 kB gzip), 150,0 KB de perf:budget, igual que antes porque el panel vive en el chunk BackofficeApp.

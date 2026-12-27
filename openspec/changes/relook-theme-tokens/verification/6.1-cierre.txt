@@ -1,0 +1,80 @@
+# 6.1 Cierre (26 de diciembre de 2026)
+
+## frontend: npm run lint
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+exit: 0
+
+## frontend: npm run typecheck
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+exit: 0
+
+## frontend: npm run test
+> vitest run
+
+
+ RUN  v5.0.0 D:/projects/portfolio-msaavedra/wt-backoffice/frontend
+
+
+ Test Files  159 passed (159)
+      Tests  2123 passed (2123)
+   Start at  13:12:44
+   Duration  96.61s (tests 68%, environment 19%, import 8%, setup 3%, transform 2%)
+
+    Isolate  159 workers spawned · ~1.27s startup each (spawn + environment, per file)
+             at least ~7.49s faster with isolate: false — reuses workers across files instead of one per file
+
+exit: 0
+
+## frontend: npm run build
+computing gzip size...
+dist/index.html                               3.30 kB │ gzip:   1.37 kB
+dist/assets/index-D4ZIgk-Z.css               74.65 kB │ gzip:  13.34 kB
+dist/assets/star-JI4aNh7n.js                  0.50 kB │ gzip:   0.31 kB
+dist/assets/ThemeSwitcher-Ve3YkTrK.js         0.92 kB │ gzip:   0.53 kB
+dist/assets/ProfileMenu-tx_dwnps.js           3.33 kB │ gzip:   1.40 kB
+dist/assets/Repositories-XOXA3sVI.js          3.54 kB │ gzip:   1.29 kB
+dist/assets/sheet-8AcMwRop.js                 7.62 kB │ gzip:   2.73 kB
+dist/assets/entrance-animation-DiuQoIbb.js    8.31 kB │ gzip:   3.28 kB
+dist/assets/dropdown-menu-CKOTnjow.js        84.64 kB │ gzip:  28.51 kB
+dist/assets/BackofficeApp-GpV0nvWK.js       478.83 kB │ gzip: 134.52 kB
+dist/assets/index-CguhxxK1.js               486.61 kB │ gzip: 152.02 kB
+
+[32m✓ built in 2.21s[39m
+exit: 0
+
+## frontend: npm run perf:budget
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-CguhxxK1.js | módulo | 150.3 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.5** |
+
+Presupuesto: 155 KB.
+
+exit: 0
+
+## frontend: npm run manual:check
+
+> portfolio-frontend@0.1.0 manual:check
+> node scripts/check-manual.mjs
+
+manual:check ok: 70 casos alineados, 83 imágenes (6.11 MB), index.html 545 KB, 277 ids.
+exit: 0
+
+## backend: npm run openapi:export + git diff
+> ts-node --transpile-only -P tsconfig.json scripts/export-openapi.ts
+
+OpenAPI exportado a openapi.json: 79 rutas, 149 schemas
+openapi.json sin diferencias

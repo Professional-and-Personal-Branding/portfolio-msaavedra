@@ -40,6 +40,7 @@ export function toCuratedProfileEntity(record: CuratedProfileRecord): CuratedPro
     sectionsHidden: record.sectionsHidden,
     visibility: toVisibility(record.visibility, record.slug),
     accessToken: AccessToken.create(record.accessToken),
+    sourceJobPostingId: record.sourceJobPostingId,
     archivedAt: record.archivedAt,
     listed: record.listed,
     views: record.views,
@@ -51,7 +52,8 @@ export function toCuratedProfileEntity(record: CuratedProfileRecord): CuratedPro
 /**
  * Props de dominio → datos de escritura Prisma. `null` en Json se persiste como
  * DbNull. `archivedAt` solo viaja al actualizar (lo fijan archivar y desarchivar);
- * al crear queda nulo.
+ * al crear queda nulo. `sourceJobPostingId` no está: es inmutable y solo lo escribe
+ * `toCuratedProfileCreateData`, así que guardar nunca lo pisa (D1).
  */
 export function toCuratedProfileData(
   props: NewCuratedProfileProps & { archivedAt?: Date | null },
@@ -78,4 +80,11 @@ export function toCuratedProfileData(
     listed: props.listed ?? true,
     ...(props.archivedAt !== undefined ? { archivedAt: props.archivedAt } : {}),
   };
+}
+
+/** Datos de alta: los de `toCuratedProfileData` más la vacante de origen, que solo se escribe acá. */
+export function toCuratedProfileCreateData(
+  props: NewCuratedProfileProps,
+): Prisma.CuratedProfileUncheckedCreateInput {
+  return { ...toCuratedProfileData(props), sourceJobPostingId: props.sourceJobPostingId };
 }

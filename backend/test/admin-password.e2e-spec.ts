@@ -256,13 +256,28 @@ describe('Cambio de contraseña del panel (e2e)', () => {
 
       const fresh = await request(server()).get('/api/auth/me').set('Cookie', cookieNew);
       expect(fresh.status).toBe(200);
-      expect(fresh.body).toEqual({ id: mainId, email: EMAILS.main, name: adminName(EMAILS.main) });
+      expect(fresh.body).toEqual({
+        id: mainId,
+        email: EMAILS.main,
+        name: adminName(EMAILS.main),
+        expiresAt: expect.any(String),
+      });
+      expect(Number.isNaN(Date.parse(fresh.body.expiresAt))).toBe(false);
 
       const bearer = await request(server())
         .get('/api/auth/me')
         .set('Authorization', `Bearer ${bearerNew}`);
       expect(bearer.status).toBe(200);
       expect(bearer.body).not.toHaveProperty('sessionVersion');
+      expect(bearer.body.expiresAt).toBe(fresh.body.expiresAt);
+    });
+
+    it('cambiar la contraseña trae un vencimiento nuevo, mayor o igual que el anterior', async () => {
+      const expOf = (cookie: string): number =>
+        new JwtService().decode(cookie.slice(cookie.indexOf('=') + 1)).exp;
+      const fresh = await request(server()).get('/api/auth/me').set('Cookie', cookieNew);
+      expect(fresh.body.expiresAt).toBe(new Date(expOf(cookieNew) * 1000).toISOString());
+      expect(expOf(cookieNew)).toBeGreaterThanOrEqual(expOf(cookieA));
     });
 
     it('el Bearer de la sesión B, emitido antes, da 401 en /api/admin/*', async () => {

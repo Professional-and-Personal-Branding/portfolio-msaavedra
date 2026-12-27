@@ -1,0 +1,24 @@
+## frontend lint
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+## frontend typecheck
+> tsc -b
+
+## frontend test
+ Test Files  149 passed (149)
+      Tests  1960 passed (1960)
+## frontend build + perf:budget
+
+[32m✓ built in 1.39s[39m
+|---|---|---|
+| /assets/index-CNN9cRYq.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+## manual:check
+manual:check ok: 65 casos alineados, 77 imágenes (5.58 MB), index.html 500 KB, 261 ids.
+## api:types sin diferencias
+api.d.ts sin diferencias

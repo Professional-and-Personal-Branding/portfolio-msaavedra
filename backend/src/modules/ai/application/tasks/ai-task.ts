@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import type { ZodType } from 'zod';
 import { sha256Hex } from '../../domain/ai-cache-key';
-import { LlmPayload } from '../../domain/data-boundary/data-boundary';
+import { JsonValue, LlmPayload } from '../../domain/data-boundary/data-boundary';
 import { AiModelId } from '../../domain/model-pricing';
 import { AiEffort, AiThinking } from '../ports/llm.port';
 
@@ -26,6 +26,12 @@ export interface AiTaskDefinition<I, O> {
   readonly outputSchema: ZodType<O>;
   /** Salida válida de ejemplo: la devuelve el proveedor `fake` (D20). */
   readonly fakeExample: O;
+  /**
+   * Salida de prueba derivada de la entrada (D13 de `add-ai-translation-assist`): el proveedor
+   * `fake` parsea el bloque `<datos>` del mensaje y la usa en lugar de `fakeExample`. Sin red y
+   * prohibido en producción, como el resto del proveedor.
+   */
+  fakeOutput?(structured: JsonValue): O;
   /**
    * Origen de ejemplo armado con los datos FICTICIOS de `docs/examples/cv-data.example.json`: lo
    * usa el test de lista negra (D13, capa 3) para comprobar que `buildInput` no deja salir el email.

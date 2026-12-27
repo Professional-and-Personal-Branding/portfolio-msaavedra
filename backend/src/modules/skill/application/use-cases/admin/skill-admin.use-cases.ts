@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ReorderMismatchError } from '../../../../../shared/domain/errors';
+import { checkExactPermutation } from '../../../../../shared/domain/ordering/check-exact-permutation';
 import { fail, ok, Ok, Result } from '../../../../../shared/domain/result';
 import { NewSkillCategoryProps } from '../../../domain/entities/skill-category.entity';
 import { NewSkillProps } from '../../../domain/entities/skill.entity';
@@ -106,6 +108,46 @@ export class DeleteSkillUseCase {
   async execute(input: { id: string }): Promise<Result<void, SkillNotFoundError>> {
     const deleted = await this.repo.deleteSkill(input.id);
     if (!deleted) return fail(new SkillNotFoundError(input.id));
+    return ok(undefined);
+  }
+}
+
+/** Reordena todas las categorías: `ids` es la lista completa, permutación exacta. */
+@Injectable()
+export class ReorderSkillCategoriesUseCase {
+  constructor(@Inject(SKILL_CATEGORY_REPOSITORY) private readonly repo: SkillCategoryRepository) {}
+
+  async execute(input: { ids: readonly string[] }): Promise<Result<void, ReorderMismatchError>> {
+    const current = (await this.repo.findAll()).map((category) => category.id);
+    const valid = checkExactPermutation(current, input.ids);
+    if (!valid.ok) return valid;
+    // false: alguna categoría desapareció entre la lectura y la escritura; no se cambió nada.
+    if (!(await this.repo.applyCategoryOrder(input.ids))) {
+      return fail(new ReorderMismatchError({ missing: 1, unknown: 0, duplicated: 0 }));
+    }
+    return ok(undefined);
+  }
+}
+
+/** Reordena las skills de una categoría: `ids` son todas las de esa categoría, permutación exacta. */
+@Injectable()
+export class ReorderSkillsUseCase {
+  constructor(@Inject(SKILL_CATEGORY_REPOSITORY) private readonly repo: SkillCategoryRepository) {}
+
+  async execute(input: {
+    categoryId: string;
+    ids: readonly string[];
+  }): Promise<Result<void, SkillCategoryNotFoundError | ReorderMismatchError>> {
+    const category = await this.repo.findById(input.categoryId);
+    if (!category) return fail(new SkillCategoryNotFoundError(input.categoryId));
+
+    const current = category.skills.map((skill) => skill.id);
+    const valid = checkExactPermutation(current, input.ids);
+    if (!valid.ok) return valid;
+    // false: alguna skill desapareció o cambió de categoría entre la lectura y la escritura.
+    if (!(await this.repo.applySkillOrder(input.categoryId, input.ids))) {
+      return fail(new ReorderMismatchError({ missing: 1, unknown: 0, duplicated: 0 }));
+    }
     return ok(undefined);
   }
 }

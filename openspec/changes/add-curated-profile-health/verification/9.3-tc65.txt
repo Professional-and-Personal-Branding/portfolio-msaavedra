@@ -1,0 +1,23 @@
+TC-65 recorrido el 2026-12-24 en la app real
+Entorno: imagen de frontend/Dockerfile (Caddy) en localhost:5174, API de la rama en localhost:3301,
+base descartable portfolio_health_check (17 migraciones, seed:example, administrador de prueba).
+Navegador: panel del entorno. Sesion abierta por fetch('/api/auth/login') (la contrasena no va a un campo).
+
+1. Perfiles: 8 semaforos (los 8 no archivados) con nombre "Salud de <slug>: Con avisos, ...". El archivado no tiene.
+   Linea de base de ejemplo-dirigido: "Con avisos, 2 avisos, 1 sugerencia" (anos de Portada + proyectos con un solo item).
+2. ejemplo-dirigido > Seleccion: tag "cobol" + Guardar. Red: un solo PATCH /api/admin/curated-profiles/<id> (200).
+   Despues se vuelve a pedir /api/admin/consistency. En Perfiles: "Con avisos, 3 avisos, 1 sugerencia".
+3. Semaforo -> /admin/perfiles/<id>?tab=publicacion. Bloque "Antes de publicar": "El tag «cobol» no coincide con ninguna
+   experiencia, skill ni proyecto visible."
+4. "Abrir" del hallazgo -> ?tab=seleccion (pestana Seleccion visible).
+5. Quitar cobol sin guardar y volver a Publicacion: "Refleja lo ultimo guardado. Guardá para volver a revisar."
+   Guardar (un PATCH): el hallazgo desaparece ("2 avisos, 1 sugerencia") sin recargar.
+6. "Ventana privada": curl con User-Agent de navegador a /api/curated-profiles/ejemplo-dirigido (200).
+   Publicacion pasa de "0 visitas humanas en 30 dias" a "1 visita humana en 30 dias".
+   /api/admin/analytics/views -> byProfile ejemplo-dirigido: views 1 (igual).
+7. Barra: contador "2" (dos avisos del reporte) con el texto oculto ", 2 avisos" (innerText "Revision2, 2 avisos").
+   El nombre accesible se verifica con los tests de AdminShell (computeAccessibleName), no con el inspector de Chrome.
+8. Revision: "Abrir ejemplo-borrador" -> /admin/perfiles/<id>?tab=identidad (pestana Identidad seleccionada).
+No ejecutado: 375 px, NVDA/VoiceOver, Firefox. El bloque "Actividad" del change 12 no existe en esta rama:
+la comparacion del paso 6 se hizo contra analytics/views filtrado a mano.
+Capturas: manual:capture --only tc65-antes-de-publicar,tc12a-perfiles-lista,bo-revision (3/3, 0 sobre 150 KB).

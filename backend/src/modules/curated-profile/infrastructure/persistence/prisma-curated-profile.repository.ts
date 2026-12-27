@@ -6,7 +6,11 @@ import {
   NewCuratedProfileProps,
 } from '../../domain/entities/curated-profile.entity';
 import { CuratedProfileRepository } from '../../domain/repositories/curated-profile.repository';
-import { toCuratedProfileData, toCuratedProfileEntity } from './curated-profile.prisma-mapper';
+import {
+  toCuratedProfileCreateData,
+  toCuratedProfileData,
+  toCuratedProfileEntity,
+} from './curated-profile.prisma-mapper';
 
 function isNotFound(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
@@ -65,7 +69,9 @@ export class PrismaCuratedProfileRepository implements CuratedProfileRepository 
   }
 
   async create(props: NewCuratedProfileProps): Promise<CuratedProfile> {
-    const record = await this.prisma.curatedProfile.create({ data: toCuratedProfileData(props) });
+    const record = await this.prisma.curatedProfile.create({
+      data: toCuratedProfileCreateData(props),
+    });
     return toCuratedProfileEntity(record);
   }
 

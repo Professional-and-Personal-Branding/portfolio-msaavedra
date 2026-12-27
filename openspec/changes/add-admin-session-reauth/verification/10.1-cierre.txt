@@ -1,0 +1,58 @@
+# 10.1 Cierre: todos los checks de nuevo (23 de diciembre de 2026)
+
+## backend/
+$ npm run lint
+> portfolio-backend@0.1.0 lint
+> eslint "{src,test,scripts}/**/*.ts"
+
+$ npm run typecheck
+> tsc --noEmit -p tsconfig.json
+
+$ npm test
+Test Suites: 189 passed, 189 total
+Tests:       2516 passed, 2516 total
+Snapshots:   0 total
+$ npm run build
+> nest build
+
+build exit: 0
+$ npm run openapi:export && git diff --exit-code -- openapi.json
+
+OpenAPI exportado a openapi.json: 64 rutas, 114 schemas
+openapi.json sin diferencias
+
+$ npm run test:e2e   (DATABASE_URL = portfolio_session_reauth_e2e, migrada y seedeada)
+Test Suites: 34 passed, 34 total
+Tests:       501 passed, 501 total
+
+## frontend/
+$ npm run lint
+> eslint .
+
+$ npm run typecheck
+> tsc -b
+
+$ npm test
+ Test Files  118 passed (118)
+      Tests  1639 passed (1639)
+$ npm run build
+dist/assets/index-BTE25lZ3.css               72.36 kB │ gzip:  13.07 kB
+dist/assets/index-BnnsGrTa.js               485.68 kB │ gzip: 151.75 kB
+[32m✓ built in 406ms[39m
+$ npm run perf:budget
+|---|---|---|
+| /assets/index-BnnsGrTa.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+
+$ npm run manual:check
+manual:check ok: 59 casos alineados, 69 imágenes (4.93 MB), index.html 442 KB, 247 ids.
+$ npm run api:types && git diff --exit-code -- src/shared/types/api.d.ts
+Tipos generados en D:\projects\portfolio-msaavedra\wt-backoffice\frontend\src\shared\types\api.d.ts
+api.d.ts sin diferencias
+
+## Resumen
+- backend: lint, typecheck, build verdes; Jest 189 suites / 2516 tests; e2e 34 suites / 501 tests (portfolio_session_reauth_e2e); openapi.json sin diferencias (64 rutas, 114 schemas).
+- frontend: lint, typecheck, build verdes; Vitest 118 archivos / 1639 tests; perf:budget 151,2 KB de 155; manual:check ok (59 casos, 69 imágenes, 4,93 MB, index.html 442 KB); api.d.ts sin diferencias.

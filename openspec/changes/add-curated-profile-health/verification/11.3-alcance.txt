@@ -1,0 +1,15 @@
+## diff contra la punta del change 10 (422b914)
+(vacío = sin cambios)
+## rutas publicas / head / sitemap / json resume
+(vacío = sin cambios)
+## base portfolio
+ portfolio
+ portfolio_health_e2e
+
+## bases descartables eliminadas (portfolio_health_e2e, portfolio_health_check)
+ portfolio
+
+## main checkout
+(vacio)
+## puertos 3301/5174
+ninguno escuchando

@@ -22,7 +22,7 @@ export function Stats({ data }: SectionProps) {
             key={item.label}
             className="surface p-card text-center transition-[transform,border-color,box-shadow] hover:-translate-y-1 hover:border-brand hover:glow-brand"
           >
-            <p className="text-4xl font-extrabold text-gradient">{item.value}</p>
+            <p className="text-step-3 font-extrabold text-gradient tabular-nums">{item.value}</p>
             <p className="mt-1 text-xs text-text-dim">{item.label}</p>
           </li>
         ))}

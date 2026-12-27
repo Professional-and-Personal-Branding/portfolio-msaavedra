@@ -1,0 +1,8 @@
+# 6.1 base descartable
+Base: portfolio_tag_autocomplete_check (contenedor portfolio-postgres, localhost:5434), creada nueva; la base portfolio no se tocó.
+Datasource "db": PostgreSQL database "portfolio_tag_autocomplete_check", schema "public" at "localhost:5434"
+17 migrations found in prisma/migrations
+Database schema is up to date!
+seed:example: 'Seed completado con éxito.' (SEED_DISPOSABLE_DB=1)
+API en 3301 (node dist/main), frontend Vite en 5174 con VITE_PROXY_TARGET=http://localhost:3301
+GET /api/profile -> fullName: "fullName":"Alex Rivera Duarte"

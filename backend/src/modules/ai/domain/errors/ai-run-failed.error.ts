@@ -12,6 +12,9 @@ export class AiRunFailedError extends DomainError {
     readonly status: string,
     readonly failureKind: string,
     message: string,
+    /** Lo que la corrida costó y lo que llegó a reservar (0 si falló antes de reservar). */
+    readonly costMicroUsd = 0,
+    readonly reservedMicroUsd = 0,
   ) {
     super(message);
   }

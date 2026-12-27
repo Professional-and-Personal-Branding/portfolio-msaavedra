@@ -24,10 +24,10 @@ export function ExperienceTimeline({ data }: SectionProps) {
               className="absolute inset-y-0 left-0 w-[3px] bg-brand-gradient opacity-0 transition-opacity group-hover:opacity-100"
             />
             <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
-              <h3 className="text-lg font-bold md:text-xl">
+              <h3 className="text-step-1 font-bold">
                 {experience.role}
                 {experience.current && (
-                  <span className="ml-2 inline-block rounded-full border border-success/30 bg-success/15 px-2 py-0.5 align-middle text-[11px] font-medium text-success-ink">
+                  <span className="ml-2 inline-block rounded-full border border-success/30 bg-success/15 px-2 py-0.5 align-middle text-xs font-medium text-success-ink">
                     {t('experience.current')}
                   </span>
                 )}
@@ -45,7 +45,7 @@ export function ExperienceTimeline({ data }: SectionProps) {
             <p className="mb-3 text-xs text-text-dim">
               {[experience.location, ...experience.sector].filter(Boolean).join(' · ')}
             </p>
-            <p className="mb-3 text-sm text-text-muted md:text-[15px]">{experience.summary}</p>
+            <p className="mb-3 text-sm text-pretty text-text-muted md:text-base">{experience.summary}</p>
             {experience.highlights.length > 0 && (
               <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-sm text-text-muted marker:text-brand-2-ink">
                 {experience.highlights.map((highlight) => (

@@ -1,0 +1,3 @@
+backend: lint ok; typecheck ok; npm test (jest) 218 suites, 2845 tests; cv:lint codigo 0 (0 errores, 1 aviso preexistente: profile.years-mismatch); test:e2e 42 suites, 646 tests; openapi:export (77 rutas, 134 schemas) sin diferencias respecto del versionado; prisma validate ok; seed + seed:verify sobre base vacia migrada ok (2.2).
+frontend: lint ok; typecheck ok; npm test 155 archivos, 2039 tests; build ok; perf:budget 151.2 KB; manual:check ok (68 casos, 80 imagenes 5.93 MB, index.html 528 KB); api:types sin diferencias.
+a11y:check con panel (10.2): 0 violaciones serious/critical, teclado ok; admin-version-enviada en escritorio y movil sin violaciones y 0 escrituras.

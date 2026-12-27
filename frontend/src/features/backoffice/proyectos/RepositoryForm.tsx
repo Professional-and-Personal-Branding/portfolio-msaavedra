@@ -14,6 +14,8 @@ import type { AdminRepository, CreateRepositoryBody } from '../shared/admin-type
 import { UnsavedChangesPrompt } from '../shared/UnsavedChangesPrompt';
 import { useDialogDiscardGuard } from '../shared/use-dialog-discard-guard';
 import { ChipListField } from '../shared/fields/ChipListField';
+import { TagComboboxField } from '../shared/fields/TagComboboxField';
+import { useTagVocabulary } from '../shared/tags/use-tag-vocabulary';
 import { LocalizedField } from '../shared/fields/LocalizedField';
 import {
   DUPLICATE_REPOSITORY_MESSAGE,
@@ -49,6 +51,7 @@ export function RepositoryForm({
   const [values, setValues] = useState<RepositoryFormValues>(initialValues ?? EMPTY_REPOSITORY);
   const [initial] = useState<RepositoryFormValues>(initialValues ?? EMPTY_REPOSITORY);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const vocabulary = useTagVocabulary();
   const guard = useDialogDiscardGuard({
     dirty: JSON.stringify(toRepositoryBody(values)) !== JSON.stringify(toRepositoryBody(initial)),
     onClose: () => onOpenChange(false),
@@ -153,11 +156,13 @@ export function RepositoryForm({
               placeholder="NestJS"
               onChange={(items) => set('technologies', items)}
             />
-            <ChipListField
+            <TagComboboxField
               label="Tags"
+              context="item"
+              vocabulary={vocabulary}
               value={values.tags}
               placeholder="nodejs"
-              description="Deciden en qué perfiles curados aparece este repositorio."
+              description="Deciden en qué perfiles curados aparece este repositorio. Los perfiles sin tags de filtrado muestran todo."
               onChange={(items) => set('tags', items)}
             />
           </div>

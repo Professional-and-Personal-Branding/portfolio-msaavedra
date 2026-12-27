@@ -1,0 +1,14 @@
+# 6.3 Alcance (26 de diciembre de 2026)
+
+- `git diff --stat 64122d8 -- backend frontend/package.json frontend/package-lock.json frontend/Caddyfile .github` (base: el commit de la spec): vacio (D8). `backend/openapi.json` sin diferencias tras `npm run openapi:export`.
+- Base `portfolio` del owner (Postgres 5434): sin escrituras. Se crearon y se borraron con `DROP DATABASE ... WITH (FORCE)` las bases descartables `portfolio_relook_f2_check` (seed:example) y `portfolio_relook_f2_owner` (seed de cv-data.json con SEED_DISPOSABLE_DB=1, no es la del owner). `SELECT datname FROM pg_database` final: portfolio, postgres, template0, template1.
+- Puertos usados: API 3311 (ejemplo) y 3312 (seed); `vite preview` 5184 y 5186 (la rama) y 5185 y 5187 (la linea base, build de 64122d8 extraido con `git archive` a una carpeta temporal, ya borrada); todos apagados. No se uso 3300 ni 5173. Sin llamadas a servicios de terceros (los Lighthouse y Chrome apuntaron solo a localhost).
+- Checkout principal (D:\projects\portfolio-msaavedra\portfolio-msaavedra): `git status --short` vacio.
+
+## Notas de la implementacion
+
+- `tasks.md` 3.1: ninguna prueba existente fijaba clases de tamano (`toHaveClass` con `h-9`, `text-[` o similares no aparece en `src`); no hubo nada que pasar a rol. El contrato de tamanos quedo en `controls.test.tsx` y `type-scale-usage.spec.ts`.
+- `cn()` (`shared/lib/utils.ts`) declara `text-step-*` a `tailwind-merge`: sin eso, `text-transparent` del h1 del hero descartaba el tamano (se vio al medir 16 px en vez de 64 px).
+- La medicion tactil de `a11y:check` (D9) senalo, ademas de los disparadores de D6, el selector de idioma (`LocaleSwitcher`, 28 px de alto) y el boton de imprimir (`PrintButton`, 30 px) de la barra; se llevaron a `min-h`/`min-w` por token en este change.
+- Las pasos `--t-step-*` se declaran en `:root` y en `[data-theme]`: `--t-scale` llega por `style` en el contenedor del tema y `var()` se resuelve donde se declara la propiedad.
+- La linea base 0.1 y 4.4-perf-despues.txt usan el perfil por defecto `tech-lead-dotnet`, que no existe en la base de ejemplo (devuelve la 404, CLS 0,094 a 0,100 por el pie que sube al llegar la 404, igual en la linea base). La comparacion valida esta en `4.4-perf.txt`, con `ejemplo-backend` y con la base sembrada (la del CI).

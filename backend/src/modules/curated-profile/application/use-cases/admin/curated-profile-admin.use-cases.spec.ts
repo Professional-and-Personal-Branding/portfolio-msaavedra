@@ -33,6 +33,7 @@ const NEW: NewCuratedProfileProps = {
   sectionsHidden: [],
   visibility: 'PUBLIC',
   accessToken: AccessToken.none(),
+  sourceJobPostingId: null,
 };
 
 const THEME = Theme.create({ id: 't1', name: 'X', slug: 'x', isPreset: true, tokens: {} });

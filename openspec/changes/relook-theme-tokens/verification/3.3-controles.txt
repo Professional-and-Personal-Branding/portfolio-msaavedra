@@ -1,0 +1,9 @@
+# 3.3 Controles que pintaban su contorno a mano (26 de diciembre de 2026)
+
+La medicion de contorno (D7) corrio sobre 114 cargas (ejemplo, con panel) antes de corregir nada: ver 3.3-a11y-antes-del-switch.txt.
+Resultado: ningun campo, area de texto, combobox ni checkbox con `border-border` a mano; el unico control por debajo de 3:1 fue el riel del switch apagado en el tema oscuro (29 hallazgos a 2,42-2,65:1), por la clase `dark:data-[state=unchecked]:bg-input/80`.
+
+Archivos tocados:
+- frontend/src/shared/components/ui/switch.tsx (el riel apagado usa `bg-input` sin el `/80` del tema oscuro)
+
+Despues: 4.2-a11y-ejemplo.txt (114 cargas, 420 controles medidos) y 4.2-a11y-owner.txt (134 cargas, 496 controles medidos) sin problemas de contorno.

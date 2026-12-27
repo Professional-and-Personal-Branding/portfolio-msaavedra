@@ -1,0 +1,11 @@
+# 8.3 TC-60 en la app real (Vite en 5174 + API en 3301, base descartable portfolio_reorder_check, navegador del entorno)
+Sesión por fetch('/api/auth/login') con un administrador de prueba. Peticiones no GET registradas con un envoltorio de fetch.
+Paso 1 (Proyectos): clic en "Visible en el portafolio: Herramienta Interna de Métricas" -> PATCH /api/admin/projects/{id} -> 200; fila con "Oculto"; GET /api/curated-profiles/all ya no incluye el proyecto. Al volver a encenderlo, reaparece.
+Paso 2 (Formación): Mover en "Liderazgo técnico para equipos de ingeniería" + Flecha arriba; status: "posición 1 de 3"; Enter -> PUT /api/admin/certifications/order {"ids":[3 ids]} -> 204; status "Orden guardado"; GET /api/certifications devuelve esa certificación primera.
+  Escape: status "Movimiento cancelado", orden restituido, 0 peticiones, foco en el botón Mover.
+Paso 3: Mover + Bajar una posición + Cancelar -> 0 peticiones. Orden original restituido con Enter (un PUT -> 204).
+Paso 4 (Skills): Java 21 + Flecha derecha + Enter -> PUT /api/admin/skill-categories/{id}/skills/order -> 204 (y a la inversa para devolverlo); categoría Lenguajes + Flecha abajo + Enter -> PUT /api/admin/skill-categories/order -> 204 ("Orden guardado"); devuelta.
+Paso 5 (Experiencias): leyenda a la vista, 0 botones Mover con el ejemplo, 6 filas; con ?q=cobalto: texto "Limpiá la búsqueda y los filtros para reordenar", 0 Mover, 1 fila con su interruptor.
+Paso 6 (375 x 812): modo mover abierto en una certificación: scrollWidth 375 = innerWidth, ninguna fila con scroll horizontal; los controles pasan a una segunda línea. Cancelado con Escape.
+Consola: solo el 401 de GET /api/auth/me anterior al login. Datos de ejemplo restituidos (orden de certificaciones, skills y categorías comprobado).
+Diferencia con el caso: ninguna que obligue a cambiar el texto; no se corrió con la imagen de producción (CSP) ni en Firefox (TC-60 queda en 🔍).

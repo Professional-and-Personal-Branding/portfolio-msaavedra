@@ -1,4 +1,4 @@
-import { ValidationError } from '../../../../../shared/domain/errors';
+import { ValidationError, ReorderMismatchError } from '../../../../../shared/domain/errors';
 import {
   Certification,
   NewCertificationProps,
@@ -20,6 +20,8 @@ import {
   ListAllCertificationsUseCase,
   ListAllEducationUseCase,
   UpdateCertificationUseCase,
+  ReorderCertificationsUseCase,
+  ReorderEducationUseCase,
   UpdateEducationUseCase,
 } from './education-admin.use-cases';
 
@@ -39,11 +41,13 @@ function memoryRepo<T extends Identified, N>(
   create: jest.Mock;
   update: jest.Mock;
   delete: jest.Mock;
+  applyOrder: jest.Mock;
 } {
   const store = [...items];
   return {
     store,
     findAllVisible: jest.fn(),
+    applyOrder: jest.fn().mockResolvedValue(true),
     findAll: jest.fn().mockImplementation(() => Promise.resolve([...store])),
     findById: jest
       .fn()
@@ -303,5 +307,75 @@ describe('Certification admin use cases (spec admin-content-management)', () => 
         expiresAt: '2029-06',
       });
     });
+  });
+});
+
+describe('ReorderEducationUseCase (spec admin reordenamiento)', () => {
+  function build(): { useCase: ReorderEducationUseCase; applyOrder: jest.Mock } {
+    const applyOrder = jest.fn().mockResolvedValue(true);
+    const repo = { ...educationRepo([hiddenEdu, shownEdu]), applyOrder };
+    return { useCase: new ReorderEducationUseCase(repo), applyOrder };
+  }
+
+  it('permutación válida: llama a applyOrder con los ids en orden y devuelve ok', async () => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids: ['v', 'h'] });
+    expect(result.ok).toBe(true);
+    expect(applyOrder).toHaveBeenCalledWith(['v', 'h']);
+  });
+
+  it.each([
+    ['falta uno', ['h']],
+    ['sobra uno', ['h', 'v', 'x']],
+    ['repetido', ['h', 'h']],
+  ])('%s: ReorderMismatchError sin llamar a applyOrder', async (_caso, ids) => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+    expect(applyOrder).not.toHaveBeenCalled();
+  });
+
+  it('applyOrder en false (un ítem desapareció): ReorderMismatchError', async () => {
+    const { useCase, applyOrder } = build();
+    applyOrder.mockResolvedValueOnce(false);
+    const result = await useCase.execute({ ids: ['h', 'v'] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+  });
+});
+
+describe('ReorderCertificationsUseCase (spec admin reordenamiento)', () => {
+  function build(): { useCase: ReorderCertificationsUseCase; applyOrder: jest.Mock } {
+    const applyOrder = jest.fn().mockResolvedValue(true);
+    const repo = { ...certificationRepo([hiddenCert, shownCert]), applyOrder };
+    return { useCase: new ReorderCertificationsUseCase(repo), applyOrder };
+  }
+
+  it('permutación válida: llama a applyOrder con los ids en orden y devuelve ok', async () => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids: ['v', 'h'] });
+    expect(result.ok).toBe(true);
+    expect(applyOrder).toHaveBeenCalledWith(['v', 'h']);
+  });
+
+  it.each([
+    ['falta uno', ['h']],
+    ['sobra uno', ['h', 'v', 'x']],
+    ['repetido', ['h', 'h']],
+  ])('%s: ReorderMismatchError sin llamar a applyOrder', async (_caso, ids) => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+    expect(applyOrder).not.toHaveBeenCalled();
+  });
+
+  it('applyOrder en false (un ítem desapareció): ReorderMismatchError', async () => {
+    const { useCase, applyOrder } = build();
+    applyOrder.mockResolvedValueOnce(false);
+    const result = await useCase.execute({ ids: ['h', 'v'] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
   });
 });

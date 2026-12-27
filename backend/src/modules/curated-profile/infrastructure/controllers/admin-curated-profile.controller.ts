@@ -71,7 +71,13 @@ import {
   toNewCuratedProfileProps,
   UpdateCuratedProfileDto,
 } from './dto/curated-profile.dto';
-import { CreateCuratedProfileFromJobPostingDto } from './dto/from-job-posting.dto';
+import {
+  BaseProfileCandidatesQueryDto,
+  CreateCuratedProfileFromJobPostingDto,
+} from './dto/from-job-posting.dto';
+import { BaseProfileCandidatesResponse } from './docs/base-profile-candidates.response';
+import { SuggestBaseProfilesForJobPostingUseCase } from '../../application/use-cases/admin/suggest-base-profiles.use-case';
+import { BaseProfileCandidatesOutput } from '../../application/dto/base-profile-candidates.output';
 
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -85,6 +91,7 @@ export class AdminCuratedProfileController {
     private readonly getOne: GetCuratedProfileAdminUseCase,
     private readonly createOne: CreateCuratedProfileUseCase,
     private readonly createFromPosting: CreateCuratedProfileFromJobPostingUseCase,
+    private readonly suggestBase: SuggestBaseProfilesForJobPostingUseCase,
     private readonly updateOne: UpdateCuratedProfileUseCase,
     private readonly deleteOne: DeleteCuratedProfileUseCase,
     private readonly preview: PreviewCuratedProfileUseCase,
@@ -121,13 +128,15 @@ export class AdminCuratedProfileController {
     description:
       'Crea el perfil con los `filterTags` elegidos, que deben existir en el vocabulario de tus datos ' +
       '(tags de experiencias y proyectos visibles y de las skills). Nace PRIVATE, no enumerado, sin ' +
-      'token y con el encabezado vacío (hereda el del perfil base). La vacante no se modifica.',
+      'token y con el encabezado vacío (hereda el del perfil base). Con `baseProfileId` copia la estructura ' +
+      'de ese perfil (nunca sus textos ni su visibilidad). El slug sale del puesto o la tecnología, nunca ' +
+      'de la empresa. Guarda el id de la vacante en `sourceJobPostingId`; la vacante no se modifica.',
   })
   @ApiCreatedResponse({ type: AdminCuratedProfileResponse })
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
     description:
-      'Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido',
+      'Tags vacíos, repetidos o fuera del vocabulario (el mensaje los nombra); slug inválido; el perfil base ya no existe',
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'La vacante no existe' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'Slug ocupado o sin sufijo libre' })
@@ -135,6 +144,25 @@ export class AdminCuratedProfileController {
     @Body() dto: CreateCuratedProfileFromJobPostingDto,
   ): Promise<AdminCuratedProfileOutput> {
     const result = await this.createFromPosting.execute(dto);
+    if (!result.ok) throw toHttpException(result.error);
+    return result.value;
+  }
+
+  // Antes de `:id`: Nest resuelve en orden de declaración y `base-candidates` no es un id.
+  @Get('base-candidates')
+  @ApiOperation({
+    summary: 'Perfiles base sugeridos para un borrador desde una vacante',
+    description:
+      'Hasta 3 perfiles no archivados cuyos `filterTags` coinciden con los términos detectados en la vacante, ' +
+      'de cualquier visibilidad, por tags compartidos, proporción y slug. Solo lectura.',
+  })
+  @ApiOkResponse({ type: BaseProfileCandidatesResponse })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Falta `jobPostingId`' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'La vacante no existe' })
+  async baseCandidates(
+    @Query() query: BaseProfileCandidatesQueryDto,
+  ): Promise<BaseProfileCandidatesOutput> {
+    const result = await this.suggestBase.execute({ jobPostingId: query.jobPostingId });
     if (!result.ok) throw toHttpException(result.error);
     return result.value;
   }

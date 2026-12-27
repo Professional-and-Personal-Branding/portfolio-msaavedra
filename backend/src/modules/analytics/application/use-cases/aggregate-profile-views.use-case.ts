@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ValidationError } from '../../../../shared/domain/errors';
+import { NotFoundError, ValidationError } from '../../../../shared/domain/errors';
 import { fail, ok, Result } from '../../../../shared/domain/result';
 import {
   PROFILE_VIEW_REPOSITORY,
@@ -8,7 +8,9 @@ import {
   ProfileViewRepository,
   ShareLinkCount,
   SourceCount,
+  ViewScope,
 } from '../../domain/repositories/profile-view.repository';
+import { previousRange } from '../../domain/services/range-boundaries';
 import { aggregateByReferrer } from '../../domain/services/normalize-referrer';
 import { VIEW_KINDS } from '../../domain/view-kind';
 
@@ -21,6 +23,8 @@ export interface AggregateProfileViewsInput {
   now?: Date;
   /** URL pública del sitio (`FRONTEND_URL`): sus visitas cuentan como origen `interno`. */
   siteUrl?: string | null;
+  /** Id del perfil curado: limita todo el agregado a ese perfil (D1 de `add-dashboard-profile-filter`). */
+  profileId?: string;
 }
 
 export interface ProfileViewsOutput extends ProfileViewAggregate {
@@ -34,6 +38,8 @@ export interface ProfileViewsOutput extends ProfileViewAggregate {
   byShareLink: ShareLinkCount[];
   /** Visitas `HUMAN` con portal (`source`); su suma es `<= total`. */
   bySource: SourceCount[];
+  /** Período inmediatamente anterior, de la misma longitud, con el mismo perfil (D4). */
+  previous: { from: string; to: string; total: number };
 }
 
 /**
@@ -46,19 +52,32 @@ export class AggregateProfileViewsUseCase {
 
   async execute(
     input: AggregateProfileViewsInput,
-  ): Promise<Result<ProfileViewsOutput, ValidationError>> {
+  ): Promise<Result<ProfileViewsOutput, ValidationError | NotFoundError>> {
     const now = input.now ?? new Date();
     const to = input.to ?? now;
     const from = input.from ?? new Date(to.getTime() - DEFAULT_RANGE_DAYS * 86_400_000);
     if (from > to) {
       return fail(new ValidationError('from no puede ser posterior a to', ['from', 'to']));
     }
-    const [aggregate, referrers, kinds, shareLinks, sources] = await Promise.all([
-      this.views.aggregate({ from, to }),
-      this.views.countByReferrer({ from, to }),
-      this.views.countByKind({ from, to }),
-      this.views.countByShareLink({ from, to }),
-      this.views.countBySource({ from, to }),
+    // El orden de validación es: rango (400) y después el perfil (404), sin leer visitas (D3).
+    if (input.profileId !== undefined) {
+      const profile = await this.views.findProfileRef(input.profileId);
+      if (!profile) return fail(new NotFoundError('Perfil curado'));
+    }
+    const scope: ViewScope =
+      input.profileId === undefined
+        ? { from, to }
+        : { from, to, curatedProfileId: input.profileId };
+    const previous = previousRange({ from, to });
+    const previousScope: ViewScope =
+      input.profileId === undefined ? previous : { ...previous, curatedProfileId: input.profileId };
+    const [aggregate, referrers, kinds, shareLinks, sources, previousTotal] = await Promise.all([
+      this.views.aggregate(scope),
+      this.views.countByReferrer(scope),
+      this.views.countByKind(scope),
+      this.views.countByShareLink(scope),
+      this.views.countBySource(scope),
+      this.views.countHuman(previousScope),
     ]);
     return ok({
       from: from.toISOString(),
@@ -71,6 +90,11 @@ export class AggregateProfileViewsUseCase {
       })),
       byShareLink: shareLinks,
       bySource: sources,
+      previous: {
+        from: previous.from.toISOString(),
+        to: previous.to.toISOString(),
+        total: previousTotal,
+      },
     });
   }
 }

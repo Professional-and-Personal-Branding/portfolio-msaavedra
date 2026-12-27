@@ -1,12 +1,16 @@
 import { isAllowedModel } from '../../domain/model-pricing';
 import { aiSmokeTask } from './ai-smoke.task';
 import { AnyAiTask } from './ai-task';
+import { translationProposeEnTask } from './translation-propose-en.task';
 
 /**
  * Todas las tareas registradas. Cada feature de IA agrega la suya acá y su test de lista negra y
  * sus cassettes salen de esta lista.
  */
-export const AI_TASKS: readonly AnyAiTask[] = [aiSmokeTask as unknown as AnyAiTask];
+export const AI_TASKS: readonly AnyAiTask[] = [
+  aiSmokeTask as unknown as AnyAiTask,
+  translationProposeEnTask as unknown as AnyAiTask,
+];
 
 const MAX_EFFORT_WITH_THINKING_OFF = new Set(['low', 'medium', 'high']);
 

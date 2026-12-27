@@ -1,5 +1,5 @@
-import { ExternalLink, Pencil, Plus, Star, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ExternalLink, Pencil, Plus, Star } from 'lucide-react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { isHttpError } from '@/shared/lib/api-client';
@@ -11,12 +11,17 @@ import type {
   CreateRepositoryBody,
   CreateSocialLinkBody,
 } from '../shared/admin-types';
-import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { HiddenBadge } from '../shared/HiddenBadge';
+import { MoveHandle, MoveStatus } from '../shared/MoveHandle';
 import { PageHeader } from '../shared/PageHeader';
+import { RowDelete } from '../shared/RowDelete';
 import { EmptyState, ErrorPanel, LoadingRows } from '../shared/states';
 import { notifyError, notifySuccess } from '../shared/use-admin-api';
 import { useEditParam } from '../shared/use-edit-param';
+import { useMoveMode, type MoveMode } from '../shared/use-move-mode';
+import { useReorderPending } from '../shared/use-reorder-mutation';
+import { useRowFocusAfterRemoval } from '../shared/use-row-focus-after-removal';
+import { VisibilitySwitch } from '../shared/VisibilitySwitch';
 import { ProjectForm } from './ProjectForm';
 import {
   toProjectValues,
@@ -34,10 +39,16 @@ import {
   useDeleteRepository,
   useDeleteSocialLink,
   useProjects,
+  useReorderProjects,
+  useReorderRepositories,
+  useReorderSocialLinks,
   useRepositories,
   useSaveProject,
   useSaveRepository,
   useSaveSocialLink,
+  useSetProjectVisibility,
+  useSetRepositoryVisibility,
+  useSetSocialLinkVisibility,
   useSocialLinks,
 } from './use-proyectos-api';
 import { IconButton } from '../shared/IconButton';
@@ -67,24 +78,38 @@ export function ProyectosPage() {
         : undefined,
     onFound: () => undefined,
   });
+  // Un solo modo mover para toda la pantalla: una fila a la vez, también entre las tres listas.
+  const reorderProjects = useReorderProjects();
+  const reorderRepositories = useReorderRepositories();
+  const reorderLinks = useReorderSocialLinks();
+  const move = useMoveMode({
+    onCommit: (scope, ids) => {
+      if (scope === 'projects') reorderProjects.mutate({ ids });
+      else if (scope === 'repositories') reorderRepositories.mutate({ ids });
+      else reorderLinks.mutate({ ids });
+    },
+  });
   return (
     <>
       <PageHeader
         title="Proyectos, repositorios y enlaces"
         description="Proyectos destacados, repositorios de GitHub y enlaces sociales que se muestran en la vista pública."
       />
+      <MoveStatus message={move.announcement} />
       <div className="flex flex-col gap-8">
-        <ProjectsSection />
-        <RepositoriesSection />
-        <SocialLinksSection />
+        <ProjectsSection move={move} />
+        <RepositoriesSection move={move} />
+        <SocialLinksSection move={move} />
       </div>
     </>
   );
 }
 
 // ── Proyectos destacados ────────────────────────────────────────────────────
-function ProjectsSection() {
+function ProjectsSection({ move }: { move: MoveMode }) {
   const projects = useProjects();
+  const setVisibility = useSetProjectVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveProject();
   const remove = useDeleteProject();
   const [editing, setEditing] = useState<Editing<ProjectFormValues> | null>(null);
@@ -115,12 +140,31 @@ function ProjectsSection() {
     );
   };
 
+  // Foco después de borrar u ocultar desde el diálogo (D9 de `add-safe-delete-with-impact`).
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const rowIds = useMemo(() => (projects.data ?? []).map((item) => item.id), [projects.data]);
+  const rowFocus = useRowFocusAfterRemoval(rowIds, () => emptyAction.current);
+
   const handleDelete = (project: AdminProject) => {
     remove.mutate(project.id, {
-      onSuccess: () => notifySuccess('Proyecto borrado'),
-      onError: (error) => notifyError(error, 'No se pudo borrar'),
+      onSuccess: () => {
+        notifySuccess('Proyecto borrado');
+        move.announce(`${project.name} se borró.`);
+      },
+      onError: (error) => {
+        rowFocus.cancelRemoval(project.id);
+        notifyError(error, 'No se pudo borrar');
+      },
     });
   };
+
+  // «Ocultar en su lugar»: el mismo `PATCH { visible: false }` del Switch; el aviso espera su éxito.
+  const hideInstead = (project: AdminProject) =>
+    setVisibility.setVisible({ id: project.id, visible: false, name: project.name }, () =>
+      notifySuccess(
+        `${project.name} quedó oculto. No se borró nada; volvé a mostrarlo con su interruptor.`,
+      ),
+    );
 
   return (
     <Section
@@ -141,7 +185,11 @@ function ProjectsSection() {
           title="Todavía no hay proyectos"
           description="Creá el primero para mostrarlo en los perfiles curados."
           action={
-            <Button size="sm" onClick={() => setEditing({ title: 'Nuevo proyecto' })}>
+            <Button
+              ref={emptyAction}
+              size="sm"
+              onClick={() => setEditing({ title: 'Nuevo proyecto' })}
+            >
               <Plus aria-hidden />
               Nuevo proyecto
             </Button>
@@ -151,7 +199,7 @@ function ProjectsSection() {
 
       {projects.data && projects.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {projects.data.map((project) => (
+          {move.orderFor('projects', projects.data).map((project) => (
             <li
               key={project.id}
               data-visible={project.visible}
@@ -185,6 +233,26 @@ function ProjectsSection() {
 
               <span className="text-xs text-text-dim">orden {project.order}</span>
 
+              <VisibilitySwitch
+                name={project.name}
+                visible={project.visible}
+                disabled={setVisibility.isPending(project.id)}
+                onChange={(next) =>
+                  setVisibility.setVisible({ id: project.id, visible: next, name: project.name })
+                }
+              />
+
+              {projects.data.length >= 2 && (
+                <MoveHandle
+                  move={move}
+                  scope="projects"
+                  id={project.id}
+                  name={project.name}
+                  ids={projects.data.map((entry) => entry.id)}
+                  disabled={reorderPending}
+                />
+              )}
+
               <IconButton
                 variant="outline"
                 size="icon-sm"
@@ -193,15 +261,15 @@ function ProjectsSection() {
               >
                 <Pencil aria-hidden />
               </IconButton>
-              <ConfirmDialog
-                tone="destructive"
-                trigger={
-                  <IconButton variant="outline" size="icon-sm" label={`Borrar ${project.name}`}>
-                    <Trash2 aria-hidden />
-                  </IconButton>
-                }
+              <RowDelete
+                rowId={project.id}
+                name={project.name}
+                focus={rowFocus}
                 title="Borrar proyecto"
                 description={`Se borrará "${project.name}". Esta acción no se puede deshacer.`}
+                impact={{ kind: 'project', ids: [project.id] }}
+                deleting={remove.isPending && remove.variables === project.id}
+                hide={{ visible: project.visible, onHide: () => hideInstead(project) }}
                 onConfirm={() => handleDelete(project)}
               />
             </li>
@@ -224,8 +292,10 @@ function ProjectsSection() {
 }
 
 // ── Repositorios destacados (add-featured-repositories, D12) ────────────────
-function RepositoriesSection() {
+function RepositoriesSection({ move }: { move: MoveMode }) {
   const repositories = useRepositories();
+  const setVisibility = useSetRepositoryVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveRepository();
   const remove = useDeleteRepository();
   const [editing, setEditing] = useState<Editing<RepositoryFormValues> | null>(null);
@@ -268,12 +338,32 @@ function RepositoriesSection() {
     );
   };
 
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const rowIds = useMemo(
+    () => (repositories.data ?? []).map((item) => item.id),
+    [repositories.data],
+  );
+  const rowFocus = useRowFocusAfterRemoval(rowIds, () => emptyAction.current);
+
   const handleDelete = (repository: AdminRepository) => {
     remove.mutate(repository.id, {
-      onSuccess: () => notifySuccess('Repositorio borrado'),
-      onError: (error) => notifyError(error, 'No se pudo borrar'),
+      onSuccess: () => {
+        notifySuccess('Repositorio borrado');
+        move.announce(`${repository.name} se borró.`);
+      },
+      onError: (error) => {
+        rowFocus.cancelRemoval(repository.id);
+        notifyError(error, 'No se pudo borrar');
+      },
     });
   };
+
+  const hideInstead = (repository: AdminRepository) =>
+    setVisibility.setVisible({ id: repository.id, visible: false, name: repository.name }, () =>
+      notifySuccess(
+        `${repository.name} quedó oculto. No se borró nada; volvé a mostrarlo con su interruptor.`,
+      ),
+    );
 
   return (
     <Section
@@ -298,7 +388,7 @@ function RepositoriesSection() {
           title="Todavía no hay repositorios"
           description="Cargá al menos dos para que la sección se muestre en los perfiles curados."
           action={
-            <Button size="sm" onClick={newRepository}>
+            <Button ref={emptyAction} size="sm" onClick={newRepository}>
               <Plus aria-hidden />
               Nuevo repositorio
             </Button>
@@ -308,7 +398,7 @@ function RepositoriesSection() {
 
       {repositories.data && repositories.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {repositories.data.map((repository) => (
+          {move.orderFor('repositories', repositories.data).map((repository) => (
             <li
               key={repository.id}
               data-visible={repository.visible}
@@ -342,6 +432,30 @@ function RepositoriesSection() {
 
               <span className="text-xs text-text-dim">orden {repository.order}</span>
 
+              <VisibilitySwitch
+                name={repository.name}
+                visible={repository.visible}
+                disabled={setVisibility.isPending(repository.id)}
+                onChange={(next) =>
+                  setVisibility.setVisible({
+                    id: repository.id,
+                    visible: next,
+                    name: repository.name,
+                  })
+                }
+              />
+
+              {repositories.data.length >= 2 && (
+                <MoveHandle
+                  move={move}
+                  scope="repositories"
+                  id={repository.id}
+                  name={repository.name}
+                  ids={repositories.data.map((entry) => entry.id)}
+                  disabled={reorderPending}
+                />
+              )}
+
               <IconButton
                 variant="outline"
                 size="icon-sm"
@@ -350,19 +464,15 @@ function RepositoriesSection() {
               >
                 <Pencil aria-hidden />
               </IconButton>
-              <ConfirmDialog
-                tone="destructive"
-                trigger={
-                  <IconButton
-                    variant="outline"
-                    size="icon-sm"
-                    label={`Borrar repositorio ${repository.name}`}
-                  >
-                    <Trash2 aria-hidden />
-                  </IconButton>
-                }
+              <RowDelete
+                rowId={repository.id}
+                name={repository.name}
+                focus={rowFocus}
                 title="Borrar repositorio"
-                description={`Se borrará "${repository.name}" de la lista. El repositorio en GitHub no se toca. Esta acción no se puede deshacer.`}
+                description={`Se borrará "${repository.name}" de la lista. El repositorio en GitHub no se toca.${repository.evidence ? ' También se borra su evidencia de GitHub.' : ''} Esta acción no se puede deshacer.`}
+                impact={{ kind: 'repository', ids: [repository.id] }}
+                deleting={remove.isPending && remove.variables === repository.id}
+                hide={{ visible: repository.visible, onHide: () => hideInstead(repository) }}
                 onConfirm={() => handleDelete(repository)}
               />
             </li>
@@ -387,8 +497,10 @@ function RepositoriesSection() {
 }
 
 // ── Enlaces sociales ────────────────────────────────────────────────────────
-function SocialLinksSection() {
+function SocialLinksSection({ move }: { move: MoveMode }) {
   const links = useSocialLinks();
+  const setVisibility = useSetSocialLinkVisibility();
+  const reorderPending = useReorderPending();
   const save = useSaveSocialLink();
   const remove = useDeleteSocialLink();
   const [editing, setEditing] = useState<Editing<SocialLinkFormValues> | null>(null);
@@ -415,12 +527,29 @@ function SocialLinksSection() {
     );
   };
 
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const rowIds = useMemo(() => (links.data ?? []).map((item) => item.id), [links.data]);
+  const rowFocus = useRowFocusAfterRemoval(rowIds, () => emptyAction.current);
+
   const handleDelete = (link: AdminSocialLink) => {
     remove.mutate(link.id, {
-      onSuccess: () => notifySuccess('Enlace borrado'),
-      onError: (error) => notifyError(error, 'No se pudo borrar'),
+      onSuccess: () => {
+        notifySuccess('Enlace borrado');
+        move.announce(`${link.label.es} se borró.`);
+      },
+      onError: (error) => {
+        rowFocus.cancelRemoval(link.id);
+        notifyError(error, 'No se pudo borrar');
+      },
     });
   };
+
+  const hideInstead = (link: AdminSocialLink) =>
+    setVisibility.setVisible({ id: link.id, visible: false, name: link.platform }, () =>
+      notifySuccess(
+        `${link.label.es} quedó oculto. No se borró nada; volvé a mostrarlo con su interruptor.`,
+      ),
+    );
 
   return (
     <Section
@@ -441,7 +570,11 @@ function SocialLinksSection() {
           title="Todavía no hay enlaces sociales"
           description="Agregá GitHub, LinkedIn o el canal que quieras mostrar."
           action={
-            <Button size="sm" onClick={() => setEditing({ title: 'Nuevo enlace' })}>
+            <Button
+              ref={emptyAction}
+              size="sm"
+              onClick={() => setEditing({ title: 'Nuevo enlace' })}
+            >
               <Plus aria-hidden />
               Nuevo enlace
             </Button>
@@ -451,7 +584,7 @@ function SocialLinksSection() {
 
       {links.data && links.data.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {links.data.map((link) => (
+          {move.orderFor('links', links.data).map((link) => (
             <li
               key={link.id}
               data-visible={link.visible}
@@ -481,6 +614,26 @@ function SocialLinksSection() {
 
               <span className="text-xs text-text-dim">orden {link.order}</span>
 
+              <VisibilitySwitch
+                name={link.platform}
+                visible={link.visible}
+                disabled={setVisibility.isPending(link.id)}
+                onChange={(next) =>
+                  setVisibility.setVisible({ id: link.id, visible: next, name: link.platform })
+                }
+              />
+
+              {links.data.length >= 2 && (
+                <MoveHandle
+                  move={move}
+                  scope="links"
+                  id={link.id}
+                  name={link.platform}
+                  ids={links.data.map((entry) => entry.id)}
+                  disabled={reorderPending}
+                />
+              )}
+
               <IconButton
                 variant="outline"
                 size="icon-sm"
@@ -489,19 +642,14 @@ function SocialLinksSection() {
               >
                 <Pencil aria-hidden />
               </IconButton>
-              <ConfirmDialog
-                tone="destructive"
-                trigger={
-                  <IconButton
-                    variant="outline"
-                    size="icon-sm"
-                    label={`Borrar enlace ${link.label.es}`}
-                  >
-                    <Trash2 aria-hidden />
-                  </IconButton>
-                }
+              <RowDelete
+                rowId={link.id}
+                name={link.label.es}
+                focus={rowFocus}
                 title="Borrar enlace social"
                 description={`Se borrará el enlace a ${link.label.es} y dejará de verse en la vista pública.`}
+                deleting={remove.isPending && remove.variables === link.id}
+                hide={{ visible: link.visible, onHide: () => hideInstead(link) }}
                 onConfirm={() => handleDelete(link)}
               />
             </li>

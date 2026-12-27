@@ -26,7 +26,7 @@ export function LayoutSwitcher({ current }: LayoutSwitcherProps) {
           <Button
             key={name}
             variant={active ? 'default' : 'outline'}
-            size="icon-sm"
+            size="icon"
             aria-pressed={active}
             aria-label={t(LABELS[name])}
             title={t(LABELS[name])}

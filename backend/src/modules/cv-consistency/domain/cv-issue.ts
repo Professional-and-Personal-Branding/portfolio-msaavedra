@@ -4,8 +4,11 @@
  * código y de `params`.
  */
 
-/** Catálogo cerrado y estable de reglas; agregar un código es un cambio de spec. */
-export const CV_ISSUE_CODES = [
+/**
+ * Catálogo cerrado y estable de reglas; agregar un código es un cambio de spec. Las reglas de
+ * contenido corren sobre una instantánea del CV (también en `cv:lint`, sin base).
+ */
+export const CV_CONTENT_ISSUE_CODES = [
   'profile.years-mismatch',
   'date.invalid-format',
   'date.end-before-start',
@@ -21,7 +24,17 @@ export const CV_ISSUE_CODES = [
   'curated.unmatched-filter-tag',
   'curated.no-experiences',
 ] as const;
-export type CvIssueCode = (typeof CV_ISSUE_CODES)[number];
+export type CvContentIssueCode = (typeof CV_CONTENT_ISSUE_CODES)[number];
+
+/**
+ * Reglas de actividad (change `add-application-follow-up`, D10): miran el uso del sitio y solo
+ * corren en el panel, que tiene visitas; `cv:lint` no las ejecuta.
+ */
+export const CV_ACTIVITY_ISSUE_CODES = ['curated.no-recent-views'] as const;
+export type CvActivityIssueCode = (typeof CV_ACTIVITY_ISSUE_CODES)[number];
+
+export const CV_ISSUE_CODES = [...CV_CONTENT_ISSUE_CODES, ...CV_ACTIVITY_ISSUE_CODES] as const;
+export type CvIssueCode = CvContentIssueCode | CvActivityIssueCode;
 
 /**
  * `error`: el dato viola una regla que la API del panel rechazaría, o rompe el render.
@@ -75,6 +88,7 @@ export const CV_ISSUE_SEVERITY: Readonly<Record<CvIssueCode, CvSeverity>> = {
   'curated.conflicting-reference': 'info',
   'curated.unmatched-filter-tag': 'warning',
   'curated.no-experiences': 'warning',
+  'curated.no-recent-views': 'info',
 };
 
 /** Mes de referencia `YYYY-MM`. */

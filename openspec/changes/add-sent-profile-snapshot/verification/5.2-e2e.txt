@@ -1,0 +1,6 @@
+e2e contra portfolio_snapshot_e2e (migrada con las 19 migraciones y sembrada con docs/cv-data.json).
+admin-applications-sent-snapshot.e2e-spec.ts: 17/17.
+  Tamano del sobre del perfil `all` (octet_length): es = 18418 bytes, en = 17779 bytes (limite 65536).
+  Latencia del PATCH a APPLIED con captura ~60 ms; sin captura ~7-9 ms.
+sent-snapshots-purge.e2e-spec.ts: 4/4.
+Corrida completa `npm run test:e2e`: 42 suites, 646 tests, todos verdes (87 s).

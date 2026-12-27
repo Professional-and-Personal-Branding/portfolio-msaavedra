@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, apiErrorMessage, unwrap } from '@/shared/lib/api-client';
+import { api, apiErrorMessage, HttpError, isHttpError, unwrap } from '@/shared/lib/api-client';
 import type {
   AdminCuratedProfile,
   AdminExperience,
@@ -12,12 +12,24 @@ import type {
   CreateSkillBody,
   UpdateSkillBody,
   CreateSkillCategoryBody,
+  CuratedProfileHealth,
+  CuratedProfileHealthSummary,
   CvConsistency,
   ProfileViews,
   ShareLink,
   UpdateCuratedProfileBody,
   UpdateExperienceBody,
 } from './admin-types';
+import {
+  applyOrder,
+  expectNoContent,
+  useReorderMutation,
+  type ReorderVars,
+} from './use-reorder-mutation';
+import { CONSISTENCY_KEY, invalidate } from './invalidate';
+import { expectOk, useVisibilityMutation } from './use-visibility-mutation';
+
+export { invalidate };
 
 export const adminKeys = {
   experiences: ['admin', 'experiences'] as const,
@@ -39,10 +51,17 @@ export const adminKeys = {
   jobPostings: ['admin', 'job-postings'] as const,
   jobPosting: (id: string) => ['admin', 'job-postings', 'one', id] as const,
   jobPostingSuggestion: (id: string) => ['admin', 'job-postings', 'suggestion', id] as const,
-  consistency: ['admin', 'consistency'] as const,
+  baseCandidates: (id: string) => ['admin', 'curated-profiles', 'base-candidates', id] as const,
+  consistency: CONSISTENCY_KEY,
+  // La salud de los perfiles cuelga de la revisión: invalidar `consistency` invalida las dos.
+  curatedProfilesHealth: [...CONSISTENCY_KEY, 'curated-profiles'] as const,
+  curatedProfileHealth: (id: string) => [...CONSISTENCY_KEY, 'curated-profiles', id] as const,
   integrations: ['admin', 'integrations'] as const,
   aiUsage: ['admin', 'ai', 'usage'] as const,
-  analytics: (from: string, to: string) => ['admin', 'analytics', from, to] as const,
+  // El perfil entra en la clave (`'todos'` sin filtro): el Dashboard filtrado y el bloque Actividad
+  // del constructor comparten caché (D6 y D8 de `add-dashboard-profile-filter`).
+  analytics: (from: string, to: string, profileId?: string) =>
+    ['admin', 'analytics', from, to, profileId ?? 'todos'] as const,
   preview: (draftKey: string, locale: string) => ['admin', 'preview', draftKey, locale] as const,
 };
 
@@ -52,11 +71,9 @@ export function notifySuccess(message: string): void {
 }
 
 export function notifyError(error: unknown, fallback = 'No se pudo guardar'): void {
+  // Un 401 lo explica el diálogo de reautenticación; «Unauthorized» no le dice nada al owner.
+  if (isHttpError(error, 401)) return;
   toast.error(apiErrorMessage(error) ?? (error instanceof Error ? error.message : fallback));
-}
-
-export function invalidate(client: QueryClient, key: readonly unknown[]): void {
-  void client.invalidateQueries({ queryKey: key });
 }
 
 // ── Experiencias ────────────────────────────────────────────────────────────
@@ -98,7 +115,11 @@ export function useDeleteExperience() {
       const result = await api.DELETE('/api/admin/experiences/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.experiences),
   });
@@ -136,7 +157,11 @@ export function useDeleteSkillCategory() {
       const result = await api.DELETE('/api/admin/skill-categories/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.skillCategories),
   });
@@ -172,18 +197,29 @@ export function useDeleteSkill() {
   return useMutation({
     mutationFn: async (id: string) => {
       const result = await api.DELETE('/api/admin/skills/{id}', { params: { path: { id } } });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.skillCategories),
   });
 }
 
 // ── Perfiles curados ────────────────────────────────────────────────────────
-export function useCuratedProfilesAdmin() {
+/** Opciones de lectura de los diálogos de borrado (D2 de `add-safe-delete-with-impact`). */
+export interface FreshReadOptions {
+  enabled?: boolean;
+  staleTime?: number;
+}
+
+export function useCuratedProfilesAdmin(options: FreshReadOptions = {}) {
   return useQuery({
     queryKey: adminKeys.curatedProfiles,
     queryFn: async (): Promise<AdminCuratedProfile[]> =>
       unwrap(await api.GET('/api/admin/curated-profiles')),
+    ...options,
   });
 }
 
@@ -218,7 +254,11 @@ export function useDeleteCuratedProfile() {
       const result = await api.DELETE('/api/admin/curated-profiles/{id}', {
         params: { path: { id } },
       });
-      if (result.error) throw new Error(apiErrorMessage(result.error) ?? 'No se pudo borrar');
+      if (result.error)
+        throw new HttpError(
+          result.response.status,
+          apiErrorMessage(result.error) ?? 'No se pudo borrar',
+        );
     },
     onSuccess: () => invalidate(client, adminKeys.curatedProfiles),
   });
@@ -268,15 +308,34 @@ export function useThemes() {
   });
 }
 
-export function useAnalytics(from: string, to: string) {
+export interface AnalyticsParams {
+  from: string;
+  to: string;
+  /** Solo las visitas de este perfil; ausente = todos. */
+  profileId?: string;
+}
+
+export function useAnalytics(
+  { from, to, profileId }: AnalyticsParams,
+  options: { enabled?: boolean } = {},
+) {
   return useQuery({
-    queryKey: adminKeys.analytics(from, to),
+    queryKey: adminKeys.analytics(from, to, profileId),
     queryFn: async (): Promise<ProfileViews> =>
-      unwrap(await api.GET('/api/admin/analytics/views', { params: { query: { from, to } } })),
+      unwrap(
+        await api.GET('/api/admin/analytics/views', {
+          params: { query: { from, to, profileId } },
+        }),
+      ),
+    enabled: options.enabled ?? true,
   });
 }
 
 // ── Revisión del CV (add-cv-consistency-rules) ─────────────────────────────
+// El panel está en español: sin locale el backend usaría el Accept-Language del navegador.
+const fetchCvConsistency = async (): Promise<CvConsistency> =>
+  unwrap(await api.GET('/api/admin/consistency', { params: { query: { locale: 'es' } } }));
+
 /**
  * Hallazgos de consistencia. Con `staleTime: 0` y `refetchOnMount: 'always'` se vuelve a pedir cada
  * vez que se entra a la pantalla, porque el resultado depende de lo último que se editó.
@@ -284,17 +343,60 @@ export function useAnalytics(from: string, to: string) {
 export function useCvConsistency() {
   return useQuery({
     queryKey: adminKeys.consistency,
-    // El panel está en español: sin locale el backend usaría el Accept-Language del navegador.
-    queryFn: async (): Promise<CvConsistency> =>
-      unwrap(await api.GET('/api/admin/consistency', { params: { query: { locale: 'es' } } })),
+    queryFn: fetchCvConsistency,
     staleTime: 0,
     refetchOnMount: 'always',
   });
 }
 
+/** Cuánto vale el reporte para el contador de Revisión: 5 minutos, o hasta la próxima escritura. */
+const REVIEW_BADGE_STALE_MS = 5 * 60 * 1000;
+
+/**
+ * Contador de la navegación (D12 de `add-curated-profile-health`): la misma clave y el mismo
+ * reporte que Revisión, con 5 minutos de vigencia. El shell no se vuelve a montar al navegar, así
+ * que no repite la petición; `invalidate` la vuelve a pedir después de cada escritura de contenido.
+ * Si falla no hay contador ni aviso.
+ */
+export function useReviewBadge() {
+  return useQuery({
+    queryKey: adminKeys.consistency,
+    queryFn: fetchCvConsistency,
+    staleTime: REVIEW_BADGE_STALE_MS,
+  });
+}
+
+// ── Salud de los perfiles curados (add-curated-profile-health) ──────────────
+/** Nivel y conteos de todos los perfiles: una sola petición para toda la lista. */
+export function useCuratedProfilesHealth() {
+  return useQuery({
+    queryKey: adminKeys.curatedProfilesHealth,
+    queryFn: async (): Promise<CuratedProfileHealthSummary[]> =>
+      unwrap(
+        await api.GET('/api/admin/consistency/curated-profiles', {
+          params: { query: { locale: 'es' } },
+        }),
+      ),
+  });
+}
+
+/** Salud de un perfil guardado; `undefined` (perfil sin guardar) no llama a la API. */
+export function useCuratedProfileHealth(id: string | undefined) {
+  return useQuery({
+    queryKey: adminKeys.curatedProfileHealth(id ?? ''),
+    queryFn: async (): Promise<CuratedProfileHealth> =>
+      unwrap(
+        await api.GET('/api/admin/consistency/curated-profiles/{id}', {
+          params: { path: { id: id ?? '' }, query: { locale: 'es' } },
+        }),
+      ),
+    enabled: id !== undefined,
+  });
+}
+
 // ── Enlaces de seguimiento (add-share-links) ────────────────────────────────
 /** Enlaces del perfil con sus aperturas; `undefined` (perfil sin guardar) no llama a la API. */
-export function useShareLinks(profileId: string | undefined) {
+export function useShareLinks(profileId: string | undefined, options: FreshReadOptions = {}) {
   return useQuery({
     queryKey: adminKeys.shareLinks(profileId ?? ''),
     queryFn: async (): Promise<ShareLink[]> =>
@@ -303,7 +405,8 @@ export function useShareLinks(profileId: string | undefined) {
           params: { path: { id: profileId ?? '' } },
         }),
       ),
-    enabled: profileId !== undefined,
+    ...options,
+    enabled: profileId !== undefined && (options.enabled ?? true),
   });
 }
 
@@ -359,5 +462,59 @@ export function useLinkedInShareLink(profileId: string) {
         }),
       ),
     onSuccess: () => invalidate(client, adminKeys.shareLinks(profileId)),
+  });
+}
+
+// ── Visibilidad y orden desde la fila (add-inline-visibility-and-reorder) ──
+export function useSetExperienceVisibility() {
+  return useVisibilityMutation({
+    queryKey: adminKeys.experiences,
+    request: async (id, visible) =>
+      expectOk(
+        await api.PATCH('/api/admin/experiences/{id}', {
+          params: { path: { id } },
+          // El PATCH es parcial: el tipo generado exige los campos con valor por omisión.
+          body: { visible } as UpdateExperienceBody,
+        }),
+      ),
+  });
+}
+
+/** Reordena las experiencias (el panel solo mueve las del mismo mes: D9). */
+export function useReorderExperiences() {
+  return useReorderMutation<AdminExperience[]>({
+    queryKey: adminKeys.experiences,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/experiences/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
+  });
+}
+
+export function useReorderSkillCategories() {
+  return useReorderMutation<AdminSkillCategory[]>({
+    queryKey: adminKeys.skillCategories,
+    request: async ({ ids }) =>
+      expectNoContent(await api.PUT('/api/admin/skill-categories/order', { body: { ids } })),
+    apply: (list, { ids }) => applyOrder(list, ids),
+  });
+}
+
+/** Reordena las skills de UNA categoría: la caché es la de las categorías (D7). */
+export function useReorderSkills() {
+  return useReorderMutation<AdminSkillCategory[], ReorderVars & { categoryId: string }>({
+    queryKey: adminKeys.skillCategories,
+    request: async ({ categoryId, ids }) =>
+      expectNoContent(
+        await api.PUT('/api/admin/skill-categories/{categoryId}/skills/order', {
+          params: { path: { categoryId } },
+          body: { ids },
+        }),
+      ),
+    apply: (categories, { categoryId, ids }) =>
+      categories.map((category) =>
+        category.id === categoryId
+          ? { ...category, skills: applyOrder(category.skills, ids) }
+          : category,
+      ),
   });
 }

@@ -16,7 +16,12 @@ import { NodeEnv } from '../../../../config/env.validation';
 import { adminValidationPipe } from '../../../../shared/infrastructure/http/admin-validation.pipe';
 import { toHttpException } from '../../../../shared/infrastructure/http/domain-error.mapper';
 import { ErrorResponseDto } from '../../../../shared/infrastructure/http/error-response.dto';
-import { AdminOutput, AuthenticatedAdmin, LoginOutput } from '../../application/dto/auth.output';
+import {
+  AuthenticatedAdmin,
+  CurrentAdminOutput,
+  LoginOutput,
+} from '../../application/dto/auth.output';
+import { toCurrentAdminOutput } from '../../application/mappers/admin-user.mapper';
 import { ChangeAdminPasswordUseCase } from '../../application/use-cases/change-admin-password.use-case';
 import { LoginUseCase } from '../../application/use-cases/login.use-case';
 import { CurrentAdmin } from '../security/current-admin.decorator';
@@ -28,7 +33,7 @@ import {
   buildSessionCookieOptions,
   SESSION_COOKIE_NAME,
 } from '../security/session-cookie';
-import { AdminResponse, LoginResponse } from './docs/auth.response';
+import { CurrentAdminResponse, LoginResponse } from './docs/auth.response';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 
@@ -141,10 +146,14 @@ export class AuthController {
     summary: 'Administrador autenticado',
     description: 'Acepta el JWT por header `Authorization: Bearer` o por la cookie de sesión.',
   })
-  @ApiOkResponse({ type: AdminResponse })
+  @ApiOkResponse({
+    type: CurrentAdminResponse,
+    description:
+      'El administrador y `expiresAt`: el `exp` del token presentado. Consultar no prolonga la sesión (no hay renovación sin la contraseña).',
+  })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto })
-  me(@CurrentAdmin() admin: AuthenticatedAdmin): AdminOutput {
-    // No expone la versión de sesión.
-    return { id: admin.id, email: admin.email, name: admin.name };
+  me(@CurrentAdmin() admin: AuthenticatedAdmin): CurrentAdminOutput {
+    // No expone la versión de sesión ni el token: solo el vencimiento (`expiresAt`).
+    return toCurrentAdminOutput(admin);
   }
 }

@@ -14,6 +14,12 @@ export interface ThemeProviderProps {
   /** Slug del preset elegido (`?theme=`); un slug desconocido se ignora. */
   presetSlug?: string | null;
   className?: string;
+  /**
+   * Fija también `color-scheme` en `<html>` según el modo del tema (barra de desplazamiento y
+   * lienzo fuera del contenedor) y lo restaura al desmontar. Solo el provider raíz de una
+   * página lo pide; los previews del constructor no tocan el documento.
+   */
+  documentColorScheme?: boolean;
   children: ReactNode;
 }
 
@@ -26,6 +32,7 @@ export function ThemeProvider({
   profileTokens,
   presetSlug,
   className,
+  documentColorScheme = false,
   children,
 }: ThemeProviderProps) {
   const reducedMotion = usePrefersReducedMotion();
@@ -47,6 +54,16 @@ export function ThemeProvider({
     ensureFontLoaded(tokens.typography.fontSans);
     ensureFontLoaded(tokens.typography.fontHeading);
   }, [tokens.typography.fontSans, tokens.typography.fontHeading]);
+
+  useEffect(() => {
+    if (!documentColorScheme) return;
+    const root = document.documentElement;
+    const previous = root.style.colorScheme;
+    root.style.colorScheme = tokens.mode;
+    return () => {
+      root.style.colorScheme = previous;
+    };
+  }, [documentColorScheme, tokens.mode]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

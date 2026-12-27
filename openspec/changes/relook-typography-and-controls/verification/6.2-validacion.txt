@@ -1,0 +1,15 @@
+$ npx --no-install openspec validate relook-typography-and-controls --strict
+Change 'relook-typography-and-controls' is valid
+$ npx --no-install openspec validate --all --strict
+✓ spec/public-profile-api
+✓ spec/public-seo
+✓ change/relook-theme-tokens
+✓ change/relook-typography-and-controls
+✓ spec/runtime-theming
+✓ spec/share-links
+✓ spec/site-security-policy
+✓ spec/theme-customizer
+✓ spec/theme-resolution
+✓ spec/web-accessibility
+✓ spec/web-performance
+Totals: 65 passed, 0 failed (65 items)

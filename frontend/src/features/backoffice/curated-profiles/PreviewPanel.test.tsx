@@ -1,13 +1,43 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { makeCuratedProfile } from '@/test/fixtures/curated-profile';
 import { renderWithProviders } from '@/test/render';
+import { findPreset } from '@/themes/presets';
 import { DEFAULT_TOKENS } from '@/themes/tokens';
 import { PreviewPanel } from './PreviewPanel';
 
 // D1 de `improve-mobile-performance`: el revelado en dos tiempos es de la vista pública
 // (`CuratedProfileView`); el preview del constructor renderiza todo de una.
 describe('PreviewPanel', () => {
+  afterEach(() => {
+    document.documentElement.style.colorScheme = '';
+  });
+
+  // D5 de `relook-theme-tokens`: el preview de un perfil claro no cambia el esquema del panel.
+  it('un perfil con mode light no toca el color-scheme del documento', () => {
+    document.documentElement.style.colorScheme = 'dark';
+    const light = findPreset('modern-light')!.tokens;
+    const { container } = renderWithProviders(
+      <PreviewPanel
+        data={makeCuratedProfile()}
+        tokens={light}
+        layout="classic"
+        isFetching={false}
+        error={null}
+        locale="es"
+        onLocaleChange={() => undefined}
+        mode="escritorio"
+        onModeChange={() => undefined}
+        paper="a4"
+        onPaperChange={() => undefined}
+      />,
+    );
+    expect(container.querySelector<HTMLElement>('[data-mode="light"]')?.style.colorScheme).toBe(
+      'light',
+    );
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+  });
+
   it('el primer render con datos tiene todas las secciones, sin relleno de pantalla', () => {
     const sections = ['hero', 'stats', 'experience', 'skills', 'contact'];
     const { container } = renderWithProviders(

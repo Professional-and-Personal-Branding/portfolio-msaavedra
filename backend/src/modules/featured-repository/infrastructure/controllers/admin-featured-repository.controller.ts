@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
@@ -21,10 +22,12 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { adminValidationPipe } from '../../../../shared/infrastructure/http/admin-validation.pipe';
 import { toHttpException } from '../../../../shared/infrastructure/http/domain-error.mapper';
 import { ErrorResponseDto } from '../../../../shared/infrastructure/http/error-response.dto';
+import { ReorderDto } from '../../../../shared/infrastructure/http/reorder.dto';
 import { JwtAuthGuard } from '../../../auth/infrastructure/security/jwt-auth.guard';
 import { AdminFeaturedRepositoryOutput } from '../../application/dto/featured-repository.admin-output';
 import {
@@ -32,6 +35,7 @@ import {
   DeleteFeaturedRepositoryUseCase,
   GetFeaturedRepositoryAdminUseCase,
   ListAllFeaturedRepositoriesUseCase,
+  ReorderFeaturedRepositoriesUseCase,
   UpdateFeaturedRepositoryUseCase,
 } from '../../application/use-cases/admin/featured-repository-admin.use-cases';
 import { AdminFeaturedRepositoryResponse } from './docs/admin-featured-repository.response';
@@ -55,6 +59,7 @@ export class AdminFeaturedRepositoryController {
     private readonly createOne: CreateFeaturedRepositoryUseCase,
     private readonly updateOne: UpdateFeaturedRepositoryUseCase,
     private readonly deleteOne: DeleteFeaturedRepositoryUseCase,
+    private readonly reorderAll: ReorderFeaturedRepositoriesUseCase,
   ) {}
 
   @Get()
@@ -64,6 +69,22 @@ export class AdminFeaturedRepositoryController {
   @ApiOkResponse({ type: [AdminFeaturedRepositoryResponse] })
   async list(): Promise<AdminFeaturedRepositoryOutput[]> {
     return (await this.listAll.execute()).value;
+  }
+
+  @Put('order')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Reordenar los repositorios destacados (lista completa, permutación exacta)',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorResponseDto,
+    description: '`ids` no es una permutación exacta de la lista actual',
+  })
+  async reorder(@Body() dto: ReorderDto): Promise<void> {
+    const result = await this.reorderAll.execute({ ids: dto.ids });
+    if (!result.ok) throw toHttpException(result.error);
   }
 
   @Get(':id')

@@ -376,8 +376,35 @@ describe('List, Get, Delete y Suggest', () => {
       'suggestedSlugBase',
       'suggestedTitle',
     ]);
-    expect(result.ok && result.value.suggestedSlugBase).toBe('acme-ejemplo-tech-lead-backend');
+    expect(result.ok && result.value.suggestedSlugBase).toBe('tech-lead-backend');
     expect(result.ok && result.value.suggestedTitle).toBe('Tech Lead Backend');
+  });
+
+  it('sugerencia sin la empresa: el slug sale del puesto (D6)', async () => {
+    const { importer, suggest } = setup({
+      source: {
+        fetch: () =>
+          Promise.resolve(
+            ok(normalized({ title: 'Senior Backend Engineer @ Globex', company: 'Globex' })),
+          ),
+      },
+    });
+    const imported = await importer.execute({ url: URL_OK });
+    const id = imported.ok ? imported.value.posting.id : '';
+    const result = await suggest.execute({ id });
+    expect(result.ok && result.value.suggestedSlugBase).toBe('senior-backend-engineer');
+  });
+
+  it('sugerencia sin empresa declarada: no hay nada que quitar', async () => {
+    const { importer, suggest } = setup({
+      source: {
+        fetch: () => Promise.resolve(ok(normalized({ title: 'Backend Engineer', company: null }))),
+      },
+    });
+    const imported = await importer.execute({ url: URL_OK });
+    const id = imported.ok ? imported.value.posting.id : '';
+    const result = await suggest.execute({ id });
+    expect(result.ok && result.value.suggestedSlugBase).toBe('backend-engineer');
   });
 });
 

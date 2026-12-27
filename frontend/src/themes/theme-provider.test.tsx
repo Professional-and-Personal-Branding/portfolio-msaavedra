@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { MotionSection } from './motion-section';
 import { ThemeProvider } from './theme-provider';
 import { useTheme } from './use-theme';
@@ -117,5 +117,42 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     );
     expect(container.querySelector('section')).toHaveAttribute('data-motion', 'on');
+  });
+
+  describe('color-scheme del documento (relook-theme-tokens, D5)', () => {
+    afterEach(() => {
+      document.documentElement.style.colorScheme = '';
+    });
+
+    it('con documentColorScheme sigue al modo del tema y se restaura al desmontar', () => {
+      document.documentElement.style.colorScheme = 'dark';
+      const { rerender, unmount } = render(
+        <ThemeProvider presetSlug="modern-dark" documentColorScheme>
+          <Probe />
+        </ThemeProvider>,
+      );
+      expect(document.documentElement.style.colorScheme).toBe('dark');
+
+      rerender(
+        <ThemeProvider presetSlug="modern-light" documentColorScheme>
+          <Probe />
+        </ThemeProvider>,
+      );
+      expect(document.documentElement.style.colorScheme).toBe('light');
+
+      unmount();
+      expect(document.documentElement.style.colorScheme).toBe('dark');
+    });
+
+    it('sin la prop no toca el documento (previews del constructor)', () => {
+      document.documentElement.style.colorScheme = 'dark';
+      const { container } = render(
+        <ThemeProvider presetSlug="modern-light">
+          <Probe />
+        </ThemeProvider>,
+      );
+      expect(rootOf(container).style.colorScheme).toBe('light');
+      expect(document.documentElement.style.colorScheme).toBe('dark');
+    });
   });
 });

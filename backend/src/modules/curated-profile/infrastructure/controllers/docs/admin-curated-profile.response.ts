@@ -27,6 +27,13 @@ export class AdminCuratedProfileResponse implements AdminCuratedProfileOutput {
   @ApiProperty({ type: [String] }) sectionsHidden!: string[];
   @ApiProperty({ enum: CURATED_VISIBILITIES }) visibility!: CuratedVisibility;
   @ApiProperty({ nullable: true, type: String }) accessToken!: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'Id de la vacante desde la que se creó; null si se creó a mano, se duplicó o la vacante se borró',
+  })
+  sourceJobPostingId!: string | null;
   @ApiProperty({ description: 'Se enumera en el listado público, el menú y el sitemap' })
   listed!: boolean;
   @ApiProperty({

@@ -1,4 +1,4 @@
-import { CvEntityType, CvIssueCode } from './cv-issue';
+import { CvContentIssueCode, CvEntityType } from './cv-issue';
 import {
   CvCertificationSnapshot,
   CvCuratedProfileSnapshot,
@@ -169,7 +169,7 @@ const withCurated = (s: CvSnapshot, changes: Partial<CvCuratedProfileSnapshot>):
  * Una mutación por código. El `Record` hace que agregar un código al catálogo sin su mutación
  * no compile, y `cv-rules.seeded.spec.ts` además lo exige en tiempo de ejecución.
  */
-export const SEEDED_MUTATIONS: Record<CvIssueCode, SeededMutation> = {
+export const SEEDED_MUTATIONS: Record<CvContentIssueCode, SeededMutation> = {
   'profile.years-mismatch': {
     mutate: (s) =>
       s.profile === null ? s : { ...s, profile: { ...s.profile, yearsOfExperience: 20 } },

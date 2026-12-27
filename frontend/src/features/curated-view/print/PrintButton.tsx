@@ -16,7 +16,7 @@ export function PrintButton({ onPrint }: PrintButtonProps) {
       type="button"
       onClick={onPrint}
       aria-label={t('print.button')}
-      className="flex items-center gap-1.5 rounded-theme-sm border border-border px-2.5 py-1.5 text-xs font-semibold text-text-muted transition-colors hover:text-text"
+      className="flex min-h-(--t-control-h) min-w-(--t-control-h) items-center justify-center gap-1.5 rounded-theme-sm border border-border px-2.5 py-1.5 text-xs font-semibold text-text-muted transition-colors hover:text-text"
     >
       <Printer className="size-4" aria-hidden />
       <span className="hidden md:inline">{t('print.button')}</span>

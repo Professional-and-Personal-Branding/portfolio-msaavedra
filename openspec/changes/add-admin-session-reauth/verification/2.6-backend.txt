@@ -1,0 +1,30 @@
+# 2.6 Backend (23 de diciembre de 2026)
+
+e2e contra la base descartable portfolio_session_reauth_e2e (migrada con las 15 migraciones y seedeada; NODE_ENV=test; sin backend/.env en el worktree).
+
+$ npm run lint
+> portfolio-backend@0.1.0 lint
+> eslint "{src,test,scripts}/**/*.ts"
+
+$ npm run typecheck
+> tsc --noEmit -p tsconfig.json
+
+$ npm test
+Test Suites: 189 passed, 189 total
+Tests:       2516 passed, 2516 total
+Snapshots:   0 total
+$ npm run build
+> nest build
+
+build exit: 0
+$ npm run openapi:export && git diff --exit-code -- openapi.json
+
+OpenAPI exportado a openapi.json: 64 rutas, 114 schemas
+openapi.json sin diferencias
+
+$ npm run test:e2e   (DATABASE_URL = portfolio_session_reauth_e2e, migrada y seedeada)
+Test Suites: 34 passed, 34 total
+Tests:       501 passed, 501 total
+
+Suites nuevas o tocadas: session-expiry.spec.ts, admin-user.mapper.spec.ts, auth.use-cases.spec.ts, jwt.strategy.spec.ts, jwt-admin-session-verifier.spec.ts, auth.e2e-spec.ts, admin-password.e2e-spec.ts y session-reauth.e2e-spec.ts.
+Los INFO del e2e son las corridas de IA de los tests de ai-foundation (BudgetExhausted, Transient): esperados.

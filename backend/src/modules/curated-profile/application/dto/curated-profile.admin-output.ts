@@ -20,6 +20,8 @@ export interface AdminCuratedProfileOutput {
   sectionsHidden: string[];
   visibility: CuratedVisibility;
   accessToken: string | null;
+  /** Vacante desde la que se creó; null si se creó a mano, se duplicó o la vacante se borró. */
+  sourceJobPostingId: string | null;
   /** Se enumera en el listado público, el menú y el sitemap. */
   listed: boolean;
   /** ISO 8601 si está archivado (no resuelve); null si está vivo. */

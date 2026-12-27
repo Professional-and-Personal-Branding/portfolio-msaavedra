@@ -8,6 +8,8 @@ import {
   ANALYTICS,
   makeAdminCuratedProfile,
   makeCvConsistency,
+  makeHealth,
+  makeHealthSummary,
 } from './fixtures/admin';
 import { makeCuratedProfile } from './fixtures/curated-profile';
 import { ADMIN_PROJECTS, ADMIN_REPOSITORIES, ADMIN_SOCIAL_LINKS } from './fixtures/admin';
@@ -45,6 +47,12 @@ export const adminHandlers: HttpHandler[] = [
   http.get(`${API}/admin/applications/summary`, () => HttpResponse.json(EMPTY_APPLICATION_SUMMARY)),
   http.get(`${API}/admin/applications`, () => HttpResponse.json([])),
   http.get(`${API}/admin/consistency`, () => HttpResponse.json(makeCvConsistency())),
+  http.get(`${API}/admin/consistency/curated-profiles`, () =>
+    HttpResponse.json([makeHealthSummary()]),
+  ),
+  http.get(`${API}/admin/consistency/curated-profiles/:id`, ({ params }) =>
+    HttpResponse.json(makeHealth({ id: String(params.id) })),
+  ),
 ];
 
 /** Handlers sin sesión: `/auth/me` responde 401. */

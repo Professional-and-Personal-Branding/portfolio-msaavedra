@@ -1,0 +1,154 @@
+
+> portfolio-frontend@0.1.0 a11y:check
+> node scripts/check-a11y.mjs http://localhost:5175
+
+Perfiles con acento bajo 4,5:1: java-senior-backend #1A365D (1.38:1), fullstack-nest-react #065F46 (2.19:1), devops-platform #0F766E (3.07:1), dotnet-backend #0078D4 (3.71:1), it-leadership #1B3A6B (1.49:1), integration-architect #0E5263 (1.93:1), ai-software-engineer #6D28D9 (2.37:1), fullstack-microsoft #0078D4 (3.71:1), devops-azure #0078D4 (3.71:1), software-architect #1E293B (1.15:1), backend-payments-ror #9B1C2E (2.08:1), tech-lead-dotnet #5B2C87 (1.72:1), generalist-polyglot #0F766E (3.07:1)
+home.mobile: sin violaciones · teclado: ok (29 controles)
+profile.mobile: sin violaciones · teclado: ok (29 controles)
+profile-en-dark-sidebar.mobile: sin violaciones · teclado: ok (29 controles)
+not-found.mobile: sin violaciones
+admin-login.mobile: sin violaciones
+admin-login-error.mobile: sin violaciones
+preset-modern-dark-classic.mobile: sin violaciones
+preset-modern-dark-sidebar.mobile: sin violaciones
+preset-modern-light-classic.mobile: sin violaciones
+preset-modern-light-sidebar.mobile: sin violaciones
+preset-minimal-classic.mobile: sin violaciones
+preset-minimal-sidebar.mobile: sin violaciones
+preset-elegant-classic.mobile: sin violaciones
+preset-elegant-sidebar.mobile: sin violaciones
+preset-corporate-classic.mobile: sin violaciones
+preset-corporate-sidebar.mobile: sin violaciones
+accent-java-senior-backend.mobile: sin violaciones
+accent-fullstack-nest-react.mobile: sin violaciones
+accent-devops-platform.mobile: sin violaciones
+accent-dotnet-backend.mobile: sin violaciones
+accent-it-leadership.mobile: sin violaciones
+accent-integration-architect.mobile: sin violaciones
+accent-ai-software-engineer.mobile: sin violaciones
+accent-fullstack-microsoft.mobile: sin violaciones
+accent-devops-azure.mobile: sin violaciones
+accent-software-architect.mobile: sin violaciones
+accent-backend-payments-ror.mobile: sin violaciones
+accent-tech-lead-dotnet.mobile: sin violaciones
+accent-generalist-polyglot.mobile: sin violaciones
+home.desktop: sin violaciones · teclado: ok (29 controles)
+profile.desktop: sin violaciones · teclado: ok (29 controles)
+profile-en-dark-sidebar.desktop: sin violaciones · teclado: ok (29 controles)
+not-found.desktop: sin violaciones
+admin-login.desktop: sin violaciones
+admin-login-error.desktop: sin violaciones
+preset-modern-dark-classic.desktop: sin violaciones
+preset-modern-dark-sidebar.desktop: sin violaciones
+preset-modern-light-classic.desktop: sin violaciones
+preset-modern-light-sidebar.desktop: sin violaciones
+preset-minimal-classic.desktop: sin violaciones
+preset-minimal-sidebar.desktop: sin violaciones
+preset-elegant-classic.desktop: sin violaciones
+preset-elegant-sidebar.desktop: sin violaciones
+preset-corporate-classic.desktop: sin violaciones
+preset-corporate-sidebar.desktop: sin violaciones
+accent-java-senior-backend.desktop: sin violaciones
+accent-fullstack-nest-react.desktop: sin violaciones
+accent-devops-platform.desktop: sin violaciones
+accent-dotnet-backend.desktop: sin violaciones
+accent-it-leadership.desktop: sin violaciones
+accent-integration-architect.desktop: sin violaciones
+accent-ai-software-engineer.desktop: sin violaciones
+accent-fullstack-microsoft.desktop: sin violaciones
+accent-devops-azure.desktop: sin violaciones
+accent-software-architect.desktop: sin violaciones
+accent-backend-payments-ror.desktop: sin violaciones
+accent-tech-lead-dotnet.desktop: sin violaciones
+accent-generalist-polyglot.desktop: sin violaciones
+admin-builder-traduccion omitida: la IA está apagada o no es fake
+admin.mobile: sin violaciones · teclado: ok (29 controles)
+admin-dashboard-tablas.mobile: sin violaciones
+admin-dashboard-perfil.mobile: sin violaciones
+admin-portada.mobile: sin violaciones
+admin-experiencias.mobile: sin violaciones
+admin-experiencias-error.mobile: sin violaciones
+admin-tags-combobox.mobile: sin violaciones
+admin-confirm-destructive.mobile: sin violaciones
+admin-skills.mobile: sin violaciones
+admin-skills-error.mobile: sin violaciones
+admin-skills-sin-resultados.mobile: sin violaciones
+admin-404.mobile: sin violaciones
+admin-formacion.mobile: sin violaciones
+admin-mover-item.mobile: sin violaciones
+admin-proyectos.mobile: sin violaciones
+admin-borrar-con-impacto.mobile: sin violaciones
+admin-cuenta.mobile: sin violaciones
+admin-sesion-por-vencer.mobile: sin violaciones
+admin-perfiles.mobile: sin violaciones
+admin-menu-mas.mobile: region(moderate)x1
+admin-perfiles-agrupados.mobile: sin violaciones
+admin-icon-tooltip.mobile: region(moderate)x1
+admin-postulaciones.mobile: sin violaciones
+admin-postulaciones-error.mobile: sin violaciones
+admin-postulaciones-seguimiento.mobile: region(moderate)x1
+admin-version-enviada.mobile: sin violaciones
+admin-registrar-postulacion.mobile: sin violaciones
+admin-desde-vacante.mobile: sin violaciones
+admin-desde-vacante-analisis.mobile: sin violaciones
+admin-desde-vacante-error.mobile: sin violaciones
+admin-revision.mobile: sin violaciones
+admin-integraciones.mobile: sin violaciones
+admin-integraciones-error.mobile: sin violaciones
+admin-builder.mobile: sin violaciones · teclado: ok (29 controles)
+admin-builder-diseno.mobile: sin violaciones · teclado: ok (30 controles)
+admin-builder-actividad.mobile: sin violaciones
+admin-builder-movil.mobile: sin violaciones
+admin-builder-impresion.mobile: sin violaciones
+admin.desktop: sin violaciones · teclado: ok (29 controles)
+admin-dashboard-tablas.desktop: sin violaciones
+admin-dashboard-perfil.desktop: sin violaciones
+admin-portada.desktop: sin violaciones
+admin-experiencias.desktop: sin violaciones
+admin-experiencias-error.desktop: sin violaciones
+admin-tags-combobox.desktop: sin violaciones
+admin-confirm-destructive.desktop: sin violaciones
+admin-skills.desktop: sin violaciones
+admin-skills-error.desktop: sin violaciones
+admin-skills-sin-resultados.desktop: sin violaciones
+admin-404.desktop: sin violaciones
+admin-formacion.desktop: sin violaciones
+admin-mover-item.desktop: sin violaciones
+admin-proyectos.desktop: sin violaciones
+admin-borrar-con-impacto.desktop: sin violaciones
+admin-cuenta.desktop: sin violaciones
+admin-sesion-por-vencer.desktop: sin violaciones
+admin-perfiles.desktop: sin violaciones
+admin-menu-mas.desktop: region(moderate)x1
+admin-perfiles-agrupados.desktop: sin violaciones
+admin-icon-tooltip.desktop: region(moderate)x1
+admin-postulaciones.desktop: sin violaciones
+admin-postulaciones-error.desktop: sin violaciones
+admin-postulaciones-seguimiento.desktop: region(moderate)x1
+admin-version-enviada.desktop: sin violaciones
+admin-registrar-postulacion.desktop: sin violaciones
+admin-desde-vacante.desktop: sin violaciones
+admin-desde-vacante-analisis.desktop: sin violaciones
+admin-desde-vacante-error.desktop: sin violaciones
+admin-revision.desktop: sin violaciones
+admin-integraciones.desktop: sin violaciones
+admin-integraciones-error.desktop: sin violaciones
+admin-builder.desktop: sin violaciones · teclado: ok (30 controles)
+admin-builder-diseno.desktop: sin violaciones · teclado: ok (30 controles)
+admin-builder-actividad.desktop: sin violaciones
+admin-builder-movil.desktop: sin violaciones
+admin-builder-impresion.desktop: sin violaciones
+
+# a11y:check · axe-core 4.13.0
+
+Base: http://localhost:5175 · 2026-12-26T17:11:24.422Z · 134 cargas (con panel)
+
+| Regla | Impacto | Nodos | Páginas | Ejemplo |
+|---|---|---|---|---|
+| region | moderate | 6 | 6: admin-menu-mas.mobile, admin-icon-tooltip.mobile, admin-postulaciones-seguimiento.mobile, admin-menu-mas.desktop, … | `div[data-radix-popper-content-wrapper=""]` |
+
+Violaciones serious/critical: 0 nodos en 0 regla(s).
+Recorrido de teclado: sin problemas.
+Contorno de los controles (≥ 3:1, 496 controles medidos): sin problemas.
+Entradas con error a la vista: sin problemas.
+

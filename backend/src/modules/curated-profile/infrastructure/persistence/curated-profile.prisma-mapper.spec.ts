@@ -1,4 +1,9 @@
-import { CuratedProfileRecord, toCuratedProfileEntity } from './curated-profile.prisma-mapper';
+import {
+  CuratedProfileRecord,
+  toCuratedProfileCreateData,
+  toCuratedProfileData,
+  toCuratedProfileEntity,
+} from './curated-profile.prisma-mapper';
 
 const record: CuratedProfileRecord = {
   id: 'cp1',
@@ -18,6 +23,7 @@ const record: CuratedProfileRecord = {
   sectionsHidden: [],
   visibility: 'PROTECTED',
   accessToken: 'tok',
+  sourceJobPostingId: null,
   archivedAt: null,
   listed: true,
   views: 3,
@@ -47,5 +53,20 @@ describe('toCuratedProfileEntity', () => {
     expect(cp.visibility).toBe('PRIVATE');
     expect(cp.title).toEqual({});
     expect(cp.canAccess('tok')).toBe(false);
+  });
+});
+
+describe('sourceJobPostingId (D1: inmutable)', () => {
+  it('se lee del registro', () => {
+    expect(
+      toCuratedProfileEntity({ ...record, sourceJobPostingId: 'jp1' }).sourceJobPostingId,
+    ).toBe('jp1');
+    expect(toCuratedProfileEntity(record).sourceJobPostingId).toBeNull();
+  });
+
+  it('el alta lo escribe y la actualización nunca', () => {
+    const props = toCuratedProfileEntity({ ...record, sourceJobPostingId: 'jp1' }).toProps();
+    expect(toCuratedProfileCreateData(props).sourceJobPostingId).toBe('jp1');
+    expect(toCuratedProfileData(props)).not.toHaveProperty('sourceJobPostingId');
   });
 });

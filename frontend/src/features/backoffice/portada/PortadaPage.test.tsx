@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppRouter } from '@/app/router';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
+import { expirableSession } from '@/test/reauth-helpers';
 import { renderWithProviders } from '@/test/render';
 import type { AdminLanguage, AdminProfile, ProfilePreview } from '../shared/admin-types';
 
@@ -523,5 +524,40 @@ describe('PortadaPage — Ctrl/Cmd+S', () => {
     await user.keyboard(ctrlS);
     await waitFor(() => expect(log.puts).toHaveLength(1));
     expect(log.puts[0]).toMatchObject({ location: 'La Paz' });
+  });
+});
+
+// add-admin-session-reauth (D6): un PUT con la sesión vencida se reenvía una vez al volver a entrar.
+describe('PortadaPage — sesión vencida', () => {
+  it('PUT de la Portada: se reenvía una vez y aparece el aviso de guardado de siempre', async () => {
+    const session = expirableSession();
+    const log = { previews: [] as Body[], puts: [] as Body[] };
+    server.use(
+      http.put(`${API}/admin/profile`, async ({ request }) => {
+        log.puts.push((await request.json()) as Body);
+        return session.guard(() => HttpResponse.json(PROFILE))();
+      }),
+      ...session.handlers,
+      ...handlers(log),
+    );
+    const user = userEvent.setup();
+    await openPage();
+    const location = screen.getByLabelText('Ubicación *');
+    await user.clear(location);
+    await user.type(location, 'La Paz');
+
+    session.state.expired = true;
+    await user.click(screen.getByRole('button', { name: 'Guardar portada' }));
+    const box = await screen.findByRole('alertdialog', { name: 'Tu sesión venció' });
+    await waitFor(() => expect(log.puts).toHaveLength(1));
+    await user.type(within(box).getByLabelText('Contraseña'), 'clave-de-prueba');
+    await user.click(within(box).getByRole('button', { name: 'Volver a entrar' }));
+
+    await waitFor(() => expect(log.puts).toHaveLength(2));
+    expect(log.puts[1]).toEqual(log.puts[0]);
+    expect(log.puts[1]).toMatchObject({ location: 'La Paz' });
+    expect(
+      (await screen.findAllByText('Portada guardada: ya se ve en todos los links')).length,
+    ).toBeGreaterThan(0);
   });
 });

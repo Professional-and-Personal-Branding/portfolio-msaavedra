@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { applyOrderInTransaction } from '../../../../shared/infrastructure/persistence/apply-order';
 import { PrismaService } from '../../../../shared/infrastructure/persistence/prisma.service';
 import {
   FeaturedRepository,
@@ -77,5 +78,11 @@ export class PrismaFeaturedRepositoryRepository implements FeaturedRepositoryRep
       if (isNotFound(error)) return false;
       throw error;
     }
+  }
+
+  async applyOrder(ids: readonly string[]): Promise<boolean> {
+    return applyOrderInTransaction(this.prisma, ids, (tx, id, order) =>
+      tx.featuredRepository.updateMany({ where: { id }, data: { order } }),
+    );
   }
 }

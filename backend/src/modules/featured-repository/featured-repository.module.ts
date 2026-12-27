@@ -3,6 +3,7 @@ import {
   CreateFeaturedRepositoryUseCase,
   DeleteFeaturedRepositoryUseCase,
   GetFeaturedRepositoryAdminUseCase,
+  ReorderFeaturedRepositoriesUseCase,
   ListAllFeaturedRepositoriesUseCase,
   UpdateFeaturedRepositoryUseCase,
 } from './application/use-cases/admin/featured-repository-admin.use-cases';
@@ -26,6 +27,7 @@ import { PrismaFeaturedRepositoryRepository } from './infrastructure/persistence
     CreateFeaturedRepositoryUseCase,
     UpdateFeaturedRepositoryUseCase,
     DeleteFeaturedRepositoryUseCase,
+    ReorderFeaturedRepositoriesUseCase,
   ],
   exports: [FEATURED_REPOSITORY_REPOSITORY],
 })

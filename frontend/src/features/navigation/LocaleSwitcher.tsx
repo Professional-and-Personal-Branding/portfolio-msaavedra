@@ -18,7 +18,7 @@ export function LocaleSwitcher() {
           aria-pressed={item === locale}
           onClick={() => setLocale(item)}
           className={cn(
-            'px-2.5 py-1.5 uppercase transition-colors',
+            'min-h-(--t-control-h) min-w-(--t-control-h) px-2.5 py-1.5 uppercase transition-colors',
             item === locale ? 'bg-brand text-brand-foreground' : 'text-text-muted hover:text-text',
           )}
         >

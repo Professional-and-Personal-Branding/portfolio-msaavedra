@@ -1,0 +1,4 @@
+# 6.5 Cierre del frontend
+npm run lint: sin errores. npm run typecheck (tsc -b): sin errores.
+npm test: Test Files 125 passed; Tests 1692 passed (antes del change: 120 archivos y 1650 tests; suman 5 archivos y 42 tests).
+npm run build: ok. npm run perf:budget: index-CulbjH23.js 150.0 KB + profile-prefetch.js 1.2 KB = 151.2 KB. Referencia de 1.1: 151.2 KB. Diferencia: 0 KB (el modo mover vive en el chunk del panel).

@@ -20,6 +20,7 @@ export function toAdminCuratedProfileOutput(p: CuratedProfile): AdminCuratedProf
     sectionsHidden: [...p.sectionsHidden],
     visibility: p.visibility,
     accessToken: p.accessToken.value,
+    sourceJobPostingId: p.sourceJobPostingId,
     listed: p.listed,
     archivedAt: p.archivedAt?.toISOString() ?? null,
     views: p.views,

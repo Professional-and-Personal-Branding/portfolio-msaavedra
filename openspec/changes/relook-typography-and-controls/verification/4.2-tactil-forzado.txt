@@ -1,0 +1,8 @@
+$ A11Y_CHECK_INJECT_SMALL_TRIGGER=1 npm run a11y:check (caso forzado, sin panel: debe salir 1 y listar solo el disparador inyectado)
+salida npm: 1
+  home.mobile: táctil: button«Disparador chico (prueba)»: mide 32 × 32 px (mínimo 44 × 44)
+  profile.mobile: táctil: button«Disparador chico (prueba)»: mide 32 × 32 px (mínimo 44 × 44)
+  profile-en-dark-sidebar.mobile: táctil: button«Disparador chico (prueba)»: mide 32 × 32 px (mínimo 44 × 44)
+  preset-modern-dark-classic.mobile: táctil: button«Disparador chico (prueba)»: mide 32 × 32 px (mínimo 44 × 44)
+  preset-modern-dark-sidebar.mobile: táctil: button«Disparador chico (prueba)»: mide 32 × 32 px (mínimo 44 × 44)
+  preset-modern-light-classic.mobile: táctil: button«Disparador chico (prueba)»: mide 32 × 32 px (mínimo 44 × 44)

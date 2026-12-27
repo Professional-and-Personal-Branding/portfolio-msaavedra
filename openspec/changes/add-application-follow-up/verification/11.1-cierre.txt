@@ -1,0 +1,49 @@
+## backend lint
+
+> portfolio-backend@0.1.0 lint
+> eslint "{src,test,scripts}/**/*.ts"
+
+## typecheck
+> portfolio-backend@0.1.0 typecheck
+> tsc --noEmit -p tsconfig.json
+
+## prisma validate
+
+Prisma CLI Version : 6.19.3
+## build
+> portfolio-backend@0.1.0 build
+> nest build
+
+## openapi:export
+
+OpenAPI exportado a openapi.json: 73 rutas, 118 schemas
+openapi sin diff
+## cv:lint
+
+WARNING profile.years-mismatch profile profile: Declarás 10 años de experiencia, pero las experiencias cargadas suman 8 años y 7 meses.
+Resumen (al 2026-12): 0 errores · 1 aviso · 0 sugerencias
+## backend jest: 199 suites, 2667 tests OK
+## backend test:e2e (portfolio_followup_e2e): 37 suites, 587 tests OK
+## frontend lint
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+## typecheck
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+## api:types
+
+Tipos generados en D:\projects\portfolio-msaavedra\wt-backoffice\frontend\src\shared\types\api.d.ts
+api.d.ts sin diff
+## build
+dist/assets/index-HniLrujM.js               485.69 kB │ gzip: 151.75 kB
+
+[32m✓ built in 4.78s[39m
+## perf:budget
+# Presupuesto de JS del arranque público
+| **Total** | | **151.2** |
+Presupuesto: 155 KB.
+## manual:check
+manual:check ok: 63 casos alineados, 74 imágenes (5.32 MB), index.html 479 KB, 256 ids.
+## frontend test: 137 archivos, 1846 tests OK

@@ -1,0 +1,28 @@
+{
+  "task": "translation.propose-en",
+  "promptVersion": 1,
+  "promptSha256": "b69ec129be07a94211abf52ae586444f28d5a1195ddf8721cacd6d0a711772f3",
+  "model": "claude-haiku-5-5",
+  "cacheKey": "f6fd147b732ae723585fbb082b8ff466b7e5cd6a4afff096b25585449d12d867",
+  "recordedAt": "2026-12-24T00:00:00.000Z",
+  "sdkVersion": "1.9.0",
+  "pricingVerifiedAt": "2026-11-17",
+  "_nota": "Escrito a mano a partir de la forma documentada de la respuesta (no se grabó: no hay clave). Regrabar con npm run ai:eval -- --record.",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"campos\":[{\"ref\":\"c1\",\"texto\":\"Senior Software Engineer · Backend, Cloud and Technical Leadership\"},{\"ref\":\"c2\",\"texto\":\"Remote or hybrid, based in Buenos Aires\"}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 420,
+      "output_tokens": 50,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0
+    },
+    "model": "claude-haiku-5-5"
+  }
+}

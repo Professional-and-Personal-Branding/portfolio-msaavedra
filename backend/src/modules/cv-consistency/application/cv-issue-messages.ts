@@ -1,6 +1,11 @@
 import { Locale, LocalizedField, resolveLocale } from '../../../shared/domain/i18n';
+import { SectionId, isSectionId } from '../../curated-profile/domain/services/resolve-sections';
 import { CvIssue, CvIssueCode, CvIssueParams } from '../domain/cv-issue';
 import { CvSnapshot } from '../domain/cv-snapshot';
+import {
+  CuratedHealthSectionCode,
+  CuratedHealthSectionIssue,
+} from '../domain/health/curated-health';
 
 /**
  * Plantillas de mensaje por código y por idioma (D8). El dominio no tiene textos: acá se
@@ -65,6 +70,52 @@ export const CV_ISSUE_TEMPLATES: Readonly<Record<CvIssueCode, Readonly<Record<Lo
     es: 'Con sus criterios actuales no muestra ninguna experiencia.',
     en: 'With its current criteria it shows no experiences.',
   },
+  'curated.no-recent-views': {
+    es: 'Es público y figura en los listados, pero nadie lo visitó en {days} días: considerá archivarlo.',
+    en: 'It is public and listed, but nobody visited it in {days} days: consider archiving it.',
+  },
+};
+
+/**
+ * Plantillas de los chequeos de secciones de la salud (D5 de `add-curated-profile-health`).
+ * Solo existen en la salud: Revisión y `cv:lint` no los emiten, así que no están en
+ * `CV_ISSUE_TEMPLATES`. `section.empty` tiene dos variantes: con `min` 1 (la sección no tiene
+ * ítems) y con `min` 2 (Repositorios: tiene `{items}` y necesita `{min}`).
+ */
+export const CURATED_HEALTH_TEMPLATES: Readonly<
+  Record<CuratedHealthSectionCode, Readonly<Record<Locale, string>>>
+> = {
+  'section.single-item': {
+    es: 'La sección {sectionName} muestra un solo ítem.',
+    en: 'The {sectionName} section shows a single item.',
+  },
+  'section.empty': {
+    es: 'La sección {sectionName} no se muestra: no tiene ítems.',
+    en: 'The {sectionName} section is not shown: it has no items.',
+  },
+};
+
+/** Variante de `section.empty` cuando la sección pide más de un ítem para mostrarse. */
+export const SECTION_EMPTY_WITH_MIN: Readonly<Record<Locale, string>> = {
+  es: 'La sección {sectionName} no se muestra: tiene {items} y necesita {min}.',
+  en: 'The {sectionName} section is not shown: it has {items} and needs {min}.',
+};
+
+/**
+ * Nombres de las secciones en cada idioma. Los de español son los de `SECTION_LABELS` del panel
+ * (change `add-profile-builder-tabs`); un test los fija para que no se separen.
+ */
+export const SECTION_NAMES: Readonly<Record<SectionId, Readonly<Record<Locale, string>>>> = {
+  hero: { es: 'Encabezado', en: 'Header' },
+  stats: { es: 'Estadísticas', en: 'Stats' },
+  experience: { es: 'Experiencia', en: 'Experience' },
+  skills: { es: 'Skills', en: 'Skills' },
+  projects: { es: 'Proyectos', en: 'Projects' },
+  repositories: { es: 'Repositorios', en: 'Repositories' },
+  education: { es: 'Educación', en: 'Education' },
+  certifications: { es: 'Certificaciones', en: 'Certifications' },
+  presence: { es: 'Presencia', en: 'Presence' },
+  contact: { es: 'Contacto', en: 'Contact' },
 };
 
 /** Variables que la plantilla puede usar además de los `params` de la regla. */
@@ -84,10 +135,15 @@ function isLocale(value: string | number | undefined): value is Locale {
 }
 
 /** Variables de interpolación de un hallazgo en un idioma. */
-function variablesOf(found: CvIssue, locale: Locale): Record<string, string | number> {
+function variablesOf(
+  found: Pick<CvIssue, 'entityType' | 'field' | 'params'>,
+  locale: Locale,
+): Record<string, string | number> {
   const locales = LOCALE_NAMES[locale];
   const subject = found.params.locale;
+  const section = String(found.params.section ?? '');
   return {
+    sectionName: isSectionId(section) ? SECTION_NAMES[section][locale] : section,
     ...found.params,
     field: found.field ?? '',
     localeName: isLocale(subject) ? locales[subject] : '',
@@ -104,6 +160,23 @@ function interpolate(template: string, variables: CvIssueParams): string {
 /** Mensaje de un hallazgo en el idioma pedido. */
 export function cvIssueMessage(found: CvIssue, locale: Locale): string {
   return interpolate(CV_ISSUE_TEMPLATES[found.code][locale], variablesOf(found, locale));
+}
+
+/** Hallazgo de la salud: uno de Revisión o un chequeo de sección. */
+export type HealthIssue = CvIssue | CuratedHealthSectionIssue;
+
+function isSectionIssue(found: HealthIssue): found is CuratedHealthSectionIssue {
+  return found.code in CURATED_HEALTH_TEMPLATES;
+}
+
+/** Mensaje de un hallazgo de la salud en el idioma pedido (los de Revisión salen igual que allá). */
+export function healthIssueMessage(found: HealthIssue, locale: Locale): string {
+  if (!isSectionIssue(found)) return cvIssueMessage(found, locale);
+  const template =
+    found.code === 'section.empty' && Number(found.params.min) > 1
+      ? SECTION_EMPTY_WITH_MIN[locale]
+      : CURATED_HEALTH_TEMPLATES[found.code][locale];
+  return interpolate(template, variablesOf(found, locale));
 }
 
 /** Nombres de variable `{x}` de la plantilla de un código (en cualquier idioma). */

@@ -1,0 +1,135 @@
+
+> portfolio-frontend@0.1.0 a11y:check
+> node scripts/check-a11y.mjs http://localhost:5174
+
+Perfiles con acento bajo 4,5:1: ejemplo-backend #1A365D (1.38:1), ejemplo-secciones #8a5a00 (2.6:1)
+  home.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+home.mobile: sin violaciones · teclado: 1 problema(s)
+  profile.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+profile.mobile: sin violaciones · teclado: 1 problema(s)
+  profile-en-dark-sidebar.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+profile-en-dark-sidebar.mobile: sin violaciones · teclado: 1 problema(s)
+  not-found.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+not-found.mobile: sin violaciones
+  admin-login.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+admin-login.mobile: sin violaciones
+  admin-login-error.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+admin-login-error.mobile: sin violaciones
+  preset-modern-dark-classic.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-dark-classic.mobile: sin violaciones
+  preset-modern-dark-sidebar.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-dark-sidebar.mobile: sin violaciones
+  preset-modern-light-classic.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-light-classic.mobile: sin violaciones
+  preset-modern-light-sidebar.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-light-sidebar.mobile: sin violaciones
+  preset-minimal-classic.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-minimal-classic.mobile: sin violaciones
+  preset-minimal-sidebar.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-minimal-sidebar.mobile: sin violaciones
+  preset-elegant-classic.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-elegant-classic.mobile: sin violaciones
+  preset-elegant-sidebar.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-elegant-sidebar.mobile: sin violaciones
+  preset-corporate-classic.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-corporate-classic.mobile: sin violaciones
+  preset-corporate-sidebar.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-corporate-sidebar.mobile: sin violaciones
+  accent-ejemplo-backend.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+accent-ejemplo-backend.mobile: sin violaciones
+  accent-ejemplo-secciones.mobile: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+accent-ejemplo-secciones.mobile: sin violaciones
+  home.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+home.desktop: sin violaciones · teclado: 1 problema(s)
+  profile.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+profile.desktop: sin violaciones · teclado: 1 problema(s)
+  profile-en-dark-sidebar.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+profile-en-dark-sidebar.desktop: sin violaciones · teclado: 1 problema(s)
+  not-found.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+not-found.desktop: sin violaciones
+  admin-login.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+admin-login.desktop: sin violaciones
+  admin-login-error.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+admin-login-error.desktop: sin violaciones
+  preset-modern-dark-classic.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-dark-classic.desktop: sin violaciones
+  preset-modern-dark-sidebar.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-dark-sidebar.desktop: sin violaciones
+  preset-modern-light-classic.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-light-classic.desktop: sin violaciones
+  preset-modern-light-sidebar.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-modern-light-sidebar.desktop: sin violaciones
+  preset-minimal-classic.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-minimal-classic.desktop: sin violaciones
+  preset-minimal-sidebar.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-minimal-sidebar.desktop: sin violaciones
+  preset-elegant-classic.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-elegant-classic.desktop: sin violaciones
+  preset-elegant-sidebar.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-elegant-sidebar.desktop: sin violaciones
+  preset-corporate-classic.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-corporate-classic.desktop: sin violaciones
+  preset-corporate-sidebar.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+preset-corporate-sidebar.desktop: sin violaciones
+  accent-ejemplo-backend.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+accent-ejemplo-backend.desktop: sin violaciones
+  accent-ejemplo-secciones.desktop: contorno: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+accent-ejemplo-secciones.desktop: sin violaciones
+Sin A11Y_CHECK_ADMIN_EMAIL / A11Y_CHECK_ADMIN_PASSWORD: no se audita el panel autenticado.
+
+# a11y:check · axe-core 4.13.0
+
+Base: http://localhost:5174 · 2026-12-26T16:42:53.297Z · 36 cargas (sin panel)
+
+| Regla | Impacto | Nodos | Páginas | Ejemplo |
+|---|---|---|---|---|
+| (ninguna) | | 0 | | |
+
+Violaciones serious/critical: 0 nodos en 0 regla(s).
+Recorrido de teclado: 6 problema(s).
+- home.mobile: el primer Tab no cae en «Saltar al contenido» (cayó en «»)
+- profile.mobile: el primer Tab no cae en «Saltar al contenido» (cayó en «»)
+- profile-en-dark-sidebar.mobile: el primer Tab no cae en «Saltar al contenido» (cayó en «»)
+- home.desktop: el primer Tab no cae en «Saltar al contenido» (cayó en «»)
+- profile.desktop: el primer Tab no cae en «Saltar al contenido» (cayó en «»)
+- profile-en-dark-sidebar.desktop: el primer Tab no cae en «Saltar al contenido» (cayó en «»)
+Contorno de los controles (≥ 3:1, 44 controles medidos): 36 problema(s).
+- home.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- profile.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- profile-en-dark-sidebar.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- not-found.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- admin-login.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- admin-login-error.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-dark-classic.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-dark-sidebar.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-light-classic.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-light-sidebar.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-minimal-classic.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-minimal-sidebar.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-elegant-classic.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-elegant-sidebar.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-corporate-classic.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-corporate-sidebar.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- accent-ejemplo-backend.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- accent-ejemplo-secciones.mobile: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- home.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- profile.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- profile-en-dark-sidebar.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- not-found.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- admin-login.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- admin-login-error.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-dark-classic.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-dark-sidebar.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-light-classic.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-modern-light-sidebar.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-minimal-classic.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-minimal-sidebar.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-elegant-classic.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-elegant-sidebar.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-corporate-classic.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- preset-corporate-sidebar.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- accent-ejemplo-backend.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+- accent-ejemplo-secciones.desktop: input«Campo con borde decorativo (prueba)».border.border-border.bg-transparent: el contorno (borde) mide 1.41:1 contra su fondo (mínimo 3:1)
+Entradas con error a la vista: sin problemas.
+
+exit 1

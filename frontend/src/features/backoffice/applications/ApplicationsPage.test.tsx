@@ -95,14 +95,15 @@ describe('ApplicationsPage — lista y filtro (D11)', () => {
       '/admin/postulaciones?estado=interviewing',
     );
     await screen.findByText('Globex');
-    expect(statuses[0]).toBe('INTERVIEWING');
+    // El bloque «Para hacer hoy» pide además las activas (no depende del filtro).
+    expect(statuses).toContain('INTERVIEWING');
     expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveTextContent('En entrevistas');
   });
 
   it('Todas no manda el parámetro status; un valor desconocido vuelve a Activas', async () => {
     const todas = await openPage([makeApplication()], '/admin/postulaciones?estado=todas');
     await screen.findByText('Globex');
-    expect(todas.statuses[0]).toBeNull();
+    expect(todas.statuses).toContain(null);
   });
 
   it('un ?estado desconocido se trata como Activas', async () => {
@@ -517,12 +518,13 @@ describe('ApplicationsPage — búsqueda y estado', () => {
     const { statuses } = await openPage(DOS, '/admin/postulaciones?estado=todas');
     await screen.findByText('Atlas Demo');
     expect(toolbarStatus()).toHaveTextContent('2 postulaciones');
+    const requestsBefore = statuses.length;
     await user.type(screen.getByRole('searchbox', { name: 'Buscar postulaciones' }), 'atlas');
 
     expect(screen.queryByText('Nimbus Ejemplo')).toBeNull();
     expect(screen.getByText('Atlas Demo')).toBeInTheDocument();
     expect(toolbarStatus()).toHaveTextContent('Mostrando 1 de 2 postulaciones');
-    expect(statuses).toHaveLength(1);
+    expect(statuses).toHaveLength(requestsBefore);
     expect(screen.getByTestId('location')).toHaveTextContent('?estado=todas&q=atlas');
   });
 

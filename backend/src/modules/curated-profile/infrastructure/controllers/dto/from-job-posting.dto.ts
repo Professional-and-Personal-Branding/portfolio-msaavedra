@@ -45,11 +45,30 @@ export class CreateCuratedProfileFromJobPostingDto {
 
   @ApiPropertyOptional({
     description:
-      'Slug kebab-case. Sin él se arma con la empresa y el puesto, con el primer sufijo libre.',
-    example: 'acme-ejemplo-tech-lead',
+      'Slug kebab-case. Sin él se arma con el puesto o la tecnología, nunca con la empresa, con el primer sufijo libre.',
+    example: 'tech-lead-java',
   })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   slug?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Perfil del que se copia la estructura: includeIds, excludeIds, tema, overrides del tema, layout y secciones. No copia textos, filterTags ni visibilidad: el borrador nace PRIVATE. Sin él, los valores por defecto. Si ya no existe, 400.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  baseProfileId?: string;
+}
+
+/** Query de los perfiles base sugeridos para una vacante. */
+export class BaseProfileCandidatesQueryDto {
+  @ApiProperty({ description: 'Id de la vacante importada' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  jobPostingId!: string;
 }

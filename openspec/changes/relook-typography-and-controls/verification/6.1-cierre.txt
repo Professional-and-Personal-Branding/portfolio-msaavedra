@@ -1,0 +1,31 @@
+$ npm run lint
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+salida: 0
+$ npm run typecheck
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+salida: 0
+$ npm test
+ Test Files  162 passed (162)
+      Tests  2142 passed (2142)
+$ npm run build
+dist/assets/index-DeOXZZg5.js               487.88 kB │ gzip: 152.36 kB
+
+[32m✓ built in 424ms[39m
+salida: 0
+$ npm run perf:budget
+|---|---|---|
+| /assets/index-DeOXZZg5.js | módulo | 150.6 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.8** |
+
+Presupuesto: 155 KB.
+
+$ npm run manual:check
+manual:check ok: 71 casos alineados, 84 imágenes (6.23 MB), index.html 551 KB, 279 ids.
+$ git grep text-[Npx] en src (sin pruebas)
+(sin resultados)

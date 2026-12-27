@@ -1,0 +1,8 @@
+Change 'add-curated-profile-health' is valid
+--- --all --strict
+✓ spec/site-security-policy
+✓ spec/theme-customizer
+✓ spec/theme-resolution
+✓ spec/web-accessibility
+✓ spec/web-performance
+Totals: 59 passed, 0 failed (59 items)

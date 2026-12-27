@@ -14,6 +14,8 @@ import type { CreateProjectBody } from '../shared/admin-types';
 import { UnsavedChangesPrompt } from '../shared/UnsavedChangesPrompt';
 import { useDialogDiscardGuard } from '../shared/use-dialog-discard-guard';
 import { ChipListField } from '../shared/fields/ChipListField';
+import { TagComboboxField } from '../shared/fields/TagComboboxField';
+import { useTagVocabulary } from '../shared/tags/use-tag-vocabulary';
 import { LocalizedField } from '../shared/fields/LocalizedField';
 import {
   EMPTY_PROJECT,
@@ -41,6 +43,7 @@ export function ProjectForm({
   const [values, setValues] = useState<ProjectFormValues>(initialValues ?? EMPTY_PROJECT);
   const [initial] = useState<ProjectFormValues>(initialValues ?? EMPTY_PROJECT);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const vocabulary = useTagVocabulary();
   const guard = useDialogDiscardGuard({
     dirty: JSON.stringify(toProjectBody(values)) !== JSON.stringify(toProjectBody(initial)),
     onClose: () => onOpenChange(false),
@@ -132,11 +135,13 @@ export function ProjectForm({
               placeholder="React"
               onChange={(items) => set('technologies', items)}
             />
-            <ChipListField
+            <TagComboboxField
               label="Tags"
+              context="item"
+              vocabulary={vocabulary}
               value={values.tags}
               placeholder="nodejs"
-              description="Deciden en qué perfiles curados aparece este proyecto."
+              description="Deciden en qué perfiles curados aparece este proyecto. Los perfiles sin tags de filtrado muestran todo."
               onChange={(items) => set('tags', items)}
             />
           </div>

@@ -315,4 +315,80 @@ describe('AiTaskRunner', () => {
     expect(await store.findSucceededByCacheKey('cualquiera')).toBeNull();
     expect([...store.runs.values()].some((r) => r.status === 'SUCCEEDED')).toBe(false);
   });
+
+  describe('estimate (D12 de add-ai-translation-assist)', () => {
+    it('sin efectos: cuenta una vez, no llama a complete y no cambia corridas ni mes', async () => {
+      const { runner, llm, store } = setup();
+      const result = await runner.estimate(aiSmokeTask, undefined);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.cached).toBe(false);
+        expect(result.value.reservationMicroUsd).toBeGreaterThan(0);
+      }
+      expect(llm.countCalls).toBe(1);
+      expect(llm.completeCalls).toBe(0);
+      expect(store.runs.size).toBe(0);
+      expect(store.snapshot('2026-11')).toEqual({ spent: 0, reserved: 0 });
+    });
+
+    it('da la misma cifra que reservedMicroUsd de un run posterior con la misma entrada', async () => {
+      const { runner } = setup();
+      const estimated = await runner.estimate(aiSmokeTask, undefined);
+      const ran = await runner.run(aiSmokeTask, undefined);
+      expect(estimated.ok && ran.ok).toBe(true);
+      if (!estimated.ok || !ran.ok) return;
+      expect(estimated.value.reservationMicroUsd).toBe(ran.value.run.props.reservedMicroUsd);
+    });
+
+    it('con caché: cached true, reserva 0 y sin conteo', async () => {
+      const { runner, llm } = setup();
+      await runner.run(aiSmokeTask, undefined);
+      const before = llm.countCalls;
+      const result = await runner.estimate(aiSmokeTask, undefined);
+      expect(result.ok && result.value).toEqual({ cached: true, reservationMicroUsd: 0 });
+      expect(llm.countCalls).toBe(before);
+    });
+
+    it('con la IA apagada: AiDisabledError y ningún conteo', async () => {
+      const { runner, llm } = setup({ settings: { enabled: false } });
+      const result = await runner.estimate(aiSmokeTask, undefined);
+      expect(!result.ok && result.error.code).toBe('AI_DISABLED');
+      expect(llm.countCalls).toBe(0);
+    });
+
+    it('con ForbiddenData: el error, sin conteo ni corrida registrada', async () => {
+      const { runner, llm, store } = setup();
+      const result = await runner.estimate(textTask, { texto: 'hola', email: USER_EMAIL });
+      expect(!result.ok && result.error.code).toBe('AI_FORBIDDEN_DATA');
+      expect(llm.countCalls).toBe(0);
+      expect(store.runs.size).toBe(0);
+    });
+
+    it('un conteo que dice tope del proveedor bloquea el mes igual que run', async () => {
+      const { runner, llm, store } = setup();
+      llm.countResult = fail({
+        kind: 'BudgetExhausted',
+        resetAt: new Date('2026-12-01T00:00:00Z'),
+        message: 'tope de gasto mensual alcanzado',
+      });
+      const result = await runner.estimate(aiSmokeTask, undefined);
+      expect(!result.ok && result.error.code).toBe('AI_BUDGET_EXHAUSTED');
+      const month = await store.getMonth('2026-11');
+      expect(month?.providerBlockedUntil).toEqual(new Date('2026-12-01T00:00:00Z'));
+      expect(store.runs.size).toBe(0);
+    });
+
+    it('un conteo fallido y una entrada demasiado grande dan su error sin registrar nada', async () => {
+      const failing = setup();
+      failing.llm.countResult = fail({ kind: 'Transient', message: 'HTTP 503' });
+      const a = await failing.runner.estimate(aiSmokeTask, undefined);
+      expect(!a.ok && a.error.code).toBe('AI_ESTIMATE_FAILED');
+      expect(failing.store.runs.size).toBe(0);
+
+      const big = setup({ settings: { maxInputTokens: 1000 } });
+      big.llm.countResult = ok(5000);
+      const b = await big.runner.estimate(aiSmokeTask, undefined);
+      expect(!b.ok && b.error.code).toBe('AI_INPUT_TOO_LARGE');
+    });
+  });
 });

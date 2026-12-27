@@ -1,0 +1,28 @@
+{
+  "task": "translation.propose-en",
+  "promptVersion": 1,
+  "promptSha256": "b69ec129be07a94211abf52ae586444f28d5a1195ddf8721cacd6d0a711772f3",
+  "model": "claude-haiku-5-5",
+  "cacheKey": "6ba0aedd2d7d9639f093e8d62632ece050acd79487d27d55ae85825a97deea09",
+  "recordedAt": "2026-12-24T00:00:00.000Z",
+  "sdkVersion": "1.9.0",
+  "pricingVerifiedAt": "2026-11-17",
+  "_nota": "Escrito a mano a partir de la forma documentada de la respuesta (no se grabó: no hay clave). Regrabar con npm run ai:eval -- --record.",
+  "response": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"campos\":[{\"ref\":\"c1\",\"texto\":\"Technical leadership of a six-person team that has maintained the payments platform since 2019: microservices in Java 21 and Spring Boot, messaging with Kafka and continuous delivery.\"}]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 420,
+      "output_tokens": 70,
+      "cache_read_input_tokens": 0,
+      "cache_creation_input_tokens": 0
+    },
+    "model": "claude-haiku-5-5"
+  }
+}

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ValidationError } from '../../../../../shared/domain/errors';
+import { ValidationError, ReorderMismatchError } from '../../../../../shared/domain/errors';
+import { checkExactPermutation } from '../../../../../shared/domain/ordering/check-exact-permutation';
 import { fail, ok, Ok, Result } from '../../../../../shared/domain/result';
 import { NewProjectProps } from '../../../domain/entities/project.entity';
 import { ProjectNotFoundError } from '../../../domain/errors/project-not-found.error';
@@ -75,6 +76,23 @@ export class DeleteProjectUseCase {
   async execute(input: { id: string }): Promise<Result<void, ProjectNotFoundError>> {
     const deleted = await this.projects.delete(input.id);
     if (!deleted) return fail(new ProjectNotFoundError(input.id));
+    return ok(undefined);
+  }
+}
+
+/** Reordena los proyectos: `ids` es la lista completa (ocultos incluidos), permutación exacta. */
+@Injectable()
+export class ReorderProjectsUseCase {
+  constructor(@Inject(PROJECT_REPOSITORY) private readonly repo: ProjectRepository) {}
+
+  async execute(input: { ids: readonly string[] }): Promise<Result<void, ReorderMismatchError>> {
+    const current = (await this.repo.findAll()).map((item) => item.id);
+    const valid = checkExactPermutation(current, input.ids);
+    if (!valid.ok) return valid;
+    // false: algún ítem desapareció entre la lectura y la escritura; la transacción no cambió nada.
+    if (!(await this.repo.applyOrder(input.ids))) {
+      return fail(new ReorderMismatchError({ missing: 1, unknown: 0, duplicated: 0 }));
+    }
     return ok(undefined);
   }
 }

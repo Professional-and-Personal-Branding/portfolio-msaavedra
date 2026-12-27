@@ -178,6 +178,8 @@ export function toNewCuratedProfileProps(dto: CreateCuratedProfileDto): NewCurat
     visibility: dto.visibility ?? 'PUBLIC',
     listed: dto.listed ?? true,
     accessToken: AccessToken.create(dto.accessToken),
+    // Solo la fija la creación desde una vacante (D1): ni el alta manual ni el preview la aceptan.
+    sourceJobPostingId: null,
   };
 }
 
@@ -200,6 +202,8 @@ export function toDraftCuratedProfileProps(dto: PreviewCuratedProfileDto): NewCu
     sectionsHidden: dto.sectionsHidden ?? [],
     visibility: dto.visibility ?? 'PUBLIC',
     accessToken: AccessToken.create(dto.accessToken),
+    // Solo la fija la creación desde una vacante (D1): ni el alta manual ni el preview la aceptan.
+    sourceJobPostingId: null,
   };
 }
 

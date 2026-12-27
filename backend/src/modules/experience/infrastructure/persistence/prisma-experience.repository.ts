@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { applyOrderInTransaction } from '../../../../shared/infrastructure/persistence/apply-order';
 import { PrismaService } from '../../../../shared/infrastructure/persistence/prisma.service';
 import { Experience, NewExperienceProps } from '../../domain/entities/experience.entity';
 import { ExperienceRepository } from '../../domain/repositories/experience.repository';
@@ -68,5 +69,11 @@ export class PrismaExperienceRepository implements ExperienceRepository {
       if (isNotFound(error)) return false;
       throw error;
     }
+  }
+
+  async applyOrder(ids: readonly string[]): Promise<boolean> {
+    return applyOrderInTransaction(this.prisma, ids, (tx, id, order) =>
+      tx.experience.updateMany({ where: { id }, data: { order } }),
+    );
   }
 }

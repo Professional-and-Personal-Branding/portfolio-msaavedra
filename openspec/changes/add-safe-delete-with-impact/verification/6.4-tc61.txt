@@ -1,0 +1,64 @@
+# 6.4 TC-61 en la app real (Vite 5174 + API 3301, base descartable portfolio_safe_delete_check, Chrome controlado con puppeteer-core)
+# Sesión por fetch('/api/auth/login') con un administrador de prueba generado (200); la contraseña no se escribió en ningún campo. Peticiones /api/ registradas con page.on('request').
+# Corrida en dos tandas: la primera cubrió los pasos 1 a 4 (con Faro Demo); la segunda repitió 3 con ejemplo-secciones (el ejemplo-dirigido tiene 0 visitas) y 4 con Terracota Demo (sí referenciada), más 5 y 6.
+
+## Tanda 1 (escritorio 1280x800)
+
+===== TC-61 =====
+P1 diálogo: Borrar proyecto | Se borrará "Herramienta Interna de Métricas". Esta acción no se puede deshacer. | 1 perfil curado incluye este proyecto a mano: Backend con ajustes manuales. Dejará de verse ahí. | Esas referencias quedan huérfanas: Revisión las marca y el constructor ofrece quitarlas. | También deja de verse donde entraba por sus tags. | Cancelar | Ocultar en su lugar | Borrar
+P1 peticiones al abrir: ["GET /api/admin/curated-profiles"]
+P1 foco: Cancelar
+P1 tras Ocultar: ["PATCH /api/admin/projects/cmy12ywu60011ucnowawjhffi","GET /api/admin/projects"]
+P1 fila Oculto: true
+P1 ejemplo-overrides muestra el proyecto: false
+P1 foco tras ocultar: Más acciones de Herramienta Interna de Métricas
+P1 reencendido: ["GET /api/curated-profiles/ejemplo-overrides","PATCH /api/admin/projects/cmy12ywu60011ucnowawjhffi","GET /api/admin/projects"]
+P1 ejemplo-overrides vuelve a mostrarlo: true
+P2 diálogo: Borrar categoría | Se borrará "Lenguajes" y también sus 5 skills. Esta acción no se puede deshacer. | 1 perfil curado excluye alguna de sus skills: Backend con ajustes manuales. No cambia lo que muestra. | Esas referencias quedan huérfanas: Revisión las marca y el constructor ofrece quitarlas. | También deja de verse donde entraba por sus tags. | Cancelar | Borrar categoría y sus 5 skills
+P2 botón confirmar: Cancelar / Borrar categoría y sus 5 skills
+P2 foco tras Cancelar: Más acciones de Lenguajes
+P2 peticiones (se esperan solo GET): ["GET /api/admin/curated-profiles"]
+P3 diálogo: Borrar perfil curado | Se borrará "Perfil dirigido" (/ejemplo-dirigido). Esta acción no se puede deshacer. Para retirarlo sin perder nada, archivalo: el link deja de funcionar y las visitas, los enlaces y las postulaciones se conservan; se puede desarchivar. | Cancelar | Archivar en su lugar | Borrar
+P3 peticiones al abrir: ["GET /api/admin/curated-profiles/cmy12ywv8001qucnoxy2ngwcw/share-links","GET /api/admin/applications"]
+P3 tras archivar: ["POST /api/admin/curated-profiles/cmy12ywv8001qucnoxy2ngwcw/archive","GET /api/admin/curated-profiles"]
+P3 sigue en Activos: false
+P3 archivedAt: "2026-12-24T05:06:55.874Z"
+P3 desarchivado por API (equivale a la pestaña Publicación): 200
+P4 diálogo: Borrar experiencia | Se borrará "Ingeniera de Datos" en Faro Demo. Esta acción no se puede deshacer. | Ningún perfil curado elige esta experiencia a mano. | También deja de verse donde entraba por sus tags. | Cancelar | Ocultar en su lugar | Borrar
+P4 Cancelar, escrituras: [] foco: Más acciones de Faro Demo
+P4 tras Borrar: ["DELETE /api/admin/experiences/cmy12ywt40008ucnoijgeez40","GET /api/admin/experiences"]
+P4 foco: Más acciones de Terracota Demo
+P4 Revisión antes/después: 1041 vs 684 bytes; hallazgos 4 -> 4
+
+
+
+## Tanda 2
+
+===== TC-61 =====
+P3 diálogo: Borrar perfil curado | Se borrará "Secciones y diseño" (/ejemplo-secciones). Esta acción no se puede deshacer. Para retirarlo sin perder nada, archivalo: el link deja de funcionar y las visitas, los enlaces y las postulaciones se conservan; se puede desarchivar. | Se pierden 11 visitas registradas. | Cancelar | Archivar en su lugar | Borrar
+P3 peticiones al abrir: ["GET /api/admin/curated-profiles/cmy12ywv2001kucnojzn3kyeo/share-links","GET /api/admin/applications"]
+P3 tras archivar: ["POST /api/admin/curated-profiles/cmy12ywv2001kucnojzn3kyeo/archive","GET /api/admin/curated-profiles"]
+P3 sigue en Activos: false
+P3 archivedAt: "2026-12-24T05:07:22.064Z"
+P3 desarchivado por API (equivale a la pestaña Publicación): 200
+P4 diálogo: Borrar experiencia | Se borrará "Desarrolladora Junior (oculta)" en Terracota Demo. Esta acción no se puede deshacer. Ya está oculto en el portafolio. | 1 perfil curado incluye esta experiencia a mano: Backend con ajustes manuales. Dejará de verse ahí. | Esas referencias quedan huérfanas: Revisión las marca y el constructor ofrece quitarlas. | También deja de verse donde entraba por sus tags. | Cancelar | Borrar
+P4 Cancelar, escrituras: [] foco: Más acciones de Terracota Demo
+P4 tras Borrar: ["DELETE /api/admin/experiences/cmy12ywt50009ucnoik3di5hc","GET /api/admin/experiences"]
+P4 foco: Más acciones de Brújula Demo
+P4 Revisión antes: {"error":0,"warning":1,"info":1} i18n.missing-translation:ejemplo-borrador, certification.expired:Technical leadership for engineering teams
+P4 Revisión después: {"error":0,"warning":3,"info":1} profile.years-mismatch:Alex Rivera Duarte, i18n.missing-translation:ejemplo-borrador, curated.orphan-reference:ejemplo-overrides, certification.expired:Technical leadership for engineering teams
+P5 menú abierto: true foco en: Duplicar
+P5 flecha abajo, foco: Borrar
+P5 Escape, menú cerrado: true foco: Más acciones de ejemplo-backend escrituras: []
+P6 menú a 375: {"left":214,"right":342,"vw":375,"scrollW":375}
+P6 diálogo a 375: {"left":23.710674285888672,"right":351.2893486022949,"vw":375,"scrollW":375}
+P6 escrituras: []
+Consola (errores): []
+
+## Notas
+- Paso 4 con Faro Demo (ningún perfil la elige): el diálogo dice «Ningún perfil curado elige esta experiencia a mano.», un solo DELETE, foco en el «Más» de Terracota Demo (la fila siguiente). Revisión después: warning 1, info 1, sin curated.orphan-reference.
+- Paso 4 con Terracota Demo (elegida a mano por ejemplo-overrides): el aviso era cierto; Revisión suma curated.orphan-reference en ejemplo-overrides (y profile.years-mismatch), como advertía el diálogo. Cancelar: 0 escrituras y foco de vuelta en «Más».
+- Paso 3 con ejemplo-dirigido (0 visitas, sin enlaces ni postulaciones): el diálogo no lista cifras; con ejemplo-secciones (11 visitas) dice «Se pierden 11 visitas registradas.». Archivado y desarchivado (la pestaña Publicación se reemplazó por POST …/unarchive).
+- Paso 5: Tab/Enter abre el menú con el foco en Duplicar, flecha abajo pasa a Borrar y Escape lo cierra con el foco en «Más acciones de ejemplo-backend», sin escrituras.
+- Paso 6 (375x812): menú y diálogo dentro de la ventana (scrollWidth 375) y 0 escrituras al cancelar. Consola sin errores.
+- No se probó con la imagen de frontend/Dockerfile (CSP) ni en Firefox.

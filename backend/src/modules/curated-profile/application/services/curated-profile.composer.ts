@@ -29,8 +29,20 @@ import {
   CuratedProfileResolution,
   toCuratedProfileOutput,
 } from '../mappers/curated-profile.mapper';
-import { PortfolioSectionsLoader } from './portfolio-sections.loader';
+import { Experience } from '../../../experience/domain/entities/experience.entity';
+import { Profile } from '../../../profile/domain/entities/profile.entity';
+import { SkillCategory } from '../../../skill/domain/entities/skill-category.entity';
+import { PortfolioSections, PortfolioSectionsLoader } from './portfolio-sections.loader';
 import { sectionsWithData } from './sections-with-data';
+
+/** Lo que lee `loadSources()`: todo el contenido que la composición necesita menos el tema. */
+export interface ComposerSources {
+  readonly profile: Profile | null;
+  /** Solo las visibles (`findAllVisible`). */
+  readonly experiences: readonly Experience[];
+  readonly skillCategories: readonly SkillCategory[];
+  readonly portfolio: PortfolioSections;
+}
 
 /**
  * Pasos 3-5 y 7 de `CLAUDE.md § ResolveCuratedProfile`: dado un perfil curado
@@ -58,21 +70,46 @@ export class CuratedProfileComposer {
 
   /**
    * Igual que `compose`, pero además devuelve las entidades de dominio ya
-   * seleccionadas (bilingües, sin resolver). Solo lo usa el preview, para detectar
-   * faltantes de traducción sin repetir la selección por tags.
+   * seleccionadas (bilingües, sin resolver). Lo usan el preview, para detectar
+   * faltantes de traducción sin repetir la selección por tags, y el inspector.
    */
   async composeWithResolution(
     curated: CuratedProfile,
     locale: Locale,
   ): Promise<{ output: CuratedProfileOutput; resolution: CuratedProfileResolution }> {
     // Lecturas en paralelo.
-    const [profile, allExperiences, allCategories, theme, portfolio] = await Promise.all([
+    const [sources, theme] = await Promise.all([
+      this.loadSources(),
+      this.resolveTheme(curated.themeId),
+    ]);
+    return this.composeFrom(sources, curated, locale, theme);
+  }
+
+  /**
+   * Las lecturas de contenido de la composición, sin el tema (D3 de
+   * `add-curated-profile-health`): perfil, experiencias visibles, categorías y las cinco
+   * secciones complementarias. Quien compone varios perfiles las lee una vez.
+   */
+  async loadSources(): Promise<ComposerSources> {
+    const [profile, experiences, skillCategories, portfolio] = await Promise.all([
       this.profiles.findOne(),
       this.experiences.findAllVisible(),
       this.skillCategories.findAll(),
-      this.resolveTheme(curated.themeId),
       this.sectionsLoader.load(),
     ]);
+    return { profile, experiences, skillCategories, portfolio };
+  }
+
+  /** Composición pura sobre lo ya leído: la misma que hace `composeWithResolution`. */
+  composeFrom(
+    sources: ComposerSources,
+    curated: CuratedProfile,
+    locale: Locale,
+    theme: Theme | null,
+  ): { output: CuratedProfileOutput; resolution: CuratedProfileResolution } {
+    const { profile, portfolio } = sources;
+    const allExperiences = sources.experiences;
+    const allCategories = sources.skillCategories;
 
     const criteria: SelectionCriteria = {
       filterTags: curated.filterTags,

@@ -21,6 +21,12 @@ type ConfirmDialogBase = {
   description: string;
   cancelLabel?: string;
   onConfirm: () => void;
+  /** Contenido debajo de la descripción, dentro de lo que se lee al abrir (D4 de `add-safe-delete-with-impact`). */
+  details?: ReactNode;
+  /** Botón neutro entre **Cancelar** y confirmar: cierra el diálogo y corre `onSelect`, nunca confirma. */
+  secondaryAction?: { label: string; onSelect: () => void; disabled?: boolean };
+  /** Confirmar no responde (ni clic ni Enter) mientras el diálogo espera un dato. */
+  confirmDisabled?: boolean;
 };
 
 /**
@@ -43,6 +49,9 @@ export function ConfirmDialog({
   description,
   cancelLabel = 'Cancelar',
   onConfirm,
+  details,
+  secondaryAction,
+  confirmDisabled = false,
   ...rest
 }: ConfirmDialogProps) {
   const destructive = rest.tone === 'destructive';
@@ -61,11 +70,34 @@ export function ConfirmDialog({
             )}
             {title}
           </AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          {details === undefined ? (
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          ) : (
+            // El detalle entra en la descripción enlazada por `aria-describedby`: se lee al abrir.
+            <AlertDialogDescription asChild>
+              <div className="flex flex-col gap-2">
+                <p>{description}</p>
+                {details}
+              </div>
+            </AlertDialogDescription>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction variant={destructive ? 'destructive' : 'default'} onClick={onConfirm}>
+          {secondaryAction && (
+            <AlertDialogAction
+              variant="outline"
+              disabled={secondaryAction.disabled}
+              onClick={secondaryAction.onSelect}
+            >
+              {secondaryAction.label}
+            </AlertDialogAction>
+          )}
+          <AlertDialogAction
+            variant={destructive ? 'destructive' : 'default'}
+            disabled={confirmDisabled}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

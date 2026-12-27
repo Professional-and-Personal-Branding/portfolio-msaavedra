@@ -1,0 +1,5 @@
+11.3 Alcance (base de comparación: a047f3a, punta de la rama del change 8 con la propuesta)
+git diff --stat -- backend/scripts frontend/src/test/setup.ts frontend/src/app frontend/src/features/navigation frontend/package.json backend/package.json package.json: vacío.
+schema.prisma: solo la línea de nextActionAt y su comentario.
+Bases: portfolio_followup_e2e, portfolio_followup_check y portfolio_followup_migrate borradas; no se tocó la base portfolio.
+Procesos en 3301 y 5174 detenidos; no se usaron 3300 ni 5173.

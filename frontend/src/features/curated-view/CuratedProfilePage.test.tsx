@@ -10,6 +10,24 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
+// relook-theme-tokens (D5): la vista pública fija el esquema de color del documento.
+describe('CuratedProfilePage — color-scheme del documento', () => {
+  afterEach(() => {
+    document.documentElement.style.colorScheme = '';
+  });
+
+  it('con ?theme=modern-light, <html> queda en light', async () => {
+    server.use(
+      http.get(`${API}/curated-profiles/:slug`, () =>
+        HttpResponse.json(makeCuratedProfile({ slug: 'demo' })),
+      ),
+    );
+    renderWithProviders(<AppRouter />, { route: '/demo?theme=modern-light' });
+    await screen.findByRole('heading', { level: 1, name: 'Ada Ejemplo' });
+    expect(document.documentElement.style.colorScheme).toBe('light');
+  });
+});
+
 // add-curated-profile-lifecycle: un link enviado no enumera a los demás, y un
 // slug anterior pasa al canónico.
 describe('CuratedProfilePage — menú y slug canónico', () => {

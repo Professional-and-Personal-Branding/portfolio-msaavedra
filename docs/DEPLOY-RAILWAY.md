@@ -149,7 +149,7 @@ El `apply` crea los servicios y Railway despliega `api` y `web` desde `main`.
 **Cómo verificar el deploy** (pestaña Deployments → logs):
 
 1. En el **build**: aparece `prisma generate` (“Generated Prisma Client”) y después `nest build`, sin errores de TypeScript.
-2. En el **pre-deploy**: `prisma migrate deploy` aplica las **15 migraciones**, en este orden: `init`, `curated_profile_lifecycle`, `retire_accent_color`, `localize_language_level`, `classify_profile_views`, `add_share_links`, `add_certification_credential`, `add_admin_session_version`, `add_application_tracking`, `add_integrations_foundation`, `add_job_posting_intake`, `order_repositories_section`, `add_github_code_evidence`, `retire_featured_repository_stars` y `add_ai_foundation` (la misma lista que `ls backend/prisma/migrations`). El log termina con «All migrations have been successfully applied». La tabla con lo que hace cada una está en [`DEPLOY-ARCHITECTURE.md` § 10](DEPLOY-ARCHITECTURE.md#10-datos-base-migraciones-y-respaldos).
+2. En el **pre-deploy**: `prisma migrate deploy` aplica las **19 migraciones**, en este orden: `init`, `curated_profile_lifecycle`, `retire_accent_color`, `localize_language_level`, `classify_profile_views`, `add_share_links`, `add_certification_credential`, `add_admin_session_version`, `add_application_tracking`, `add_integrations_foundation`, `add_job_posting_intake`, `order_repositories_section`, `add_github_code_evidence`, `retire_featured_repository_stars`, `add_ai_foundation`, `add_application_job_posting`, `add_application_next_action`, `add_curated_profile_source_job_posting` y `add_application_sent_snapshot` (la misma lista que `ls backend/prisma/migrations`). El log termina con «All migrations have been successfully applied». La tabla con lo que hace cada una está en [`DEPLOY-ARCHITECTURE.md` § 10](DEPLOY-ARCHITECTURE.md#10-datos-base-migraciones-y-respaldos).
 3. El **healthcheck** `/health` pasa y la versión entra. En los logs, JSON con `reqId`, sin contraseñas ni tokens, y la línea «Swagger deshabilitado…» (prueba de que `NODE_ENV=production` llegó).
 
 **Si falla:**
@@ -391,7 +391,7 @@ AI_MONTHLY_BUDGET_USD: "10",
 ```
 
   `AI_PROVIDER` queda en su default (`anthropic`): el proveedor `fake` está prohibido en producción y la API no arranca con él. Sin la clave, con `AI_ENABLED=true` la API **no arranca** (el log nombra `ANTHROPIC_API_KEY` sin imprimir ningún valor y queda sirviendo la versión anterior). `AI_REQUEST_TIMEOUT_MS`, `AI_MAX_CONCURRENCY` y `AI_MAX_INPUT_TOKENS` tienen defaults sensatos (60 000 ms, 2 y 50 000).
-- [ ] `railway config plan` (solo tiene que agregar esas dos variables y no tocar nada más), `railway config apply` y deploy. La migración aditiva `add_ai_foundation` (un tipo y dos tablas) **ya corrió** en el deploy que trajo el código (una de las 15 del paso 3): encender la IA no migra nada, solo cambia variables.
+- [ ] `railway config plan` (solo tiene que agregar esas dos variables y no tocar nada más), `railway config apply` y deploy. La migración aditiva `add_ai_foundation` (un tipo y dos tablas) **ya corrió** en el deploy que trajo el código (una de las 16 del paso 3): encender la IA no migra nada, solo cambia variables.
 - [ ] En `/admin/integraciones`, bloque **Inteligencia artificial**: debe decir «Activa» y «Gastado 0,00 de 10,00 USD». Pulsá **Probar conexión** (confirma que es una llamada real, de unos 0,0001 USD): la corrida queda **Exitosa**, con su costo.
 - [ ] Mirá el costo de esa petición en la Console de Anthropic: tiene que coincidir con el que muestra el panel.
 - [ ] Ejecutá **TC-54** de [`MANUAL.md`](MANUAL.md) contra Anthropic real (las pruebas del repo usan el proveedor `fake`).
@@ -447,7 +447,7 @@ curl.exe -s $SITIO/tech-lead-dotnet | Select-String 'og:title'    # el título d
 
 - [ ] Si algo no cierra: **Rollback** al despliegue anterior (72 h en Hobby). Si la versión nueva aplicó una migración, el rollback no la revierte: el código viejo tiene que funcionar con la base nueva, o hay que restaurar el dump.
 
-**Migraciones de la 1.0.0 y su riesgo.** Las 15 corren en el primer deploy, sobre una base vacía:
+**Migraciones de la 1.0.0 y su riesgo.** Las 16 corren en el primer deploy, sobre una base vacía:
 
 | Migración | Tipo | Sobre una base con datos |
 |---|---|---|
@@ -459,6 +459,8 @@ curl.exe -s $SITIO/tech-lead-dotnet | Select-String 'og:title'    # el título d
 | `add_github_code_evidence` | aditiva | una tabla que nace vacía |
 | `retire_featured_repository_stars` | **destructiva** | comprobación y respaldo antes (`DEPLOY.md` § 9.5) |
 | `add_ai_foundation` | aditiva | un tipo y dos tablas; corre en el deploy que trae el código, **no** al encender la IA |
+| `add_application_job_posting` | aditiva | dos columnas nulas (`jobPostingId` y `registrationKey`), un índice único y una clave foránea `SET NULL` en `Application`; las postulaciones existentes quedan intactas |
+| `add_application_next_action` | aditiva | una columna nula `nextActionAt` (`DATE`) en `Application`; las postulaciones existentes quedan sin próxima acción |
 
 ---
 
@@ -474,6 +476,7 @@ curl.exe -s $SITIO/tech-lead-dotnet | Select-String 'og:title'    # el título d
 | cuando haga falta | reclasificar visitas | paso 8, con dump previo |
 | mes | purgar el texto de las vacantes vencidas | `npm run job-postings:purge` (simulación) y `-- --apply`, desde la PC con `DATABASE_PUBLIC_URL`; ver abajo |
 | mes, desde mayo de 2027 | purgar la salida de la IA de más de 180 días | `npm run ai-runs:purge` y `-- --apply`, igual; no tiene purga perezosa |
+| mes, con efecto 180 días después del primer cierre posterior al deploy | vaciar la versión enviada de las postulaciones cerradas hace más de 180 días | `npm run sent-snapshots:purge` y `-- --apply`, igual; no tiene purga perezosa |
 
 **Purgas mensuales (sin servicio cron).** El texto de las vacantes ya se purga solo, de forma perezosa, al listar, leer o importar; la corrida mensual a mano cubre lo que nadie abrió. Desde la PC, con Public Access encendido y las variables solo en esa terminal:
 
@@ -484,10 +487,12 @@ $env:NODE_ENV = 'production'
 npm run job-postings:purge             # simulación: «Vacantes que se purgarían (simulación; usá --apply): N»; no escribe
 npm run job-postings:purge -- --apply  # «Vacantes purgadas: N»
 npm run ai-runs:purge                  # desde mayo de 2027: simulación; con -- --apply escribe
+npm run sent-snapshots:purge           # «Versiones enviadas que se purgarían (simulación; usá --apply): N»; con -- --apply escribe
+npm run sent-snapshots:purge -- --apply  # «Versiones enviadas purgadas: N»
 Remove-Item Env:DATABASE_URL, Env:NODE_ENV
 ```
 
-Después, apagar Public Access. Las dos purgas simulan por defecto, como `views:reclassify` e `integrations:rekey`.
+Después, apagar Public Access. Las purgas simulan por defecto, como `views:reclassify` e `integrations:rekey`.
 
 **Rotar secretos.** Cambiar `JWT_SECRET` (`railway variable set "JWT_SECRET=$s" --service api`, con `$s` generado como en el paso 3; `railway.ts` no cambia, porque `preserve()` conserva el valor) y redesplegar `api` cierra **todas** las sesiones: sirve si se sospecha que el secreto se filtró. Cambiar `ANALYTICS_SALT` hace que, desde ese momento, las mismas IP den otro `ipHash`. No rompe nada, pero corta la continuidad de visitantes únicos. Generá los valores nuevos con la función del paso 1 y guardalos en el gestor antes de pegarlos.
 
@@ -634,7 +639,7 @@ Una página para tachar en el día del deploy. Cada fila apunta al paso numerado
 
 | Hecho | Qué | Criterio de verificación |
 |---|---|---|
-| [ ] | [Paso 3](#3-servicio-api--95), «Cómo verificar el deploy»: deploy de `api` (lo lanza el `apply`) | build con `prisma generate`; pre-deploy con las **15 migraciones** y «All migrations have been successfully applied»; healthcheck en verde; en el log, «Swagger deshabilitado…» |
+| [ ] | [Paso 3](#3-servicio-api--95), «Cómo verificar el deploy»: deploy de `api` (lo lanza el `apply`) | build con `prisma generate`; pre-deploy con las **19 migraciones** y «All migrations have been successfully applied»; healthcheck en verde; en el log, «Swagger deshabilitado…» |
 | [ ] | [Paso 5](#5-servicio-web--4--95): deploy de `web` | healthcheck `/` en verde; `/health` por `web` devuelve JSON, no HTML |
 
 ### Fase 5. Datos iniciales y respaldo cero

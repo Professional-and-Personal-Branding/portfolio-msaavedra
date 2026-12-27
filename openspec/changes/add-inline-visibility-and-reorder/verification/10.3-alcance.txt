@@ -1,0 +1,6 @@
+# 10.3 Alcance
+Base: 619c571 (punta de la rama del change 5).
+git diff --stat 619c571 -- backend/prisma backend/scripts frontend/src/test/setup.ts frontend/src/app frontend/src/features/navigation frontend/package.json backend/package.json frontend/src/features/backoffice/shared/IconButton.tsx frontend/src/features/backoffice/shared/ListToolbar.tsx : vacío.
+git diff 619c571 -- backend/src/modules/experience/domain/services/sort-experiences.ts : vacío.
+La base portfolio del owner no se tocó (todas las corridas fueron contra portfolio_reorder_e2e y portfolio_reorder_check).
+portfolio_reorder_e2e y portfolio_reorder_check: borradas al terminar (ver el informe).

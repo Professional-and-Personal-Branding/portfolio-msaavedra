@@ -36,6 +36,7 @@
     "cv:lint": "tsx scripts/cv-lint.ts",
     "ai:eval": "tsx scripts/ai-eval.ts",
     "ai-runs:purge": "tsx scripts/ai-runs-purge.ts",
+    "sent-snapshots:purge": "tsx scripts/sent-snapshots-purge.ts",
     "integrations:rekey": "tsx scripts/integrations-rekey.ts",
     "integrations:sync": "ts-node --transpile-only -P tsconfig.json scripts/integrations-sync.ts",
     "openapi:export": "ts-node --transpile-only -P tsconfig.json scripts/export-openapi.ts"

@@ -21,6 +21,7 @@ export class RepositoryJobPostingReader implements JobPostingReader {
       title: posting.title,
       company: posting.company,
       language: posting.language,
+      detectedTerms: [...posting.detectedTerms],
     };
   }
 }

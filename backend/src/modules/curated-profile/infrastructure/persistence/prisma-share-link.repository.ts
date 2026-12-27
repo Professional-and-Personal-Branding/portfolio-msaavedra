@@ -4,7 +4,10 @@ import { fail, ok, Result } from '../../../../shared/domain/result';
 import { PrismaService } from '../../../../shared/infrastructure/persistence/prisma.service';
 import { NewShareLinkProps, ShareLink } from '../../domain/entities/share-link.entity';
 import { ShareCodeCollisionError } from '../../domain/errors/share-code-collision.error';
-import { ShareLinkRepository } from '../../domain/repositories/share-link.repository';
+import {
+  ActiveShareLinkCount,
+  ShareLinkRepository,
+} from '../../domain/repositories/share-link.repository';
 
 /** Fila de Prisma → entidad de dominio. */
 export function toShareLink(row: ShareLinkRow): ShareLink {
@@ -84,5 +87,17 @@ export class PrismaShareLinkRepository implements ShareLinkRepository {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     return row ? toShareLink(row) : null;
+  }
+
+  async countActiveByProfile(
+    curatedProfileIds: readonly string[],
+  ): Promise<ActiveShareLinkCount[]> {
+    if (curatedProfileIds.length === 0) return [];
+    const rows = await this.prisma.shareLink.groupBy({
+      by: ['curatedProfileId'],
+      where: { curatedProfileId: { in: [...curatedProfileIds] }, revokedAt: null },
+      _count: { _all: true },
+    });
+    return rows.map((row) => ({ curatedProfileId: row.curatedProfileId, count: row._count._all }));
   }
 }

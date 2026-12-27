@@ -104,7 +104,7 @@ export function CuratedProfileView({ slug }: CuratedProfileViewProps) {
   }
 
   return (
-    <ThemeProvider profileTokens={data?.theme?.tokens ?? null} presetSlug={url.theme}>
+    <ThemeProvider documentColorScheme profileTokens={data?.theme?.tokens ?? null} presetSlug={url.theme}>
       <SkipLink />
       <div className="relative flex min-h-screen flex-col print:hidden">
         <div aria-hidden className="pointer-events-none fixed inset-0 bg-glow" />

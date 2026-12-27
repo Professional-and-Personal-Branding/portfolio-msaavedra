@@ -1,0 +1,2 @@
+npx --no-install openspec validate add-sent-profile-snapshot --strict -> Change 'add-sent-profile-snapshot' is valid.
+npx --no-install openspec validate --all --strict -> Totals: 62 passed, 0 failed (62 items).

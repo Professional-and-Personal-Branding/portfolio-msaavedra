@@ -8,6 +8,7 @@ import type { AdminSkillCategory } from '../shared/admin-types';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { chooseFromRowMenu, confirmDelete, readyDeleteDialog } from '@/test/row-menu';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -106,12 +107,12 @@ describe('SkillsPage', () => {
     const user = userEvent.setup();
 
     await openPage();
-    await user.click(screen.getByRole('button', { name: 'Borrar categoría Lenguajes' }));
+    await chooseFromRowMenu(user, 'Lenguajes', 'Borrar');
 
-    const dialog = await screen.findByRole('alertdialog');
+    const dialog = await readyDeleteDialog();
     expect(dialog).toHaveTextContent('también sus 2 skills');
 
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar' }));
+    await confirmDelete(user, dialog);
     await waitFor(() => expect(deleted).toEqual(['cat-1']));
   });
 });
@@ -129,7 +130,7 @@ describe('SkillsPage — contador de skills', () => {
       within(screen.getByRole('region', { name: 'Lenguajes' })).getByText('2 skills'),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar categoría Metodologías' }));
+    await chooseFromRowMenu(user, 'Metodologías', 'Borrar');
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('también su 1 skill.');
   });
 });
@@ -536,7 +537,7 @@ describe('SkillsPage — búsqueda', () => {
     await openSearchable('/admin/skills?q=spring');
     const backend = screen.getByRole('region', { name: 'Backend' });
     expect(within(backend).getByText('4 skills')).toBeInTheDocument();
-    await user.click(within(backend).getByRole('button', { name: 'Borrar categoría Backend' }));
+    await chooseFromRowMenu(user, 'Backend', 'Borrar');
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('también sus 4 skills');
   });
 

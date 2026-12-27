@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConflictError, NotFoundError, ValidationError } from '../../../../../shared/domain/errors';
 import { fail, Result } from '../../../../../shared/domain/result';
-import { slugifyDraft } from '../../../../../shared/domain/slugify-draft';
+import { neutralSlugBase } from '../../../../../shared/domain/neutral-slug-base';
 import {
   JOB_POSTING_READER,
   JobPostingReader,
@@ -16,8 +16,9 @@ import {
   TagVocabularyReader,
 } from '../../../domain/repositories/tag-vocabulary.reader';
 import { AccessToken } from '../../../domain/value-objects/access-token.vo';
+import { copyProfileStructure } from '../../../domain/services/copy-profile-structure';
 import { AdminCuratedProfileOutput } from '../../dto/curated-profile.admin-output';
-import { MAX_DUPLICATE_SUFFIX } from './curated-profile-lifecycle.use-cases';
+import { findFreeSlug } from '../../services/find-free-slug';
 import { CreateCuratedProfileUseCase } from './curated-profile-admin.use-cases';
 
 export interface CreateFromJobPostingInput {
@@ -25,6 +26,8 @@ export interface CreateFromJobPostingInput {
   filterTags: readonly string[];
   title?: string;
   slug?: string;
+  /** Perfil del que se copia la estructura (D5); sin él, los valores por defecto. */
+  baseProfileId?: string;
 }
 
 /**
@@ -33,7 +36,10 @@ export interface CreateFromJobPostingInput {
  * `filterTags` deben existir en el vocabulario de los datos del owner (el mismo criterio que la
  * regla `curated.unmatched-filter-tag`), así el borrador nunca nace con un filtro vacío de
  * resultados. Nace `PRIVATE`, no enumerado y sin token: nadie lo ve hasta que el owner lo publique.
- * La vacante no se modifica y el perfil no guarda ningún vínculo con ella (D21).
+ * La vacante no se modifica; el perfil sí guarda su id en `sourceJobPostingId` (D1 de
+ * `add-intake-smart-defaults`). Con `baseProfileId` hereda la estructura de otro perfil con
+ * `copyProfileStructure` (la misma función de duplicar), nunca sus textos ni su visibilidad. El
+ * slug es neutro (`neutralSlugBase`): sale del puesto o de la tecnología, nunca de la empresa.
  */
 @Injectable()
 export class CreateCuratedProfileFromJobPostingUseCase {
@@ -67,7 +73,30 @@ export class CreateCuratedProfileFromJobPostingUseCase {
       );
     }
 
-    const slug = input.slug ?? (await this.freeSlug(slugifyDraft(posting.company, posting.title)));
+    let structure: ReturnType<typeof copyProfileStructure> = {
+      includeIds: [],
+      excludeIds: [],
+      themeId: null,
+      themeOverrides: null,
+      layout: 'classic',
+      sectionsOrder: [],
+      sectionsHidden: [],
+    };
+    if (input.baseProfileId !== undefined) {
+      const base = await this.repo.findById(input.baseProfileId);
+      if (!base) {
+        return fail(new ValidationError('El perfil base ya no existe', ['baseProfileId']));
+      }
+      structure = copyProfileStructure(base);
+    }
+
+    const slug =
+      input.slug ??
+      (await findFreeSlug(
+        this.repo,
+        neutralSlugBase({ title: posting.title, company: posting.company, tags }),
+        { includeBase: true },
+      ));
     if (slug === null) {
       return fail(
         new ConflictError('Perfil curado', 'no hay un slug libre para este borrador; indicá uno'),
@@ -83,28 +112,13 @@ export class CreateCuratedProfileFromJobPostingUseCase {
       roleType: null,
       techFocus: null,
       filterTags: [...tags],
-      includeIds: [],
-      excludeIds: [],
-      themeId: null,
-      themeOverrides: null,
-      layout: 'classic',
-      sectionsOrder: [],
-      sectionsHidden: [],
+      ...structure,
       visibility: 'PRIVATE',
       listed: false,
       accessToken: AccessToken.none(),
+      sourceJobPostingId: posting.id,
     };
     // El mismo camino que crear a mano: validación de dominio y slug único (alias incluidos).
     return this.createProfile.execute(props);
-  }
-
-  /** La base y, si está ocupada, `-2` … `-50` (el mismo límite que duplicar). */
-  private async freeSlug(base: string): Promise<string | null> {
-    if (!(await this.repo.existsBySlug(base))) return base;
-    for (let suffix = 2; suffix <= MAX_DUPLICATE_SUFFIX; suffix += 1) {
-      const candidate = `${base}-${suffix}`;
-      if (!(await this.repo.existsBySlug(candidate))) return candidate;
-    }
-    return null;
   }
 }

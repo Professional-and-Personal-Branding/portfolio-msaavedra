@@ -122,9 +122,10 @@ describe('RevisionPage', () => {
       ...adminHandlers,
     );
     await open();
+    // `curated.no-experiences` se corrige en la pestaña Selección (D11 de `add-curated-profile-health`).
     expect(await screen.findByRole('link', { name: 'Abrir tech-lead' })).toHaveAttribute(
       'href',
-      '/admin/perfiles/cp-9',
+      '/admin/perfiles/cp-9?tab=seleccion',
     );
   });
 
@@ -200,7 +201,7 @@ describe('RevisionPage', () => {
     await open();
     const [nav] = screen.getAllByRole('navigation', { name: 'Secciones' });
     await waitFor(() =>
-      expect(within(nav!).getByRole('link', { name: 'Revisión' })).toHaveAttribute(
+      expect(within(nav!).getByRole('link', { name: /^Revisión/ })).toHaveAttribute(
         'aria-current',
         'page',
       ),

@@ -1,0 +1,4 @@
+git diff --stat desde la punta del change 12 (merge-base con feat/add-dashboard-profile-filter) sobre backend/scripts, application-tracking, frontend/.../applications, setup.ts, frontend/src/app, navigation, package.json (x2), cv-data.json y docs/examples: vacío.
+backend/prisma: solo schema.prisma y la migración 20261225090000_add_curated_profile_source_job_posting.
+modules/job-posting: puerto, adaptador, job-posting.use-cases(.spec).ts, el movimiento de compute-tag-coverage y la descripción de suggestedSlugBase en job-posting.response.ts (Swagger).
+Base portfolio del owner: sin escrituras (todo contra portfolio_intake_*).

@@ -1,9 +1,16 @@
-import { Info, Languages } from 'lucide-react';
+import { Info, Languages, Sparkles } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Button } from '@/shared/components/ui/button';
 import type { Locale } from '@/shared/i18n/locale';
 import type { MissingTranslation, PreviewCuratedProfile } from '@/shared/types/portfolio';
 import { es } from '../shared/admin-types';
 import { editableText } from '../portada/language-form';
 import { useLanguages } from '../portada/use-portada-api';
+import { stateText } from '../integrations/ai-text';
+import { useAiUsage } from '../integrations/use-ai-usage-api';
+import { MAX_TRANSLATION_ITEMS, TRANSLATION_TEXT } from './translation-assist-text';
+import { TranslationAssistDialog } from './TranslationAssistDialog';
+import type { TranslationItemRef } from './use-translation-assist-api';
 
 const ENTITY_LABELS: Record<MissingTranslation['entity'], string> = {
   curatedProfile: 'Perfil curado',
@@ -82,6 +89,10 @@ interface MissingTranslationsNoticeProps {
   locale: Locale;
   /** El dato mostrado es del idioma anterior y el nuevo todavía carga. */
   pending: boolean;
+  /** Perfil curado abierto: el diálogo de traducción se reinicia al cambiar de perfil. */
+  curatedProfileId?: string;
+  /** El constructor tiene cambios sin guardar: la IA lee lo guardado, así que no se propone (D14). */
+  isDirty?: boolean;
 }
 
 /**
@@ -93,8 +104,13 @@ export function MissingTranslationsNotice({
   data,
   locale,
   pending,
+  curatedProfileId,
+  isDirty = false,
 }: MissingTranslationsNoticeProps) {
   const lang = locale.toUpperCase();
+  const usage = useAiUsage();
+  const reasonId = useId();
+  const [assistOpen, setAssistOpen] = useState(false);
 
   if (!data || pending) {
     return (
@@ -127,6 +143,28 @@ export function MissingTranslationsNotice({
     entity,
     items: missing.filter((item) => item.entity === entity),
   })).filter((group) => group.items.length > 0);
+
+  // La asistencia solo aparece con la IA encendida (con un error o cargando, tampoco): apagada, el
+  // aviso queda igual que siempre (D14).
+  const assist = usage.data?.enabled === true && locale === 'en';
+  const blockedText =
+    usage.data && (usage.data.state === 'EXHAUSTED' || usage.data.state === 'PROVIDER_BLOCKED')
+      ? stateText(usage.data)
+      : null;
+  const reasons = [isDirty ? TRANSLATION_TEXT.dirty : null, blockedText].filter(
+    (reason): reason is string => reason !== null,
+  );
+  // El preview nombra al perfil curado como `preview`: para el servidor es el id guardado (D14). Sin id
+  // (un perfil nuevo, sin guardar) sus campos no se proponen.
+  const orderedItems = groups.flatMap((group) =>
+    group.items.flatMap<TranslationItemRef>(({ entity, id, field }) =>
+      entity !== 'curatedProfile'
+        ? [{ entity, id, field }]
+        : curatedProfileId
+          ? [{ entity, id: curatedProfileId, field }]
+          : [],
+    ),
+  );
 
   return (
     <div
@@ -161,6 +199,34 @@ export function MissingTranslationsNotice({
           </ul>
         </div>
       ))}
+      {assist && (
+        <div className="flex flex-col items-start gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={reasons.length > 0}
+            aria-describedby={reasons.length > 0 ? reasonId : undefined}
+            onClick={() => setAssistOpen(true)}
+          >
+            <Sparkles aria-hidden />
+            {TRANSLATION_TEXT.button}
+          </Button>
+          {reasons.length > 0 && (
+            <p id={reasonId} className="text-text-dim">
+              {reasons.join('. ')}
+            </p>
+          )}
+        </div>
+      )}
+      {assistOpen && (
+        <TranslationAssistDialog
+          key={curatedProfileId}
+          items={orderedItems.slice(0, MAX_TRANSLATION_ITEMS)}
+          total={orderedItems.length}
+          onClose={() => setAssistOpen(false)}
+        />
+      )}
     </div>
   );
 }

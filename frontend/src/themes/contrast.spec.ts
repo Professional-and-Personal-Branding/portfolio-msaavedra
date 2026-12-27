@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { AA_TEXT, accentInk, contrastRatio, parseHex, textDim } from './contrast';
+import {
+  AA_NON_TEXT,
+  AA_TEXT,
+  accentInk,
+  borderStrong,
+  contrastRatio,
+  parseHex,
+  textDim,
+} from './contrast';
 import { tokensToCssVars } from './css-vars';
 import { THEME_PRESETS } from './presets';
+import { paperTokens } from './presets/paper';
 import { DEFAULT_TOKENS, mergeTokens } from './tokens';
 
 /** Acentos de los perfiles del owner (`audit/contrast-tokens.md`), todos sobre `modern-dark`. */
@@ -150,3 +159,102 @@ function hueOf(hex: string): [number] {
   else h = (r - g) / d + 4;
   return [(h * 60 + 360) % 360];
 }
+
+const worst = (color: string, surfaces: string[]) =>
+  Math.min(...surfaces.map((s) => contrastRatio(color, s)));
+
+describe('borderStrong (relook-theme-tokens, D1 y D2)', () => {
+  it('un borde que ya cumple no cambia', () => {
+    expect(borderStrong('#6b7280', '#0f172a', ['#f8fafc', '#ffffff', '#ffffff'])).toBe('#6b7280');
+  });
+
+  it('modern-dark: un gris entre border y text con >= 3:1', () => {
+    const { colors } = DEFAULT_TOKENS;
+    const strong = borderStrong(colors.border, colors.text, surfacesOf(DEFAULT_TOKENS));
+    expect(strong).not.toBe(colors.border);
+    expect(worst(strong, surfacesOf(DEFAULT_TOKENS))).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    expect(contrastRatio(strong, colors.bg)).toBeLessThan(contrastRatio(colors.text, colors.bg));
+  });
+
+  it('sin mezcla posible (todo blanco) cae a #0a0e1a', () => {
+    const white = ['#ffffff', '#ffffff', '#ffffff'];
+    expect(borderStrong('#f1f5f9', '#ffffff', white)).toBe('#0a0e1a');
+  });
+
+  it('con fondos claros y oscuros mezclados devuelve el mejor valor posible (límite conocido)', () => {
+    const mixed = ['#000000', '#808080', '#ffffff'];
+    const strong = borderStrong('#808080', '#808080', mixed);
+    const options = ['#808080', '#0a0e1a', '#ffffff'];
+    const best = Math.max(...options.map((o) => worst(o, mixed)));
+    expect(worst(strong, mixed)).toBeCloseTo(best, 5);
+  });
+
+  it('un color ilegible se devuelve tal cual', () => {
+    expect(borderStrong('rojo', '#fff', ['#000'])).toBe('rojo');
+  });
+});
+
+describe('--t-border-strong y derivados nuevos: contraste por construcción', () => {
+  const borderOf = (tokens: typeof DEFAULT_TOKENS) => tokensToCssVars(tokens)['--t-border-strong'];
+
+  for (const preset of THEME_PRESETS) {
+    it(`preset ${preset.slug}: borde fuerte >= 3:1 y --t-border intacto`, () => {
+      expect(worst(borderOf(preset.tokens), surfacesOf(preset.tokens))).toBeGreaterThanOrEqual(
+        AA_NON_TEXT,
+      );
+      expect(tokensToCssVars(preset.tokens)['--t-border']).toBe(preset.tokens.colors.border);
+    });
+  }
+
+  it('hoja de papel: borde fuerte >= 3:1 contra blanco', () => {
+    const paper = paperTokens(DEFAULT_TOKENS);
+    expect(contrastRatio(borderOf(paper), '#ffffff')).toBeGreaterThanOrEqual(AA_NON_TEXT);
+  });
+
+  it('overrides adversos', () => {
+    const adversos = [
+      { border: '#0a0e1a' },
+      { bg: '#ffffff', bgSoft: '#ffffff', card: '#ffffff', border: '#f1f5f9', text: '#ffffff' },
+      { bg: '#f8fafc', bgSoft: '#f1f5f9', card: '#ffffff', border: '#f8fafc' },
+      { text: '#0a0e1a' },
+    ];
+    for (const colors of adversos) {
+      const tokens = mergeTokens(DEFAULT_TOKENS, { colors });
+      const strong = borderOf(tokens);
+      // Texto igual al fondo: el respaldo elige entre text, #0a0e1a y #ffffff el mejor posible.
+      const best = Math.max(
+        ...[tokens.colors.text, '#0a0e1a', '#ffffff'].map((c) => worst(c, surfacesOf(tokens))),
+      );
+      expect(worst(strong, surfacesOf(tokens))).toBeGreaterThanOrEqual(
+        Math.min(AA_NON_TEXT, best - 1e-9),
+      );
+    }
+  });
+
+  const tintAndRaised = (tokens: typeof DEFAULT_TOKENS) => {
+    const vars = tokensToCssVars(tokens);
+    return { vars, extra: [vars['--t-accent-tint'], vars['--t-surface-raised']] };
+  };
+
+  for (const preset of THEME_PRESETS) {
+    it(`preset ${preset.slug}: tinta del acento >= 4,5:1 sobre tinte y elevada; dim, success y danger sobre la elevada`, () => {
+      const { vars, extra } = tintAndRaised(preset.tokens);
+      for (const surface of extra) {
+        expect(contrastRatio(vars['--t-accent-ink'], surface)).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+      const raised = vars['--t-surface-raised'];
+      expect(contrastRatio(vars['--t-text-dim'], raised)).toBeGreaterThanOrEqual(AA_TEXT);
+      expect(contrastRatio(vars['--t-success-ink'], raised)).toBeGreaterThanOrEqual(AA_TEXT);
+      expect(contrastRatio(vars['--t-danger-ink'], raised)).toBeGreaterThanOrEqual(AA_TEXT);
+    });
+  }
+
+  for (const [slug, accent] of Object.entries(PROFILE_ACCENTS)) {
+    it(`perfil ${slug} (${accent}): tinta sobre tinte y elevada >= 4,5:1`, () => {
+      const { vars, extra } = tintAndRaised(mergeTokens(DEFAULT_TOKENS, { colors: { accent } }));
+      for (const surface of extra) {
+        expect(contrastRatio(vars['--t-accent-ink'], surface)).toBeGreaterThanOrEqual(AA_TEXT);
+      }
+    });
+  }
+});

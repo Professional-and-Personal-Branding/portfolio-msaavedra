@@ -5,6 +5,7 @@ import { GetExperienceByIdUseCase } from './get-experience-by-id.use-case';
 import { ListExperiencesUseCase } from './list-experiences.use-case';
 
 const writeStubs = () => ({
+  applyOrder: jest.fn(),
   findAll: jest.fn(),
   findById: jest.fn(),
   create: jest.fn(),

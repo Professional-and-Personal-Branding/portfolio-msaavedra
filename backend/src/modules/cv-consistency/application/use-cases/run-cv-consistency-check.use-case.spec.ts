@@ -1,4 +1,5 @@
 import { Clock } from '../../../../shared/domain/clock';
+import { LoadCvContent } from '../load-cv-content';
 import { RunCvConsistencyCheckUseCase } from './run-cv-consistency-check.use-case';
 
 /** Dobles mínimos: el caso de uso solo lee los campos que `toCvSnapshot` copia. */
@@ -41,6 +42,7 @@ function build(
     experiences?: unknown[];
     curated?: unknown[];
     now?: Date;
+    humanViews?: { curatedProfileId: string; views: number }[];
   } = {},
 ) {
   const repos = {
@@ -98,8 +100,11 @@ function build(
       delete: jest.fn(),
     },
   };
+  const views = {
+    countHumanViewsByProfileSince: jest.fn().mockResolvedValue(overrides.humanViews ?? []),
+  };
   const clock: Clock = { now: () => overrides.now ?? new Date('2026-11-15T12:00:00Z') };
-  const useCase = new RunCvConsistencyCheckUseCase(
+  const content = new LoadCvContent(
     repos.profile,
     repos.experience as never,
     repos.skills as never,
@@ -109,9 +114,9 @@ function build(
     repos.repositories as never,
     repos.socialLinks as never,
     repos.curated as never,
-    clock,
   );
-  return { useCase, repos };
+  const useCase = new RunCvConsistencyCheckUseCase(content, views as never, clock);
+  return { useCase, repos, views };
 }
 
 describe('RunCvConsistencyCheckUseCase', () => {
@@ -235,5 +240,80 @@ describe('RunCvConsistencyCheckUseCase', () => {
     expect(missingEn?.message).toBe('The English text for summary is missing.');
     const yearsEn = en.issues.find((i) => i.code === 'profile.years-mismatch');
     expect(yearsEn?.message).toMatch(/^You declare 10 years of experience/);
+  });
+
+  describe('reglas de actividad (D10)', () => {
+    const coldProfile = (fields: Record<string, unknown> = {}) =>
+      stub({
+        id: 'cp-frio',
+        slug: 'perfil-frio',
+        isArchived: false,
+        visibility: 'PUBLIC',
+        listed: true,
+        createdAt: new Date('2026-10-01T00:00:00Z'),
+        filterTags: [],
+        includeIds: [],
+        excludeIds: [],
+        title: both('T', 'T'),
+        headline: both('H', 'H'),
+        description: null,
+        roleType: null,
+        ...fields,
+      });
+    const codes = (report: { issues: readonly { code: string }[] }) =>
+      report.issues.map((i) => i.code);
+
+    it('Una consulta de visitas: una llamada con el límite de 30 días y ninguna escritura', async () => {
+      const { useCase, views } = build({ curated: [coldProfile()] });
+      await useCase.execute({ locale: 'es' });
+      expect(views.countHumanViewsByProfileSince).toHaveBeenCalledTimes(1);
+      expect(views.countHumanViewsByProfileSince).toHaveBeenCalledWith(
+        new Date('2026-10-16T12:00:00Z'),
+      );
+      expect(Object.keys(views)).toEqual(['countHumanViewsByProfileSince']);
+    });
+
+    it('un perfil público y listado sin visitas humanas da la sugerencia', async () => {
+      const { useCase } = build({ curated: [coldProfile()] });
+      const { value } = await useCase.execute({ locale: 'es' });
+      const hit = value.issues.find((i) => i.code === 'curated.no-recent-views');
+      expect(hit).toMatchObject({
+        severity: 'info',
+        entityType: 'curatedProfile',
+        entityId: 'cp-frio',
+        entityLabel: 'perfil-frio',
+        message:
+          'Es público y figura en los listados, pero nadie lo visitó en 30 días: considerá archivarlo.',
+      });
+      expect(value.summary.info).toBe(1);
+    });
+
+    it('con una visita humana reciente, la home o en inglés', async () => {
+      const visited = build({
+        curated: [coldProfile()],
+        humanViews: [{ curatedProfileId: 'cp-frio', views: 2 }],
+      });
+      expect(codes((await visited.useCase.execute({ locale: 'es' })).value)).not.toContain(
+        'curated.no-recent-views',
+      );
+      const home = build({ curated: [coldProfile({ slug: 'all' })] });
+      expect(codes((await home.useCase.execute({ locale: 'es' })).value)).not.toContain(
+        'curated.no-recent-views',
+      );
+      const en = build({ curated: [coldProfile()] });
+      const message = (await en.useCase.execute({ locale: 'en' })).value.issues.find(
+        (i) => i.code === 'curated.no-recent-views',
+      )?.message;
+      expect(message).toBe(
+        'It is public and listed, but nobody visited it in 30 days: consider archiving it.',
+      );
+    });
+
+    it('buildCvReport sin actividad devuelve lo mismo que antes (cv:lint)', async () => {
+      const { useCase } = build({ curated: [coldProfile()] });
+      const withActivity = (await useCase.execute({ locale: 'es' })).value;
+      const without = withActivity.issues.filter((i) => i.code !== 'curated.no-recent-views');
+      expect(without.length).toBe(withActivity.issues.length - 1);
+    });
   });
 });

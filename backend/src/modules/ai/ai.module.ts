@@ -132,7 +132,8 @@ import { PrismaAiRunRepository } from './infrastructure/persistence/prisma-ai-ru
     GetAiUsageUseCase,
     RunAiSmokeTestUseCase,
   ],
-  // Los casos de uso de IA de cada feature (módulos dueños del dato) reciben el runner por token.
-  exports: [AI_TASK_RUNNER],
+  // Los casos de uso de IA de cada feature (módulos dueños del dato) reciben el runner por token y,
+  // para saber cuánto queda del tope, el mismo caso de uso que alimenta el panel de uso.
+  exports: [AI_TASK_RUNNER, GetAiUsageUseCase],
 })
 export class AiModule {}

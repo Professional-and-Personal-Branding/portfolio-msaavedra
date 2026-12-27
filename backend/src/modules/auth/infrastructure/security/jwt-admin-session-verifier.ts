@@ -17,13 +17,18 @@ export class JwtAdminSessionVerifier implements AdminSessionVerifier {
 
   async isAdminSession(token: string): Promise<boolean> {
     try {
-      const payload = await this.jwt.verifyAsync<{ sub?: unknown; sv?: unknown }>(token, {
+      const payload = await this.jwt.verifyAsync<{
+        sub?: unknown;
+        sv?: unknown;
+        exp?: unknown;
+      }>(token, {
         algorithms: ['HS256'],
       });
       if (typeof payload?.sub !== 'string' || payload.sub.length === 0) return false;
       const admin = await this.getCurrentAdmin.execute({
         id: payload.sub,
         sessionVersion: payload.sv,
+        expiresAt: payload.exp,
       });
       return admin.ok;
     } catch {

@@ -42,6 +42,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     const result = await this.getCurrentAdmin.execute({
       id: payload.sub,
       sessionVersion: payload.sv,
+      expiresAt: payload.exp,
     });
     if (!result.ok) throw new UnauthorizedException('Sesión inválida');
     return result.value;

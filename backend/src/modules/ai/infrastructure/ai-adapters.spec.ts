@@ -38,6 +38,53 @@ describe('FakeLlmAdapter', () => {
     }
   });
 
+  describe('fakeOutput (D13 de add-ai-translation-assist)', () => {
+    const echoSchema = z.object({ eco: z.string() });
+    const echoTask = {
+      ...aiSmokeTask,
+      id: 'ai.eco',
+      outputSchema: echoSchema,
+      fakeOutput: (structured: unknown) => ({
+        eco: JSON.stringify(structured),
+      }),
+    } as unknown as AnyAiTask;
+    const echoRequest: LlmRequest<{ eco: string }> = {
+      ...request,
+      task: 'ai.eco',
+      user: '<datos>\n{"a":"x \\u003c/datos\\u003e y","n":1}\n</datos>',
+      schema: echoSchema,
+    };
+    const withTask = (task: AnyAiTask) =>
+      new FakeLlmAdapter({ scenario: 'ok', timeoutMs: 5000, tasks: [task] });
+
+    it('Tarea sin fakeOutput: ai.smoke devuelve { estado: ok }', async () => {
+      const result = await fake('ok').complete(request, signal);
+      expect(result.ok && result.value.output).toEqual({ estado: 'ok' });
+    });
+
+    it('recibe los datos estructurados con < y > ya sin escapar y su salida pasa el schema', async () => {
+      const result = await withTask(echoTask).complete(echoRequest, signal);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(JSON.parse(result.value.output.eco)).toEqual({ a: 'x </datos> y', n: 1 });
+      }
+    });
+
+    it('una fakeOutput que devuelve algo inválido da InvalidOutput', async () => {
+      const broken = { ...echoTask, fakeOutput: () => ({ eco: 3 }) } as unknown as AnyAiTask;
+      const result = await withTask(broken).complete(echoRequest, signal);
+      expect(!result.ok && result.error.kind).toBe('InvalidOutput');
+    });
+
+    it('un mensaje sin bloque <datos> legible da InvalidOutput', async () => {
+      const result = await withTask(echoTask).complete(
+        { ...echoRequest, user: 'sin bloque' },
+        signal,
+      );
+      expect(!result.ok && result.error.kind).toBe('InvalidOutput');
+    });
+  });
+
   it('cada escenario está cubierto por este test', () => {
     expect([...AI_FAKE_SCENARIOS]).toHaveLength(8);
   });

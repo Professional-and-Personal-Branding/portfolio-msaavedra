@@ -1,0 +1,65 @@
+# Línea base (antes de cambiar código) · 2026-12-26 · build de la F1 (3155e5e+F1) con vite preview, base portfolio_relook_f2_check
+
+## perf:budget
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-CguhxxK1.js | módulo | 150.3 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.5** |
+
+Presupuesto: 155 KB.
+
+
+## perf:check emulación por defecto (PERF_CHECK_RUNS=5, mín 85)
+profile.mobile-run3: Performance 96 · Accessibility 100 · Best Practices 96 · SEO 91
+profile.mobile-run4: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+profile.mobile-run5: Performance 96 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run1: Performance 96 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run2: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run3: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run4: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run5: Performance 96 · Accessibility 100 · Best Practices 96 · SEO 91
+admin-login.mobile-run1: Performance 90 · Accessibility 100 · Best Practices 96 · SEO 58
+
+# perf:check · lighthouse@13.5.0 · mobile
+
+Base: http://localhost:5184 · 2026-12-26T17:22:16.957Z · 5 corrida(s) por página pública · umbral Performance 85, resto 90
+
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 94 | 100 | 100 | 92 | 2.9 s | 0 ms | 0.001 | 189 |
+| /tech-lead-dotnet | 5 | 94 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.094 | 178 |
+| /tech-lead-dotnet?lang=en&theme=modern-dark&layout=sidebar | 5 | 94 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.094 | 178 |
+| /admin/login (SEO y Perf informativos) | 1 | 90 | 100 | 96 | 58 | 3.3 s | 0 ms | 0.000 | 312 |
+
+Performance por corrida: home [94, 94, 94, 94, 94] · profile [94, 94, 96, 94, 96] · profile-en-dark-sidebar [96, 94, 94, 94, 96] · admin-login [90]
+
+Todas las medianas cumplen el umbral.
+
+
+## perf:check 375x812 (copia del script con --screenEmulation.*)
+profile.mobile-run3: Performance 93 · Accessibility 100 · Best Practices 96 · SEO 91
+profile.mobile-run4: Performance 96 · Accessibility 100 · Best Practices 96 · SEO 91
+profile.mobile-run5: Performance 96 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run1: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run2: Performance 96 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run3: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run4: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+profile-en-dark-sidebar.mobile-run5: Performance 94 · Accessibility 100 · Best Practices 96 · SEO 91
+admin-login.mobile-run1: Performance 89 · Accessibility 100 · Best Practices 96 · SEO 58
+
+# perf:check · lighthouse@13.5.0 · mobile
+
+Base: http://localhost:5184 · 2026-12-26T17:25:45.042Z · 5 corrida(s) por página pública · umbral Performance 85, resto 90
+
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 94 | 100 | 100 | 92 | 2.9 s | 0 ms | 0.001 | 189 |
+| /tech-lead-dotnet | 5 | 95 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.098 | 178 |
+| /tech-lead-dotnet?lang=en&theme=modern-dark&layout=sidebar | 5 | 94 | 100 | 96 | 91 | 2.6 s | 0 ms | 0.098 | 178 |
+| /admin/login (SEO y Perf informativos) | 1 | 89 | 100 | 96 | 58 | 3.5 s | 0 ms | 0.000 | 312 |
+
+Performance por corrida: home [94, 94, 94, 94, 94] · profile [95, 93, 93, 96, 96] · profile-en-dark-sidebar [94, 96, 94, 94, 94] · admin-login [89]
+
+Todas las medianas cumplen el umbral.
+

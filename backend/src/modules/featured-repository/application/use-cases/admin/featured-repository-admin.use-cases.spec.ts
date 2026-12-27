@@ -1,4 +1,8 @@
-import { ConflictError, ValidationError } from '../../../../../shared/domain/errors';
+import {
+  ConflictError,
+  ValidationError,
+  ReorderMismatchError,
+} from '../../../../../shared/domain/errors';
 import {
   FeaturedRepository,
   NewFeaturedRepositoryProps,
@@ -10,6 +14,7 @@ import {
   DeleteFeaturedRepositoryUseCase,
   GetFeaturedRepositoryAdminUseCase,
   ListAllFeaturedRepositoriesUseCase,
+  ReorderFeaturedRepositoriesUseCase,
   UpdateFeaturedRepositoryUseCase,
 } from './featured-repository-admin.use-cases';
 
@@ -30,6 +35,7 @@ function repoWith(
   const store = [...items];
   return {
     store,
+    applyOrder: jest.fn().mockResolvedValue(true),
     findAllVisible: jest.fn(),
     findAll: jest.fn().mockImplementation(() => Promise.resolve([...store])),
     findById: jest
@@ -179,5 +185,43 @@ describe('casos de uso de administración de repositorios destacados', () => {
     const again = await uc.execute({ id: 'r1' });
     expect(again.ok).toBe(false);
     if (!again.ok) expect(again.error).toBeInstanceOf(FeaturedRepositoryNotFoundError);
+  });
+});
+
+describe('ReorderFeaturedRepositoriesUseCase (spec admin reordenamiento)', () => {
+  function build(): { useCase: ReorderFeaturedRepositoriesUseCase; applyOrder: jest.Mock } {
+    const applyOrder = jest.fn().mockResolvedValue(true);
+    const repo = {
+      ...repoWith([existing('r1'), existing('r2', { url: 'https://github.com/o/r2' })]),
+      applyOrder,
+    };
+    return { useCase: new ReorderFeaturedRepositoriesUseCase(repo), applyOrder };
+  }
+
+  it('permutación válida: llama a applyOrder con los ids en orden y devuelve ok', async () => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids: ['r2', 'r1'] });
+    expect(result.ok).toBe(true);
+    expect(applyOrder).toHaveBeenCalledWith(['r2', 'r1']);
+  });
+
+  it.each([
+    ['falta uno', ['r1']],
+    ['sobra uno', ['r1', 'r2', 'x']],
+    ['repetido', ['r1', 'r1']],
+  ])('%s: ReorderMismatchError sin llamar a applyOrder', async (_caso, ids) => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+    expect(applyOrder).not.toHaveBeenCalled();
+  });
+
+  it('applyOrder en false (un ítem desapareció): ReorderMismatchError', async () => {
+    const { useCase, applyOrder } = build();
+    applyOrder.mockResolvedValueOnce(false);
+    const result = await useCase.execute({ ids: ['r1', 'r2'] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
   });
 });

@@ -1,4 +1,4 @@
-import { ValidationError } from '../../../../../shared/domain/errors';
+import { ValidationError, ReorderMismatchError } from '../../../../../shared/domain/errors';
 import { NewSocialLinkProps, SocialLink } from '../../../domain/entities/social-link.entity';
 import { SocialLinkNotFoundError } from '../../../domain/errors/social-link-not-found.error';
 import { SocialLinkRepository } from '../../../domain/repositories/social-link.repository';
@@ -7,6 +7,7 @@ import {
   DeleteSocialLinkUseCase,
   GetSocialLinkAdminUseCase,
   ListAllSocialLinksUseCase,
+  ReorderSocialLinksUseCase,
   UpdateSocialLinkUseCase,
 } from './social-link-admin.use-cases';
 
@@ -26,6 +27,7 @@ function repoWith(items: SocialLink[]): SocialLinkRepository & { store: SocialLi
   const store = [...items];
   return {
     store,
+    applyOrder: jest.fn().mockResolvedValue(true),
     findAllVisible: jest.fn(),
     findAll: jest.fn().mockImplementation(() => Promise.resolve([...store])),
     findById: jest
@@ -114,5 +116,40 @@ describe('SocialLink admin use cases (spec admin-content-management)', () => {
     const again = await new DeleteSocialLinkUseCase(repo).execute({ id: 'v' });
     expect(again.ok).toBe(false);
     if (!again.ok) expect(again.error).toBeInstanceOf(SocialLinkNotFoundError);
+  });
+});
+
+describe('ReorderSocialLinksUseCase (spec admin reordenamiento)', () => {
+  function build(): { useCase: ReorderSocialLinksUseCase; applyOrder: jest.Mock } {
+    const applyOrder = jest.fn().mockResolvedValue(true);
+    const repo = { ...repoWith([hidden, shown]), applyOrder };
+    return { useCase: new ReorderSocialLinksUseCase(repo), applyOrder };
+  }
+
+  it('permutación válida: llama a applyOrder con los ids en orden y devuelve ok', async () => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids: ['v', 'h'] });
+    expect(result.ok).toBe(true);
+    expect(applyOrder).toHaveBeenCalledWith(['v', 'h']);
+  });
+
+  it.each([
+    ['falta uno', ['h']],
+    ['sobra uno', ['h', 'v', 'x']],
+    ['repetido', ['h', 'h']],
+  ])('%s: ReorderMismatchError sin llamar a applyOrder', async (_caso, ids) => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+    expect(applyOrder).not.toHaveBeenCalled();
+  });
+
+  it('applyOrder en false (un ítem desapareció): ReorderMismatchError', async () => {
+    const { useCase, applyOrder } = build();
+    applyOrder.mockResolvedValueOnce(false);
+    const result = await useCase.execute({ ids: ['h', 'v'] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
   });
 });

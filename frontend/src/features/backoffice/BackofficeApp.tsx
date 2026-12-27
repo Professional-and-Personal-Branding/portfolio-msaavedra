@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
 import { LoginPage } from './auth/LoginPage';
 import { RequireSession } from './auth/RequireSession';
+import { installReauthMiddleware } from './auth/reauth-middleware';
 import { AccountPage } from './account/AccountPage';
 import { ApplicationsPage } from './applications/ApplicationsPage';
 import { DashboardPage } from './dashboard/DashboardPage';
@@ -17,6 +18,9 @@ import { RevisionPage } from './revision/RevisionPage';
 import { AdminLayout, AdminShell } from './shared/AdminShell';
 import { NotFoundScreen } from './shared/NotFoundScreen';
 import { SkillsPage } from './skills/SkillsPage';
+
+// Una sola vez, al cargar el chunk del panel: el reintento de PATCH y PUT vive en el transporte (D6).
+installReauthMiddleware();
 
 /** Rutas del backoffice, montadas bajo `/admin/*` con carga diferida. */
 export function BackofficeApp() {

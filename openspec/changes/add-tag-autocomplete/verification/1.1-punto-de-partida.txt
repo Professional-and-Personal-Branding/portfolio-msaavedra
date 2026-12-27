@@ -1,0 +1,32 @@
+# 1.1 punto de partida
+## lint
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+## typecheck
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+## test
+ Test Files  137 passed (137)
+      Tests  1846 passed (1846)
+   Start at  02:41:49
+   Duration  100.48s (tests 68%, environment 19%, import 8%, setup 3%, transform 2%)
+
+    Isolate  137 workers spawned · ~1.53s startup each (spawn + environment, per file)
+             at least ~7.58s faster with isolate: false — reuses workers across files instead of one per file
+
+## build
+dist/assets/BackofficeApp-CXWPasRl.js       439.15 kB │ gzip: 123.14 kB
+dist/assets/index-HniLrujM.js               485.69 kB │ gzip: 151.75 kB
+
+[32m✓ built in 342ms[39m
+## perf:budget
+| /assets/index-HniLrujM.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+

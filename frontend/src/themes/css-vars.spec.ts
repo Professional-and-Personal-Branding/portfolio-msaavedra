@@ -25,6 +25,15 @@ describe('tokensToCssVars', () => {
     expect(Object.keys(vars).every((key) => key.startsWith('--t-'))).toBe(true);
   });
 
+  it('emite las variables derivadas del re-look (F1) en hex', () => {
+    const vars = tokensToCssVars(DEFAULT_TOKENS);
+    expect(vars['--t-border-strong']).toBe('#616979');
+    expect(vars['--t-success']).toBe(SUCCESS);
+    expect(vars['--t-danger']).toBe(DANGER);
+    expect(vars['--t-accent-tint']).toBe('#1a3046');
+    expect(vars['--t-surface-raised']).toBe('#272e3e');
+  });
+
   it('la densidad escala el espaciado base', () => {
     const compact = tokensToCssVars(
       mergeTokens(DEFAULT_TOKENS, { layout: { density: 'compact' } }),
@@ -116,9 +125,11 @@ describe('--t-danger-ink (fix-error-contrast-and-date-modified, D1)', () => {
     });
   }
 
-  it('en minimal la base ya cumple y se conserva; en modern-dark (el panel) se aclara', () => {
-    expect(inkOf('minimal')).toBe(DANGER);
-    expect(inkOf('modern-dark')).toBe('#e45656');
+  it('en minimal se oscurece un poco para cumplir sobre la superficie elevada; en modern-dark (el panel) se aclara', () => {
+    // Antes de `relook-theme-tokens` la base (#dc2626) ya cumplía contra los tres fondos; la
+    // superficie elevada (#ededed) pide un paso más.
+    expect(inkOf('minimal')).toBe('#d12222');
+    expect(inkOf('modern-dark')).toBe('#e87171');
   });
 
   it('conserva el tono de la base (menos de 1 grado en HSL)', () => {

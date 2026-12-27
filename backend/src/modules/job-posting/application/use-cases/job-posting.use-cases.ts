@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CLOCK, Clock } from '../../../../shared/domain/clock';
 import { fail, ok, Ok, Result } from '../../../../shared/domain/result';
-import { slugifyDraft } from '../../../../shared/domain/slugify-draft';
+import { neutralSlugBase } from '../../../../shared/domain/neutral-slug-base';
+import { computeTagCoverage } from '../../../../shared/domain/tag-coverage';
 import { JobPostingNotFoundError } from '../../domain/errors/job-posting-not-found.error';
 import {
   JOB_POSTING_REPOSITORY,
@@ -11,7 +12,6 @@ import {
   TAG_VOCABULARY_READER,
   TagVocabularyReader,
 } from '../../domain/repositories/tag-vocabulary.reader';
-import { computeTagCoverage } from '../../domain/services/compute-tag-coverage';
 import { JobPostingOutput, JobPostingSuggestionOutput } from '../dto/job-posting.output';
 import { toJobPostingOutput } from '../mappers/job-posting.mapper';
 
@@ -87,7 +87,11 @@ export class SuggestProfileCriteriaFromPostingUseCase {
       },
       suggestedFilterTags: coverage.suggestedFilterTags,
       suggestedTitle: posting.title.slice(0, MAX_SUGGESTED_TITLE),
-      suggestedSlugBase: slugifyDraft(posting.company, posting.title),
+      suggestedSlugBase: neutralSlugBase({
+        title: posting.title,
+        company: posting.company,
+        tags: coverage.suggestedFilterTags,
+      }),
     });
   }
 }

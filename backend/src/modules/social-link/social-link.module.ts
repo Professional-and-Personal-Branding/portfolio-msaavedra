@@ -3,6 +3,7 @@ import {
   CreateSocialLinkUseCase,
   DeleteSocialLinkUseCase,
   GetSocialLinkAdminUseCase,
+  ReorderSocialLinksUseCase,
   ListAllSocialLinksUseCase,
   UpdateSocialLinkUseCase,
 } from './application/use-cases/admin/social-link-admin.use-cases';
@@ -26,6 +27,7 @@ import { PrismaSocialLinkRepository } from './infrastructure/persistence/prisma-
     CreateSocialLinkUseCase,
     UpdateSocialLinkUseCase,
     DeleteSocialLinkUseCase,
+    ReorderSocialLinksUseCase,
   ],
   exports: [SOCIAL_LINK_REPOSITORY],
 })

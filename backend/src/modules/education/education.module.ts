@@ -7,6 +7,8 @@ import {
   GetCertificationAdminUseCase,
   GetEducationAdminUseCase,
   ListAllCertificationsUseCase,
+  ReorderCertificationsUseCase,
+  ReorderEducationUseCase,
   ListAllEducationUseCase,
   UpdateCertificationUseCase,
   UpdateEducationUseCase,
@@ -48,6 +50,8 @@ import {
     CreateCertificationUseCase,
     UpdateCertificationUseCase,
     DeleteCertificationUseCase,
+    ReorderEducationUseCase,
+    ReorderCertificationsUseCase,
   ],
   exports: [EDUCATION_REPOSITORY, CERTIFICATION_REPOSITORY],
 })

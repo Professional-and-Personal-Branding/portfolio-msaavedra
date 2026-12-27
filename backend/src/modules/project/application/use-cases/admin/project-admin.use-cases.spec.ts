@@ -1,4 +1,4 @@
-import { ValidationError } from '../../../../../shared/domain/errors';
+import { ValidationError, ReorderMismatchError } from '../../../../../shared/domain/errors';
 import { NewProjectProps, Project } from '../../../domain/entities/project.entity';
 import { ProjectNotFoundError } from '../../../domain/errors/project-not-found.error';
 import { ProjectRepository } from '../../../domain/repositories/project.repository';
@@ -7,6 +7,7 @@ import {
   DeleteProjectUseCase,
   GetProjectAdminUseCase,
   ListAllProjectsUseCase,
+  ReorderProjectsUseCase,
   UpdateProjectUseCase,
 } from './project-admin.use-cases';
 
@@ -26,6 +27,7 @@ function repoWith(items: Project[]): ProjectRepository & { store: Project[] } {
   const store = [...items];
   return {
     store,
+    applyOrder: jest.fn().mockResolvedValue(true),
     findAllVisible: jest.fn(),
     findAll: jest.fn().mockImplementation(() => Promise.resolve([...store])),
     findById: jest
@@ -108,5 +110,40 @@ describe('Project admin use cases (spec admin-content-management)', () => {
     expect((await new DeleteProjectUseCase(repo).execute({ id: 'v' })).ok).toBe(true);
     expect(repo.store).toHaveLength(0);
     expect((await new DeleteProjectUseCase(repo).execute({ id: 'v' })).ok).toBe(false);
+  });
+});
+
+describe('ReorderProjectsUseCase (spec admin reordenamiento)', () => {
+  function build(): { useCase: ReorderProjectsUseCase; applyOrder: jest.Mock } {
+    const applyOrder = jest.fn().mockResolvedValue(true);
+    const repo = { ...repoWith([hidden, shown]), applyOrder };
+    return { useCase: new ReorderProjectsUseCase(repo), applyOrder };
+  }
+
+  it('permutación válida: llama a applyOrder con los ids en orden y devuelve ok', async () => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids: ['v', 'h'] });
+    expect(result.ok).toBe(true);
+    expect(applyOrder).toHaveBeenCalledWith(['v', 'h']);
+  });
+
+  it.each([
+    ['falta uno', ['h']],
+    ['sobra uno', ['h', 'v', 'x']],
+    ['repetido', ['h', 'h']],
+  ])('%s: ReorderMismatchError sin llamar a applyOrder', async (_caso, ids) => {
+    const { useCase, applyOrder } = build();
+    const result = await useCase.execute({ ids });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
+    expect(applyOrder).not.toHaveBeenCalled();
+  });
+
+  it('applyOrder en false (un ítem desapareció): ReorderMismatchError', async () => {
+    const { useCase, applyOrder } = build();
+    applyOrder.mockResolvedValueOnce(false);
+    const result = await useCase.execute({ ids: ['h', 'v'] });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(ReorderMismatchError);
   });
 });

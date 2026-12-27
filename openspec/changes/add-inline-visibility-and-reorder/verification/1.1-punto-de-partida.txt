@@ -1,0 +1,9 @@
+# 1.1 Punto de partida (punta de la rama del change 5: 619c571)
+Contexto confirmado contra el commit base (git grep):
+- @Put en backend/src: solo admin-profile.controller.ts (PUT /api/admin/profile) y admin-integrations.controller.ts (PUT :provider/credential, fuera de las listas de contenido). Ningún @Put de orden.
+- Nueve archivos de DTO usan PartialType (los de edición).
+- moveSection existe en frontend/src/features/backoffice/curated-profiles/profile-draft.ts.
+- reauth-middleware.ts retiene los PATCH y PUT a /api/admin/* con 401.
+- ?q= en Skills y ?q= y ?estado= en Experiencias (change 3).
+perf:budget de referencia (frontend, antes de tocar nada): index-BnnsGrTa.js 150.0 KB + profile-prefetch.js 1.2 KB = 151.2 KB (presupuesto 155 KB).
+Nota: lint, typecheck y tests de backend y frontend no se guardaron por separado antes de los cambios; el estado verde del punto de partida lo respaldan las corridas de cierre (10.1), que solo suman tests.

@@ -1,0 +1,60 @@
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+
+> portfolio-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.0.0 D:/projects/portfolio-msaavedra/wt-backoffice/frontend
+
+
+ Test Files  125 passed (125)
+      Tests  1692 passed (1692)
+   Start at  00:30:42
+   Duration  83.82s (tests 67%, environment 20%, import 8%, setup 3%, transform 2%)
+
+    Isolate  125 workers spawned · ~1.19s startup each (spawn + environment, per file)
+             at least ~5.26s faster with isolate: false — reuses workers across files instead of one per file
+
+
+> portfolio-frontend@0.1.0 build
+> tsc -b && vite build
+
+[36mvite v8.2.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 2679 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               3.30 kB │ gzip:   1.37 kB
+dist/assets/index-BTE25lZ3.css               72.36 kB │ gzip:  13.07 kB
+dist/assets/star-YULRmbHe.js                  0.50 kB │ gzip:   0.31 kB
+dist/assets/ThemeSwitcher-_ykV2QMh.js         0.92 kB │ gzip:   0.53 kB
+dist/assets/ProfileMenu-DxNd7E9Q.js           3.33 kB │ gzip:   1.40 kB
+dist/assets/Repositories-_DyntVNE.js          3.54 kB │ gzip:   1.29 kB
+dist/assets/sheet-CaREY4E-.js                 7.62 kB │ gzip:   2.73 kB
+dist/assets/entrance-animation-YiPftE3t.js    8.31 kB │ gzip:   3.28 kB
+dist/assets/dropdown-menu-DsnnomLa.js        84.64 kB │ gzip:  28.51 kB
+dist/assets/BackofficeApp-D5HY1q46.js       415.12 kB │ gzip: 115.89 kB
+dist/assets/index-CulbjH23.js               485.69 kB │ gzip: 151.75 kB
+
+[32m✓ built in 308ms[39m
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-CulbjH23.js | módulo | 150.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **151.2** |
+
+Presupuesto: 155 KB.
+

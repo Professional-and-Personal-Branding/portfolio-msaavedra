@@ -31,6 +31,7 @@ const ORIGINAL: CuratedProfileProps = {
   sectionsHidden: ['stats'],
   visibility: 'PUBLIC',
   accessToken: AccessToken.create('secreto'),
+  sourceJobPostingId: 'jp-origen',
   views: 40,
 };
 
@@ -75,6 +76,13 @@ describe('DuplicateCuratedProfileUseCase', () => {
     expect(dup.themeId).toBe('t1');
     expect(dup.layout).toBe('sidebar');
     expect(dup.title).toEqual(ORIGINAL.title);
+  });
+
+  it('la copia no hereda la vacante de origen (escenario «Duplicar no cambia»)', async () => {
+    const { repo, created } = build();
+    const result = await new DuplicateCuratedProfileUseCase(repo).execute({ id: 'cp1' });
+    expect(result.ok && result.value.sourceJobPostingId).toBeNull();
+    expect(created[0].sourceJobPostingId).toBeNull();
   });
 
   it('el duplicado hereda el acento migrado (themeOverrides.colors.accent) y no trae accentColor', async () => {

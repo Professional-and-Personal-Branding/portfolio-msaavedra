@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
   UsePipes,
 } from '@nestjs/common';
@@ -20,10 +21,12 @@ import {
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { adminValidationPipe } from '../../../../shared/infrastructure/http/admin-validation.pipe';
 import { toHttpException } from '../../../../shared/infrastructure/http/domain-error.mapper';
 import { ErrorResponseDto } from '../../../../shared/infrastructure/http/error-response.dto';
+import { ReorderDto } from '../../../../shared/infrastructure/http/reorder.dto';
 import { JwtAuthGuard } from '../../../auth/infrastructure/security/jwt-auth.guard';
 import { AdminProjectOutput } from '../../application/dto/project.admin-output';
 import {
@@ -31,6 +34,7 @@ import {
   DeleteProjectUseCase,
   GetProjectAdminUseCase,
   ListAllProjectsUseCase,
+  ReorderProjectsUseCase,
   UpdateProjectUseCase,
 } from '../../application/use-cases/admin/project-admin.use-cases';
 import { AdminProjectResponse } from './docs/admin-project.response';
@@ -54,6 +58,7 @@ export class AdminProjectController {
     private readonly createOne: CreateProjectUseCase,
     private readonly updateOne: UpdateProjectUseCase,
     private readonly deleteOne: DeleteProjectUseCase,
+    private readonly reorderAll: ReorderProjectsUseCase,
   ) {}
 
   @Get()
@@ -61,6 +66,22 @@ export class AdminProjectController {
   @ApiOkResponse({ type: [AdminProjectResponse] })
   async list(): Promise<AdminProjectOutput[]> {
     return (await this.listAll.execute()).value;
+  }
+
+  @Put('order')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Reordenar los proyectos (lista completa, permutación exacta)',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorResponseDto,
+    description: '`ids` no es una permutación exacta de la lista actual',
+  })
+  async reorder(@Body() dto: ReorderDto): Promise<void> {
+    const result = await this.reorderAll.execute({ ids: dto.ids });
+    if (!result.ok) throw toHttpException(result.error);
   }
 
   @Get(':id')

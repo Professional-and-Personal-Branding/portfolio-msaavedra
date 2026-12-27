@@ -1,0 +1,14 @@
+# 10.2 Validación (23 de diciembre de 2026)
+
+$ npx --no-install openspec validate add-admin-session-reauth --strict
+Change 'add-admin-session-reauth' is valid
+
+$ npx --no-install openspec validate --all --strict
+✓ spec/web-performance
+Totals: 53 passed, 0 failed (53 items)
+Sin «Archive would refuse» y sin fallas.
+
+## Requisitos de los que depende el archivado (nombre exacto en openspec/specs/)
+openspec/specs/admin-authentication/spec.md:31:### Requirement: Token JWT con caducidad
+openspec/specs/admin-authentication/spec.md:186:### Requirement: Revocación de sesiones por versión
+openspec/specs/admin-backoffice-shell/spec.md:23:### Requirement: Rutas protegidas y restauración de sesión

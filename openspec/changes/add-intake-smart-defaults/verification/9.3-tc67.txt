@@ -1,0 +1,10 @@
+TC-67 contra la API de la rama (localhost:3301) y la base descartable portfolio_intake_check (ejemplo), 24-12-2026.
+Parcial: se ejecutó por la API (curl con la cookie del login); NO se recorrió a mano en Chrome ni a 375 px.
+- GET base-candidates sin sesión: 401.
+- Vacante pegada «Tech Lead Java TC67» (Acme Ejemplo): candidatos ejemplo-backend (3 de 3), ejemplo-overrides (2 de 2), ejemplo-protegido (2 de 2).
+- suggestedSlugBase: tech-lead-java-tc67 (sin la empresa).
+- from-job-posting con baseProfileId: 201, slug tech-lead-java-tc67, PRIVATE, listed false, sourceJobPostingId = id de la vacante, themeId del perfil base, 10 secciones.
+- from-job-posting con baseProfileId inexistente: 400 «El perfil base ya no existe».
+- DELETE de la vacante: 204; el perfil sigue en la lista con sourceJobPostingId null.
+- a11y:check con panel (9.2): admin-desde-vacante-analisis espera el grupo «Punto de partida» con un perfil sugerido, escritorio y móvil, 0 violaciones.
+No verificado: aviso del slug y lista «Perfiles creados» en Chrome (los cubren los tests de JobPostingIntakePage), segundo borrador con sufijo -2, 404 público, desborde a 375 px, consola.

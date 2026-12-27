@@ -1,0 +1,9 @@
+zoom 100% (ventana 1280, viewport CSS 1280 px): h1 64.0 px CSS = 64.0 px del dispositivo; scrollWidth 1280 / clientWidth 1280 -> sin desplazamiento horizontal
+zoom 200% (ventana 1280, viewport CSS 640 px): h1 44.5 px CSS = 89.0 px del dispositivo; scrollWidth 640 / clientWidth 640 -> sin desplazamiento horizontal
+zoom 500% (ventana 1280, viewport CSS 256 px): h1 36.0 px CSS = 180.0 px del dispositivo; scrollWidth 256 / clientWidth 256 -> sin desplazamiento horizontal
+h1 200% / 100% = 1.39 ; 500% / 100% = 2.81
+escala large (--t-scale 1,08 sobre el contenedor): h1 64.00 -> 69.12 px (x1.080)
+375 táctil /: Open menu: 44x44 | Theme: 44x44 | es: 44x44 | en: 44x44 | Print / Save as PDF: 44x44 | Contact: 109x44 | LinkedIn: 115x44 ; scrollWidth 375/375
+375 táctil /ejemplo-backend?lang=es: Tema: 44x44 | es: 44x44 | en: 44x44 | Imprimir / Guardar PDF: 44x44 | Contactar: 122x44 | LinkedIn: 115x44 ; scrollWidth 375/375
+menú de perfiles: Perfil completo: 12px | Perfil Completo: 14px | Backend: 12px | Ingeniera Backend Java: 14px | Java: 12px | Backend con ajustes ma: 14px | Java / DevOps: 12px | Generalista: 12px
+Input del token (puntero fino): 40 px de alto
