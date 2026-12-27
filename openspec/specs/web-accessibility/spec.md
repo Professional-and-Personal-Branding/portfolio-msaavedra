@@ -195,3 +195,288 @@ Con panel, `a11y:check` SHALL registrar antes de auditar, una sola vez y solo en
 #### Scenario: Idempotente
 - **WHEN** se corre `a11y:check` dos veces sobre la misma base
 - **THEN** existe un solo enlace «Auditoría a11y — enlace de seguimiento con etiqueta larga para el móvil» en el perfil `all`
+
+### Requirement: La auditoría ve la pantalla inexistente, el diálogo de categoría con errores y la pestaña Diseño
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-404` (`/admin/no-existe`), `admin-skills-error` (el diálogo **Nueva categoría** guardado vacío, con su error a la vista y sin ningún `POST` a `/api/admin/`) y `admin-builder-diseno` (el constructor con `?tab=diseno`, con recorrido de teclado). Si el título o el error esperado no aparece en 5 segundos, la entrada SHALL contar como problema.
+
+#### Scenario: Pantalla inexistente
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable
+- **THEN** el reporte incluye `admin-404` en los dos viewports con el título «Esta pantalla no existe» y 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Diálogo de categoría con errores
+- **WHEN** se corre con credenciales de prueba
+- **THEN** el reporte incluye `admin-skills-error` con «El nombre en español es obligatorio» a la vista, 0 violaciones `serious` y 0 `critical`, y ninguna petición `POST` a `/api/admin/`
+
+#### Scenario: Pestaña Diseño
+- **WHEN** se corre con credenciales de prueba y la base tiene al menos un perfil
+- **THEN** el reporte incluye `admin-builder-diseno` con la lista de secciones en español, sin violaciones bloqueantes y con el recorrido de teclado sin problemas
+
+#### Scenario: El error no aparece
+- **WHEN** el diálogo de categoría se guarda vacío y no aparece ningún mensaje en 5 segundos
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve la confirmación destructiva y el tooltip de un botón de ícono
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-confirm-destructive` (el diálogo «Borrar experiencia» abierto desde `/admin/experiencias`, sin confirmar y sin ningún `DELETE` a `/api/admin/`) y `admin-icon-tooltip` (el tooltip de «Editar …» a la vista en `/admin/perfiles` tras darle foco con el teclado). Si el diálogo o el tooltip no aparece en 5 segundos, la entrada SHALL contar como problema.
+
+#### Scenario: Confirmación destructiva
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable
+- **THEN** el reporte incluye `admin-confirm-destructive` en los dos viewports con 0 violaciones `serious` y 0 `critical`, y ninguna petición `DELETE` a `/api/admin/`
+
+#### Scenario: Tooltip de un botón de ícono
+- **WHEN** se corre con credenciales de prueba y la base tiene al menos un perfil
+- **THEN** el reporte incluye `admin-icon-tooltip` con un `role="tooltip"` visible y 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: El tooltip no aparece
+- **WHEN** el foco llega a «Editar …» y no aparece ningún `role="tooltip"` en 5 segundos
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve los listados agrupados y sin resultados
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-perfiles-agrupados` (`/admin/perfiles?agrupar=rol&estado=todos`, con al menos un `h2` de grupo a la vista) y `admin-skills-sin-resultados` (`/admin/skills` con una búsqueda sin coincidencias, con «Ningún resultado» y **Limpiar filtros** a la vista). Si lo esperado no aparece en 5 segundos, la entrada SHALL contar como problema.
+
+#### Scenario: Perfiles agrupados
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable sembrada con el ejemplo
+- **THEN** el reporte incluye `admin-perfiles-agrupados` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Skills sin resultados
+- **WHEN** se corre con credenciales de prueba
+- **THEN** el reporte incluye `admin-skills-sin-resultados` con 0 violaciones `serious` y 0 `critical`, y ninguna petición de escritura a `/api/admin/`
+
+#### Scenario: El grupo no aparece
+- **WHEN** la lista agrupada no muestra ningún `h2` de grupo en 5 segundos
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve los modos Móvil e Impresión del constructor
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-builder-movil` (`/admin/perfiles/{id}?vista=movil`, con axe también dentro del `iframe` «Vista previa en móvil») y `admin-builder-impresion` (`?vista=impresion&papel=carta`, con la hoja y su aviso a la vista). En el viewport móvil, la entrada SHALL elegir **Vista previa** antes de auditar. Si el contenido esperado no aparece en 5 segundos, SHALL contar como problema.
+
+#### Scenario: Modo Móvil auditado por dentro
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable
+- **THEN** el reporte incluye `admin-builder-movil` en los dos viewports, con los nodos del documento del marco analizados y 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Modo Impresión
+- **WHEN** se corre con credenciales de prueba y la base tiene al menos un perfil
+- **THEN** el reporte incluye `admin-builder-impresion` con `[data-print-preview]` y el aviso en `role="status"`, y 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: El marco queda vacío
+- **WHEN** el documento del `iframe` no tiene un `h1` a los 5 segundos
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve el aviso de sesión por vencer y el diálogo de reautenticación
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-sesion-por-vencer`: responde `GET /api/auth/me` desde el navegador con `expiresAt` a 4 minutos, audita con la franja a la vista, pulsa **Renovar sesión** y audita con el `alertdialog` abierto. MUST NOT enviar `POST /api/auth/login` ni escribir en los campos. Sin la franja o el diálogo en 5 segundos, SHALL contar como problema.
+
+#### Scenario: Franja y diálogo auditados
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable
+- **THEN** el reporte incluye `admin-sesion-por-vencer` en los dos viewports, con 0 violaciones `serious` y 0 `critical` en las dos pasadas
+
+#### Scenario: Sin login enviado
+- **WHEN** termina la entrada `admin-sesion-por-vencer`
+- **THEN** el script contó 0 peticiones `POST /api/auth/login` durante la entrada
+
+#### Scenario: El diálogo no aparece
+- **WHEN** a los 5 segundos de pulsar **Renovar sesión** no hay un `role="alertdialog"` con un campo de contraseña enfocado
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve el modo mover
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-mover-item`: en `/admin/formacion`, el modo mover de la primera certificación abierto con Enter y desplazado con Flecha abajo, con su anuncio en `role="status"` y sus controles a la vista, sin ninguna escritura a `/api/admin/`. Si el anuncio no aparece en 5 segundos, la entrada SHALL contar como problema.
+
+#### Scenario: Modo mover auditado
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable sembrada con el ejemplo
+- **THEN** el reporte incluye `admin-mover-item` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Sin escrituras
+- **WHEN** termina la entrada `admin-mover-item`
+- **THEN** no se envió ningún `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/` y el orden de las certificaciones no cambió
+
+#### Scenario: El anuncio no aparece
+- **WHEN** después de Flecha abajo no aparece «posición 2 de» en la región de estado en 5 segundos
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve el menú «Más» y el borrado con impacto
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-menu-mas` (el menú «Más» de la primera fila de `/admin/perfiles` abierto con el teclado) y `admin-borrar-con-impacto` (el diálogo de borrado del primer proyecto de `/admin/proyectos`, abierto desde su menú, con el impacto ya calculado). Ninguna SHALL enviar escrituras a `/api/admin/`. Si el menú, el diálogo o el impacto no aparecen en 5 segundos, la entrada SHALL contar como problema.
+
+#### Scenario: Menú abierto
+- **WHEN** se corre `a11y:check` con credenciales de prueba sobre una base descartable
+- **THEN** el reporte incluye `admin-menu-mas` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Diálogo con impacto
+- **WHEN** se corre `a11y:check` con credenciales de prueba sobre una base descartable
+- **THEN** el reporte incluye `admin-borrar-con-impacto` en los dos viewports con 0 violaciones `serious` y 0 `critical`, y ninguna petición `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/`
+
+#### Scenario: El impacto no llega
+- **WHEN** el diálogo sigue mostrando «Buscando qué perfiles curados lo usan…» a los 5 segundos
+- **THEN** la entrada `admin-borrar-con-impacto` cuenta como problema y el comando sale con código distinto de 0
+
+### Requirement: La auditoría ve el registro de una postulación
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-registrar-postulacion`: `/admin/postulaciones?nueva=1&perfil={id}` con el perfil base de la matriz, el diálogo abierto, el perfil elegido y la casilla «Crear enlace de seguimiento» marcada, sin pulsar **Registrar** ni enviar ninguna escritura a `/api/admin/`. Si el diálogo no aparece en 5 segundos, la entrada SHALL contar como problema.
+
+#### Scenario: Diálogo auditado
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable sembrada con el ejemplo
+- **THEN** el reporte incluye `admin-registrar-postulacion` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Sin escrituras
+- **WHEN** termina la entrada `admin-registrar-postulacion`
+- **THEN** no se envió ningún `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/` y no hay postulaciones nuevas
+
+#### Scenario: El diálogo no aparece
+- **WHEN** después de 5 segundos no hay un `dialog` con la casilla «Crear enlace de seguimiento»
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve el seguimiento de una postulación
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-postulaciones-seguimiento`: en `/admin/postulaciones?estado=todas`, el menú «Seguimiento de …» de la primera fila abierto con Enter, con el grupo «Pasar a» a la vista, sin ninguna escritura a `/api/admin/`. Las postulaciones de prueba SHALL incluir una con la próxima acción en el día de la corrida, para que `admin-postulaciones` audite el bloque «Para hacer hoy» y la columna Seguimiento.
+
+#### Scenario: Menú auditado
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable sembrada con el ejemplo
+- **THEN** el reporte incluye `admin-postulaciones-seguimiento` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Sin escrituras
+- **WHEN** termina la entrada `admin-postulaciones-seguimiento`
+- **THEN** no se envió ningún `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/`
+
+#### Scenario: Bloque con datos
+- **WHEN** se audita `admin-postulaciones`
+- **THEN** la página auditada muestra la región «Para hacer hoy» y una celda «Hoy»
+
+### Requirement: La auditoría recorre el combobox de tags con el teclado
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-tags-combobox`: el campo Tags de «Nueva experiencia» en `/admin/experiencias` con la lista abierta por flecha abajo. SHALL verificar con el teclado `aria-expanded`, que `aria-activedescendant` apunte a una opción existente, que Escape cierre la lista con el diálogo abierto y que un segundo Escape lo cierre. Ninguna escritura a `/api/admin/`.
+
+#### Scenario: Lista abierta sin violaciones
+- **WHEN** se corre `a11y:check` con credenciales de prueba sobre una base descartable
+- **THEN** el reporte incluye `admin-tags-combobox` en los dos viewports con 0 violaciones `serious` y 0 `critical` y el recorrido de teclado sin problemas
+
+#### Scenario: Escape cierra solo la lista
+- **WHEN** el recorrido pulsa Escape con la lista abierta
+- **THEN** el campo queda con `aria-expanded="false"` y el `role="dialog"` sigue en la página; si se cierra el diálogo, la entrada cuenta como problema
+
+#### Scenario: Sin escrituras
+- **WHEN** termina la entrada `admin-tags-combobox`
+- **THEN** no se envió ningún `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/`
+
+#### Scenario: La lista no aparece
+- **WHEN** el `listbox` no aparece a los 5 segundos de pulsar flecha abajo
+- **THEN** la entrada cuenta como problema y el comando sale con código distinto de 0
+
+### Requirement: La auditoría ve la salud del perfil
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-builder-salud`: la pestaña Publicación de `ejemplo-dirigido` con el bloque «Antes de publicar» y al menos un aviso, sin escrituras durante la entrada. `admin-perfiles` SHALL esperar al menos un semáforo antes de auditar.
+
+#### Scenario: Panel auditado
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable sembrada con el ejemplo
+- **THEN** el reporte incluye `admin-builder-salud` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Sin escrituras
+- **WHEN** termina la entrada `admin-builder-salud`
+- **THEN** no se envió ningún `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/` durante la entrada
+
+#### Scenario: Semáforo en la lista
+- **WHEN** se audita `admin-perfiles`
+- **THEN** la página auditada muestra al menos un semáforo «Con avisos»
+
+#### Scenario: Contador con nombre
+- **WHEN** corre `AdminShell.a11y.test.tsx` con la API simulada con 2 errores y 3 avisos
+- **THEN** axe no informa violaciones y el enlace **Revisión** se llama «Revisión, 2 errores y 3 avisos»
+
+### Requirement: La auditoría ve el Dashboard filtrado y el bloque Actividad
+Con credenciales de prueba, `a11y:check` SHALL auditar en móvil y escritorio `admin-dashboard-perfil` (`/admin?perfil=<id de all>`, con la franja «Mostrando solo all» y la tabla **Por enlace** con filas) y `admin-builder-actividad` (`/admin/perfiles/<id de all>?tab=publicacion`, con el bloque «Actividad · últimos 30 días» y al menos una apertura por enlace), sin ninguna escritura a `/api/admin/`.
+
+#### Scenario: Entradas auditadas
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable sembrada con el ejemplo
+- **THEN** el reporte incluye `admin-dashboard-perfil` y `admin-builder-actividad` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: Datos a la vista
+- **WHEN** se prepara `admin-builder-actividad`
+- **THEN** la región «Actividad · últimos 30 días» tiene al menos una fila de enlace; si no, la entrada falla con un mensaje que lo dice
+
+#### Scenario: Sin escrituras
+- **WHEN** terminan las dos entradas
+- **THEN** no se envió ningún `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/`
+
+### Requirement: La auditoría ve el punto de partida
+Con credenciales de prueba, la entrada `admin-desde-vacante-analisis` de `a11y:check` SHALL esperar, hasta 5 segundos, el grupo «Punto de partida» con al menos un perfil candidato antes de auditar en móvil y escritorio, sin pulsar **Crear borrador**. Si el grupo no aparece, la entrada SHALL contar como problema.
+
+#### Scenario: Grupo auditado
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción y una base descartable sembrada con el ejemplo
+- **THEN** el reporte de `admin-desde-vacante-analisis` incluye el grupo con `ejemplo-backend` y tiene 0 violaciones `serious` y 0 `critical` en los dos viewports
+
+#### Scenario: Sin borradores nuevos
+- **WHEN** termina la entrada
+- **THEN** no se envió ningún `POST` a `/api/admin/curated-profiles/from-job-posting` y la cantidad de perfiles es la misma que antes
+
+#### Scenario: El grupo no aparece
+- **WHEN** después de 5 segundos no hay un grupo «Punto de partida» con un candidato
+- **THEN** el script lo informa como problema y sale con código 1
+
+### Requirement: La auditoría ve la versión enviada
+`a11y:check` SHALL auditar `admin-version-enviada`: el diálogo «Versión enviada» abierto desde **Ver qué cambió** en la postulación de prueba `APPLIED` con perfil, en los dos viewports, sin violaciones `serious` ni `critical` y sin ninguna escritura a `/api/admin/` durante la entrada.
+
+#### Scenario: Diálogo auditado
+- **WHEN** corre `npm run a11y:check` contra una base descartable con la postulación de prueba
+- **THEN** `admin-version-enviada` figura en los dos viewports con 0 violaciones bloqueantes
+
+#### Scenario: Sin escrituras
+- **WHEN** la entrada abre el diálogo de edición y la versión enviada
+- **THEN** se contaron 0 peticiones `POST`, `PATCH`, `PUT` o `DELETE` a `/api/admin/`
+
+### Requirement: La auditoría ve el diálogo de traducción
+Contra una API con la IA en `fake`, `a11y:check` SHALL auditar en móvil y escritorio `admin-builder-traduccion`: el diálogo de traducción abierto con propuestas a la vista, al menos un empate y un aviso del juez. Contra una API con la IA apagada o con otro proveedor, SHALL omitir la entrada, decirlo en la salida y no fallar. Al terminar SHALL dejar el contenido como estaba.
+
+#### Scenario: Diálogo auditado
+- **WHEN** se corre `a11y:check` con panel contra la imagen de producción, una base descartable sembrada con el ejemplo y la API con `AI_ENABLED=true` y `AI_PROVIDER=fake`
+- **THEN** el reporte incluye `admin-builder-traduccion` en los dos viewports con 0 violaciones `serious` y 0 `critical`
+
+#### Scenario: IA apagada
+- **WHEN** se corre `a11y:check` contra una API sin variables `AI_*`
+- **THEN** la salida dice «admin-builder-traduccion omitida» y el código de salida no cambia por esa entrada
+
+#### Scenario: Teclado en el diálogo
+- **WHEN** se recorre el diálogo con Tab y flechas
+- **THEN** el foco queda atrapado en el diálogo, las flechas cambian la muestra elegida en un empate y Escape lo cierra devolviendo el foco a **Proponer traducción**
+
+### Requirement: Contorno de los controles con contraste 3:1
+Todo campo, área de texto, combobox, checkbox y riel de switch habilitado de la vista pública y del panel SHALL pintar su contorno con un color de ≥ 3:1 contra el fondo sobre el que está, con cualquier preset, override o `?theme=`. `a11y:check` SHALL medirlo en cada página auditada y salir con 1 si un control visible queda por debajo, con el selector y la razón en el reporte.
+
+#### Scenario: Login del panel
+- **WHEN** se corre `a11y:check` contra la imagen de producción y una base descartable
+- **THEN** en `admin-login` los campos Email y Contraseña miden ≥ 3:1 contra la tarjeta y el reporte no lista problemas de contorno
+
+#### Scenario: Control con el borde decorativo
+- **WHEN** un campo del panel pinta su contorno con `border-border` (1,23:1 en `modern-dark`)
+- **THEN** `a11y:check` informa ese control con su razón y sale con código 1
+
+#### Scenario: Control deshabilitado
+- **WHEN** la página auditada tiene un campo deshabilitado
+- **THEN** la medición de contorno lo omite
+
+### Requirement: Tinta legible sobre el tinte y la superficie elevada
+`--t-accent-ink` SHALL medir ≥ 4,5:1 también contra `--t-accent-tint` y `--t-surface-raised`; `--t-text-dim`, `--t-success-ink` y `--t-danger-ink`, también contra `--t-surface-raised`. Con el tema `modern-dark` sin overrides, `--t-accent-ink` MUST seguir siendo `#38bdf8`.
+
+#### Scenario: Cinco presets y perfiles
+- **WHEN** se calculan las variables de los cinco presets y de `modern-dark` con cada uno de los 14 acentos de los perfiles del owner
+- **THEN** cada derivado mide ≥ 4,5:1 contra cada una de sus superficies, incluidos el tinte y la superficie elevada
+
+#### Scenario: Acento por defecto
+- **WHEN** el tema efectivo es `modern-dark` sin overrides
+- **THEN** `--t-accent-ink` es `#38bdf8`
+
+### Requirement: Texto de 0,75rem o más sin tamaños en px
+Ningún texto de la vista pública ni del panel SHALL medir menos de 0,75rem a escala `default`. Los `.tsx` de producción de `frontend/src` MUST NOT usar tamaños de texto arbitrarios en `px`, ni en `rem` por debajo de 0,75; las unidades `pt` solo SHALL aparecer en la hoja imprimible. Un test estático SHALL hacer cumplir la regla.
+
+#### Scenario: Regla estática
+- **WHEN** una línea de `ProfileMenu.tsx` vuelve a usar `text-[10px]`
+- **THEN** el test de uso de la escala tipográfica falla señalando esa línea
+
+#### Scenario: Hoja imprimible
+- **WHEN** `PrintableSheet.tsx` usa `text-[18pt]`
+- **THEN** el test no la señala
+
+#### Scenario: Rótulos del menú de perfiles
+- **WHEN** se abre el menú de perfiles de la home
+- **THEN** los rótulos de grupo y el `techFocus` de cada perfil miden 12 px o más con escala `default`
+
+### Requirement: Objetivos táctiles de 44 px en la vista pública
+En pantallas táctiles, los controles de la barra superior y del hero de la vista pública SHALL medir 44 × 44 px o más. `a11y:check` SHALL medirlo en las páginas públicas en el viewport móvil y salir con 1 si un control visible de esas zonas queda por debajo, con su nombre y su tamaño en el reporte.
+
+#### Scenario: Home en móvil
+- **WHEN** se corre `a11y:check` contra la imagen de producción y una base descartable
+- **THEN** en `home` móvil los disparadores de tema, layout y menú miden 44 × 44 px o más y el reporte no lista problemas de tamaño
+
+#### Scenario: Control chico
+- **WHEN** un disparador de la barra pública vuelve a `size="icon-sm"`
+- **THEN** `a11y:check` lo informa con su tamaño y sale con código 1

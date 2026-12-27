@@ -217,3 +217,29 @@ Cada respuesta del contenedor `web` SHALL llevar exactamente una cabecera `Cache
 #### Scenario: El CI cuenta las cabeceras
 - **WHEN** corre el job `web-quality` y alguna de las URLs verificadas sale con dos líneas `Cache-Control` o con otro valor
 - **THEN** el paso de Caddy falla y el job no pasa
+
+### Requirement: Los modos de la vista previa no tocan el arranque público
+El marco móvil, la página de impresión, el selector de modos y el atajo de guardado SHALL vivir en el chunk del panel. El arranque público SHALL seguir siendo un solo JS de módulo sin `modulepreload`, y su gzip SHALL crecer menos de 0,5 KB respecto de la rama base, que es lo que suma la prop `presentation` de `PrintableSheet`.
+
+#### Scenario: Presupuesto
+- **WHEN** se corre `npm run build && npm run perf:budget` en la rama del change
+- **THEN** sale con código 0, con un solo JS de módulo, sin `modulepreload` y con el gzip del arranque menos de 0,5 KB por encima del de la rama base
+
+#### Scenario: Sin código del panel en el arranque
+- **WHEN** se busca en los scripts del arranque de `dist/index.html` el texto «Vista previa en móvil» o «Fin de la página 1»
+- **THEN** no aparece en ninguno
+
+### Requirement: Tope de CLS en perf:check
+`perf:check` SHALL fallar con código 1 si la mediana de Cumulative Layout Shift de una página pública supera `PERF_CHECK_MAX_CLS` (0,1 por defecto) y SHALL informar el CLS y el LCP de cada página. Con `PERF_CHECK_SCREEN_WIDTH` SHALL emular esa anchura de pantalla móvil; sin ella, la emulación por defecto de Lighthouse.
+
+#### Scenario: CLS dentro del tope
+- **WHEN** se corre `perf:check` contra la imagen de producción y una base descartable y la home mide CLS 0,02
+- **THEN** la home no hace fallar el script por CLS
+
+#### Scenario: CLS por encima
+- **WHEN** una página pública da una mediana de CLS de 0,15
+- **THEN** el script la informa con su valor y sale con código 1
+
+#### Scenario: Corrida a 375 px
+- **WHEN** se corre con `PERF_CHECK_SCREEN_WIDTH=375`
+- **THEN** el reporte indica 375 px de ancho y lista el LCP y el CLS de cada página

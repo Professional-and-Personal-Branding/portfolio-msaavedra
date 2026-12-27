@@ -228,3 +228,67 @@ El seed SHALL cargar todos los `profile.featuredRepositories` del archivo, visib
 #### Scenario: Stars no numérica
 - **WHEN** se valida un archivo cuyo primer repositorio trae `stars: "muchas"`
 - **THEN** la validación no informa ningún error sobre `profile.featuredRepositories[0].stars`
+
+### Requirement: Migración aditiva del vínculo con la vacante
+La migración `add_application_job_posting` SHALL solo agregar a `Application` las columnas nulas `jobPostingId` (clave foránea a `JobPosting` con `ON DELETE SET NULL` e índice) y `registrationKey` (índice único), sin reescribir filas ni tocar otras tablas, de modo que `prisma migrate deploy` la aplique en el `preDeployCommand` sobre una base con postulaciones. El seed MUST NOT cambiar.
+
+#### Scenario: Base con postulaciones
+- **WHEN** se aplica `prisma migrate deploy` sobre una base descartable con postulaciones creadas antes del change
+- **THEN** la migración termina sin error, las postulaciones conservan todos sus campos y tienen `jobPostingId` y `registrationKey` en `NULL`
+
+#### Scenario: SQL revisado
+- **WHEN** se lee `migration.sql`
+- **THEN** solo contiene `ALTER TABLE "Application" ADD COLUMN`, los dos `CREATE INDEX` y la clave foránea, sin `UPDATE`, `DELETE` ni `DROP`
+
+#### Scenario: Seed sin cambios
+- **WHEN** se corre `npm run seed` y `npm run seed:verify` sobre una base descartable vacía y migrada
+- **THEN** los conteos son los mismos que antes del change
+
+### Requirement: Migración aditiva de la próxima acción
+La migración `add_application_next_action` SHALL solo agregar a `Application` la columna nula `nextActionAt` de tipo `DATE`, sin valor por defecto, sin índice, sin reescribir filas y sin tocar otras tablas, de modo que `prisma migrate deploy` la aplique en el `preDeployCommand` sobre una base con postulaciones. El seed MUST NOT cambiar.
+
+#### Scenario: Base con postulaciones
+- **WHEN** se aplica `prisma migrate deploy` sobre una base descartable con postulaciones creadas antes del change
+- **THEN** la migración termina sin error y las postulaciones conservan todos sus campos, con `nextActionAt` en `NULL`
+
+#### Scenario: SQL revisado
+- **WHEN** se lee `migration.sql`
+- **THEN** solo contiene `ALTER TABLE "Application" ADD COLUMN "nextActionAt" DATE`, sin `UPDATE`, `DELETE`, `DROP` ni `CREATE INDEX`
+
+#### Scenario: Seed sin cambios
+- **WHEN** se corre `npm run seed` y `npm run seed:verify` sobre una base descartable vacía y migrada
+- **THEN** los conteos son los mismos que antes del change
+
+### Requirement: Migración aditiva de la vacante de origen
+La migración `add_curated_profile_source_job_posting` SHALL solo agregar a `CuratedProfile` la columna nula `sourceJobPostingId`, con clave foránea a `JobPosting` (`ON DELETE SET NULL`) e índice, sin reescribir filas ni tocar otras tablas, de modo que `prisma migrate deploy` la aplique en el `preDeployCommand` sobre una base con perfiles. El seed MUST NOT cambiar.
+
+#### Scenario: Base con perfiles
+- **WHEN** se aplica `prisma migrate deploy` sobre una base descartable sembrada antes del change
+- **THEN** la migración termina sin error, los perfiles conservan todos sus campos, incluido `updatedAt`, y tienen `sourceJobPostingId` en `NULL`
+
+#### Scenario: SQL revisado
+- **WHEN** se lee `migration.sql`
+- **THEN** solo contiene `ALTER TABLE "CuratedProfile" ADD COLUMN "sourceJobPostingId" TEXT`, el `CREATE INDEX` y la clave foránea, sin `UPDATE`, `DELETE` ni `DROP`
+
+#### Scenario: Seed sin cambios
+- **WHEN** se corre `npm run seed` y `npm run seed:verify` sobre una base descartable vacía y migrada
+- **THEN** los conteos son los mismos que antes del change
+
+### Requirement: Migración aditiva de la versión enviada
+La migración `add_application_sent_snapshot` SHALL solo agregar a `Application` las columnas nulas `sentSnapshot` (`JSONB`), `sentSnapshotAt` y `sentSnapshotPurgedAt` (`TIMESTAMP(3)`), sin valor por defecto, sin índices, sin reescribir filas y sin tocar otras tablas, para aplicarse en el `preDeployCommand` sobre una base con postulaciones. El seed MUST NOT cambiar.
+
+#### Scenario: Base con postulaciones
+- **WHEN** se aplica `prisma migrate deploy` sobre una base descartable con postulaciones creadas antes del change
+- **THEN** la migración termina sin error y las postulaciones conservan todos sus campos, con las tres columnas nuevas en `NULL`
+
+#### Scenario: SQL revisado
+- **WHEN** se lee `migration.sql`
+- **THEN** solo contiene un `ALTER TABLE "Application"` con los tres `ADD COLUMN`, sin `UPDATE`, `DELETE`, `DROP` ni `CREATE INDEX`
+
+#### Scenario: Seed sin cambios
+- **WHEN** se corre `npm run seed` y `npm run seed:verify` sobre una base descartable vacía y migrada
+- **THEN** los conteos son los mismos que antes del change
+
+#### Scenario: Tamaño acotado
+- **WHEN** el e2e captura la versión enviada del perfil `all` sembrado con `docs/cv-data.json`, en `es` y en `en`
+- **THEN** `octet_length` de cada sobre es de 64 KB o menos y queda anotado en la salida

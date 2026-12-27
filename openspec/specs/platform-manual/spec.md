@@ -194,3 +194,246 @@ El manual SHALL incluir el caso TC-54 «Ver el gasto de IA y probar la conexión
 #### Scenario: Mensajes literales
 - **WHEN** se lee B18
 - **THEN** lista literalmente «La IA está apagada», «Se alcanzó el tope de IA del mes» y «Anthropic cortó por el spend limit»
+
+### Requirement: Caso TC-55 de los arreglos rápidos del panel
+El manual SHALL incluir el caso TC-55 «Arreglos rápidos del panel» (pantalla y perfil inexistentes, mover una skill de categoría, error en línea de una categoría vacía, `?tab=` y `?dias=` al recargar, secciones en español y menú Cuenta) y actualizar B1, B2, B5, B9, B11 y B14. B5 SHALL citar literalmente los mensajes de los diálogos de categoría y skill. La captura nueva SHALL generarse con `manual:capture` contra la base de ejemplo.
+
+#### Scenario: Caso TC-55 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-55 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc55-pantalla-inexistente.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Mensajes literales de Skills
+- **WHEN** se lee B5
+- **THEN** lista literalmente «El nombre en español es obligatorio», «El nombre es obligatorio», «El orden debe ser un entero» y «El orden no puede ser negativo», y no dice que **Guardar** no hace nada
+
+#### Scenario: Mover de categoría documentado
+- **WHEN** se lee B5
+- **THEN** describe el campo **Categoría** del diálogo de skill y que guardar con otra categoría mueve la skill
+
+### Requirement: Caso TC-56 del kit del panel
+El manual SHALL incluir el caso TC-56 «Kit del panel» (tooltip de un botón de ícono con mouse y teclado, confirmación destructiva frente a neutral, insignias de Postulaciones con ícono y barra fija de Portada con un aviso que no la tapa) y actualizar B3, B4, B5, B15 y B18. La captura nueva SHALL generarse con `manual:capture` contra la base de ejemplo, sin confirmar ningún borrado.
+
+#### Scenario: Caso TC-56 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-56 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc56-confirmar-borrado.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Captura sin escrituras
+- **WHEN** se genera `tc56-confirmar-borrado` contra la API de ejemplo
+- **THEN** el diálogo «Borrar experiencia» queda abierto en la imagen y la experiencia sigue en la base
+
+#### Scenario: Barra de Portada documentada
+- **WHEN** se lee B3
+- **THEN** describe la barra fija con «Guardar portada» y «Cambios sin guardar», y que los avisos aparecen por encima de ella
+
+### Requirement: Caso TC-57 de la búsqueda en los listados
+El manual SHALL incluir el caso TC-57 «Buscar y filtrar en los listados» (búsqueda sin tildes, archivados ocultos por defecto, agrupación por tipo de rol, filtro de experiencias ocultas, búsqueda con estado en Postulaciones, **Limpiar filtros** y la URL al recargar y con Atrás) y actualizar B4, B5, B8 y B15. La captura nueva SHALL generarse con `manual:capture` contra la base de ejemplo.
+
+#### Scenario: Caso TC-57 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-57 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc57-perfiles-agrupados.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Lista de perfiles regenerada
+- **WHEN** se regenera `tc12a-perfiles-lista` contra la API de ejemplo
+- **THEN** la imagen muestra la barra de búsqueda y no muestra `ejemplo-archivado`
+
+#### Scenario: CSV documentado
+- **WHEN** se lee B15
+- **THEN** dice que **Exportar CSV** exporta por estado y no tiene en cuenta la búsqueda
+
+### Requirement: Caso TC-58 de la barra del constructor y los modos de la vista previa
+El manual SHALL incluir el caso TC-58 «Guardar desde la barra y ver el perfil en el teléfono y en papel» (barra, Ctrl/Cmd+S con y sin cambios y con el aviso abierto, preview fijo, conmutador a 375 px, modos Móvil e Impresión y Ctrl/Cmd+S en Portada y en un diálogo) y actualizar B3, B4 a B7, B9, B12, B13 y B15. SHALL decir que el aviso de una hoja es aproximado y que `print:check` es la fuente de verdad.
+
+#### Scenario: Caso TC-58 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-58 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y las capturas `tc58-vista-movil.jpg` y `tc58-vista-impresion.jpg` figuran en el inventario de `manual:capture`
+
+#### Scenario: Capturas del constructor al día
+- **WHEN** se regeneran con `manual:capture` las capturas del constructor contra la base de ejemplo
+- **THEN** ninguna muestra **Guardar** en el encabezado y cada una pesa 150 KB o menos
+
+#### Scenario: Aviso de una hoja explicado
+- **WHEN** se lee B13
+- **THEN** describe los modos Escritorio, Móvil e Impresión, el aviso «Puede ocupar más de una hoja» como cálculo aproximado y remite a `npm run print:check`
+
+### Requirement: Caso TC-59 de la reautenticación en el lugar
+El manual SHALL incluir el caso TC-59 «Volver a entrar sin perder lo que estaba editando» (franja a 5 minutos, `PATCH` reenviado, `POST` que se vuelve a ofrecer, **Ir al login** con **Recuperar** y otra pestaña), con la API en `JWT_EXPIRES_IN=7m` sobre una base descartable. SHALL actualizar B1, B9, B14, la § 8 y el glosario, y decir que no hay renovación sin contraseña.
+
+#### Scenario: Caso TC-59 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-59 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y las capturas `tc59-sesion-por-vencer.jpg` y `tc59-reautenticar.jpg` figuran en el inventario de `manual:capture`, cada una de 150 KB o menos
+
+#### Scenario: Capturas sin login real
+- **WHEN** se regeneran con `manual:capture` las capturas de TC-59 contra la base de ejemplo
+- **THEN** salen de una respuesta de `/me` interceptada en el navegador, sin enviar `POST /api/auth/login`
+
+#### Scenario: Qué falla y por qué
+- **WHEN** se lee la § 8 del manual
+- **THEN** tiene una fila «Venció la sesión mientras editaba» que explica el diálogo, qué se reintenta (`PATCH` y `PUT`), qué se vuelve a ofrecer (`POST` y `DELETE`) y que una recarga pierde la copia del borrador
+
+### Requirement: Caso TC-60 de la visibilidad y el orden desde la fila
+El manual SHALL incluir el caso TC-60 «Ocultar y reordenar desde la fila» (Switch de un proyecto reflejado en la home, una certificación movida con el teclado y cancelada con Escape, el mouse con **Bajar una posición**, skills y categorías, y la leyenda de Experiencias sin **Mover** con el ejemplo) y actualizar B4, B5, B6 y B7. La captura nueva SHALL generarse con `manual:capture` contra la base de ejemplo, sin guardar ningún orden.
+
+#### Scenario: Caso TC-60 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-60 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc60-mover-item.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Captura sin escrituras
+- **WHEN** se genera `tc60-mover-item` contra la API de ejemplo
+- **THEN** la imagen muestra una certificación en modo mover con **Listo** y **Cancelar**, y el orden de las certificaciones en la base no cambió
+
+#### Scenario: Leyenda documentada
+- **WHEN** se lee B4
+- **THEN** explica que el portafolio ordena las experiencias por fecha de inicio y que **Mover** solo aparece entre las que empiezan el mismo mes
+
+### Requirement: Caso TC-61 del borrado con impacto
+El manual SHALL incluir el caso TC-61 «Borrar sabiendo qué se pierde» (impacto de un proyecto incluido a mano, cascada de una categoría, **Ocultar en su lugar**, **Archivar en su lugar**, foco después de borrar y el menú «Más» con el teclado), actualizar B4 a B8 y el paso de TC-56 que abre «Borrar experiencia». Sus capturas SHALL generarse con `manual:capture` contra la base de ejemplo, sin confirmar ningún borrado.
+
+#### Scenario: Caso TC-61 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-61 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y `tc61-menu-mas.jpg` y `tc61-borrar-con-impacto.jpg` figuran en el inventario de `manual:capture`
+
+#### Scenario: Capturas sin escrituras
+- **WHEN** se generan `tc61-menu-mas` y `tc61-borrar-con-impacto` contra la API de ejemplo
+- **THEN** no se envía ningún `DELETE`, `PATCH` ni `POST` a `/api/admin/` y los proyectos de la base siguen iguales
+
+#### Scenario: TC-56 con el menú
+- **WHEN** se sigue el paso de TC-56 que abre «Borrar experiencia»
+- **THEN** el manual indica abrir primero «Más acciones de <empresa>» y la captura `tc56-confirmar-borrado` muestra el diálogo con su bloque de impacto
+
+### Requirement: Caso TC-62 de la postulación desde la vacante
+El manual SHALL incluir TC-62 «Registrar la postulación desde la vacante»: importar una vacante pegada, **Registrar postulación**, la precarga, el registro con enlace, copiarlo, abrirlo en una ventana privada y ver «Abierto el…», la vacante en la edición, borrarla sin perder la postulación y la entrada desde Publicación. SHALL actualizar B12, B15 y B17. La captura nueva SHALL salir de `manual:capture` contra la base de ejemplo, sin escrituras.
+
+#### Scenario: Caso TC-62 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-62 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc62-registrar-postulacion.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Captura sin escrituras
+- **WHEN** se genera `tc62-registrar-postulacion` contra la API de ejemplo
+- **THEN** la imagen muestra el diálogo con el perfil `ejemplo-backend` y la casilla marcada, y la base no tiene postulaciones ni enlaces nuevos
+
+#### Scenario: Mensajes literales
+- **WHEN** se lee B15
+- **THEN** cita «No encontramos esa vacante: completá los datos a mano.», «Copiamos el enlace al portapapeles.» y «No se pudo copiar: usá Copiar enlace.» tal como están en `application-form.ts`
+
+### Requirement: Caso TC-63 del seguimiento de postulaciones
+El manual SHALL incluir el caso TC-63 «Seguimiento de postulaciones: Para hacer hoy» (próxima acción desde la fila y desde el diálogo, bloque y filtro *Para hoy*, «La abrieron hoy», cambio de estado desde la fila con la confirmación de *Aceptada*, campo oculto en una cerrada y la sugerencia del perfil frío en Revisión) y actualizar B15 y B16 (15 reglas). La captura nueva SHALL generarse con `manual:capture` contra la base de ejemplo.
+
+#### Scenario: Caso TC-63 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-63 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc63-para-hacer-hoy.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Reglas documentadas
+- **WHEN** se lee B16
+- **THEN** la tabla tiene 15 reglas, con `curated.no-recent-views` como sugerencia, y dice que esa regla no corre en `npm run cv:lint`
+
+#### Scenario: Captura reproducible
+- **WHEN** se regenera `tc63-para-hacer-hoy` dos días seguidos contra la misma base de ejemplo
+- **THEN** las dos imágenes muestran *Atlas Demo* con «Hoy»
+
+### Requirement: Caso TC-64 del autocompletado de tags
+El manual SHALL incluir el caso TC-64 «Agregar tags sin inventar variantes» (sugerencias, reuso del tag existente salvo mayúsculas, las marcas de tag nuevo y de perfil o ítem ausente, Escape con la lista abierta y Ctrl/Cmd+S) y actualizar B4, B5, B7 y B10. Sus capturas SHALL generarse con `manual:capture` contra la base de ejemplo, sin guardar ningún formulario.
+
+#### Scenario: Caso TC-64 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-64 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y `tc64-tags-sugerencias.jpg` y `tc64-tag-nuevo.jpg` figuran en el inventario de `manual:capture`
+
+#### Scenario: Capturas sin escrituras
+- **WHEN** se generan `tc64-tags-sugerencias` y `tc64-tag-nuevo` contra la API de ejemplo
+- **THEN** no se envía ningún `POST`, `PATCH`, `PUT` ni `DELETE` a `/api/admin/` y los tags de la base siguen iguales
+
+### Requirement: Caso TC-65 de la salud del perfil
+El manual SHALL incluir el caso TC-65 «Revisar un perfil antes de publicarlo» (semáforo en Perfiles, bloque «Antes de publicar», **Abrir** a la pestaña exacta, nota de lo guardado, visitas de 30 días y contador de Revisión) y actualizar B8, B12 y B16. La captura nueva SHALL generarse con `manual:capture` contra la base de ejemplo.
+
+#### Scenario: Caso TC-65 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-65 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc65-antes-de-publicar.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Chequeos documentados
+- **WHEN** se lee B12
+- **THEN** explica los niveles, los dos chequeos de secciones con su severidad, la ventana de visitas de 30 días y que el bloque refleja lo guardado
+
+#### Scenario: Captura reproducible
+- **WHEN** se regenera `tc65-antes-de-publicar` dos veces seguidas contra la misma base de ejemplo
+- **THEN** las dos imágenes muestran el hallazgo del tag `cobol` y el script hizo como mucho un `PATCH`
+
+### Requirement: Caso TC-66 del Dashboard por perfil
+El manual SHALL incluir el caso TC-66 «Ver cómo rinde un perfil» (**Solo este**, la franja y la comparación con el período anterior, cambiar el rango conservando el perfil, recargar, un `?perfil=` desconocido, **Quitar filtro** y el bloque **Actividad** en Publicación, también sin guardar) y actualizar B2 y B12. Las capturas nuevas SHALL generarse con `manual:capture` contra la base de ejemplo, sin escrituras.
+
+#### Scenario: Caso TC-66 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-66 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y las capturas `tc66-dashboard-perfil.jpg` y `tc66-actividad.jpg` figuran en el inventario de `manual:capture`
+
+#### Scenario: Dos períodos de aperturas explicados
+- **WHEN** se lee B12
+- **THEN** dice que las aperturas de **Enlaces de seguimiento** son de toda la historia y las del bloque **Actividad**, de los últimos 30 días
+
+#### Scenario: Cifras que no dependen del día
+- **WHEN** se lee TC-66
+- **THEN** no fija cantidades de visitas que cambien con el día del seed, salvo la comparación de un seed del mismo día
+
+### Requirement: Caso TC-67 de los defaults desde una vacante
+El manual SHALL incluir TC-67 «Partir de un perfil existente con slug neutro»: el punto de partida sugerido, el slug neutro y el aviso de empresa, el borrador con la estructura del perfil base, «Creado desde la vacante» y **Registrar postulación** con las dos puntas, el segundo borrador con sufijo y el borrado de la vacante. SHALL actualizar B12, B17 y el paso 6 de TC-51, y regenerar `bo-desde-vacante` con `manual:capture`.
+
+#### Scenario: Caso TC-67 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-67 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0
+
+#### Scenario: Sin la empresa en el slug
+- **WHEN** se leen B17 y el paso 6 de TC-51
+- **THEN** dicen que el slug se arma con el puesto o la tecnología y nunca con la empresa, y ya no dicen que el perfil no guarda ningún vínculo con la vacante
+
+#### Scenario: Mensajes literales
+- **WHEN** se lee B17
+- **THEN** cita «Ningún perfil comparte tags con esta vacante.», «No se pudieron cargar los perfiles sugeridos.» y «Este slug nombra a la empresa: quien lo vea sabrá dónde te postulaste.» tal como están en el código
+
+#### Scenario: Captura regenerada
+- **WHEN** se regenera `bo-desde-vacante` contra la API de ejemplo
+- **THEN** la imagen muestra el grupo «Punto de partida» con `ejemplo-backend` marcado, pesa 150 KB o menos y la base no tiene perfiles nuevos
+
+### Requirement: Caso TC-68 de la versión enviada
+El manual SHALL incluir el caso TC-68 «Ver la versión enviada de una postulación» (captura al pasar a *Postulada* con idioma, cambios por sección, descarga, reapertura que conserva la versión, postulación sin perfil y `sent-snapshots:purge` en simulación) y actualizar B15 con la versión enviada, la retención de 180 días y sus mensajes. La captura nueva SHALL generarse con `manual:capture` contra la base de ejemplo.
+
+#### Scenario: Caso TC-68 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-68 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y la captura `tc68-version-enviada.jpg` figura en el inventario de `manual:capture`
+
+#### Scenario: Captura reproducible
+- **WHEN** se regenera `tc68-version-enviada` dos veces seguidas contra la misma base de ejemplo
+- **THEN** las dos imágenes muestran el diálogo de *Atlas Demo* con «No cambió nada desde que lo enviaste.»
+
+### Requirement: Caso TC-69 de la traducción asistida
+El manual SHALL incluir el caso TC-69 «Proponer y aplicar traducciones al inglés con IA» (botón oculto con la IA apagada, costo estimado, dos muestras, ganadora y empate, avisos del juez, aplicar un campo, Regenerar, tope agotado y un email bloqueado) y actualizar B12, B13 y B18. Las capturas SHALL salir de `manual:capture` con `AI_PROVIDER=fake`, sin red ni clave real.
+
+#### Scenario: Caso TC-69 alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-69 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y las capturas `tc69-costo.jpg` y `tc69-propuesta.jpg` figuran en el inventario de `manual:capture`
+
+#### Scenario: Mensajes literales
+- **WHEN** se lee B13
+- **THEN** lista literalmente «Proponer traducción», «Guardá los cambios para proponer traducciones», «No alcanza el tope del mes» y «Revisá las cifras»
+
+#### Scenario: Paso con Anthropic real
+- **WHEN** se lee TC-69
+- **THEN** el paso con la clave real queda marcado como del owner, con `npm run ai:eval` y la clave del workspace de evals, y el caso no se da por verificado sin él
+
+### Requirement: Caso TC-71 de los campos visibles
+El manual SHALL incluir el caso TC-71 «Los campos se ven con cualquier tema» (formulario de token de un perfil `PROTECTED` del ejemplo con `modern-light` y `modern-dark`, login del panel y un diálogo de alta, con la medición de contorno de `a11y:check`) y actualizar B1 y R5. La captura `tc71-campos-visibles` SHALL salir de `manual:capture` contra la base de ejemplo.
+
+#### Scenario: Caso alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-71 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y `tc71-campos-visibles.jpg` figura en el inventario de `manual:capture`, con 150 KB o menos
+
+#### Scenario: Evidencia de la medición
+- **WHEN** se lee TC-71
+- **THEN** el resultado esperado cita la línea de `a11y:check` sin problemas de contorno y no pide medir el borde a mano
+
+### Requirement: Caso TC-72 de la tipografía fluida y los controles táctiles
+El manual SHALL incluir el caso TC-72 «El texto crece con el sistema y los controles se tocan con el dedo» (zoom al 200 % sin recortes, barra de 44 px a 375 px con emulación táctil, escala `large` desde el customizador y la hoja impresa sin cambios) y actualizar C5 y R8. La captura `tc72-zoom-200` y las capturas regeneradas de la vista pública SHALL salir de `manual:capture` contra la base de ejemplo.
+
+#### Scenario: Caso alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-72 en `MANUAL.md`, en `index.html` y en la tabla de la suite
+- **THEN** termina con código 0 y `tc72-zoom-200.jpg` figura en el inventario de `manual:capture`, con 150 KB o menos
+
+#### Scenario: Topes del manual
+- **WHEN** se regeneran las capturas de la vista pública
+- **THEN** cada imagen pesa 150 KB o menos y el total sigue en 8 MB o menos
