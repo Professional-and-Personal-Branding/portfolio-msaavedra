@@ -1,0 +1,16 @@
+menú: {"items":5,"activeText":"Perfil Completo","activeIcon":"true","otherIcon":false,"borderActive":"1px rgb(113, 120, 136)","borderOther":"1px rgb(37, 45, 66)","bgActive":"color(srgb 0.104941 0.201569 0.291294)","bgOther":"rgb(22, 29, 46)","menuBg":"rgb(39, 46, 62)","minH":"40px"} · tras ArrowDown el foco está en menuitem:Ingeniera Backend JavaJava
+menú (colores forzados): {"items":5,"activeText":"Perfil Completo","activeIcon":"true","otherIcon":false,"borderActive":"1px rgb(26, 235, 255)","borderOther":"1px rgb(255, 255, 0)","bgActive":"rgb(0, 0, 0)","bgOther":"rgb(0, 0, 0)","menuBg":"rgb(0, 0, 0)","minH":"40px"} · tras ArrowDown el foco está en menuitem:Ingeniera Backend JavaJava
+hero /ejemplo-backend: {"h1Clip":"border-box","h1Color":"rgb(232, 237, 245)","h1Fill":"rgb(232, 237, 245)","h1Image":"none","accentLine":"48pxx3px aria-hidden=true","ctaShadow":"color(srgb 0.101961 0.211765 0.364706 / ","statColor":"rgb(232, 237, 245)","statClip":"border-box","gradients":0}
+experiencia: antes {"t":"none","b":"rgb(37, 45, 66)","x":124,"tx":153} · con el puntero {"t":"none","b":"rgb(113, 120, 136)","x":124,"tx":153,"bars":0}
+insignia «Actual»: {"text":"Actual","icon":"true","font":"ui-monospace, SFMono-Regular, "}
+chip: {"font":"ui-monospace, SFMono-Regular, ","size":"12px"}
+sidebar 1280 px, tarjetas de proyecto: [{"rem":"20.3","container":"inline-size","rowDir":"column"}]
+clásico 1280 px, tarjetas de proyecto: [{"rem":"31.8","content":"28.1","rowDir":"row"}]
+panel móvil /?lang=en: botones del diálogo ["Close"]
+375 /ejemplo-backend: scrollWidth 375 / clientWidth 375
+login del panel: 200
+pestañas del constructor: {"active":"Diseño","borderActive":"2px rgb(56, 189, 248)","borderOther":"2px rgba(0, 0, 0, 0)"}
+pestañas del constructor (colores forzados): {"active":"Diseño","borderActive":"2px rgb(26, 235, 255)","borderOther":"2px rgb(0, 0, 0)"}
+Dashboard 375 px, Por enlace: {"region":"Visitas por enlace","tabindex":"0","overflow":"285/285","maxBlock":"384px","before":"\"Enlace\"","tdDisplay":"flex","rowDisplay":"block","theadPos":"absolute","roles":"table,rowgroup,row,columnheader,cell","caption":"Visitas por enlace"}
+Dashboard 1280 px, Por enlace: {"region":"Visitas por enlace","tabindex":"0","overflow":"1062/1062","maxBlock":"384px","before":"none","tdDisplay":"table-cell","rowDisplay":"table-row","theadPos":"sticky","roles":"table,rowgroup,row,columnheader,cell","caption":"Visitas por enlace"}
+diálogo «Nueva experiencia»: {"names":["es","en","es","en","Cancelar","Guardar"],"bg":"rgb(39, 46, 62)","overscroll":"contain"}

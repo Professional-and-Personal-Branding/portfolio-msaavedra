@@ -1,0 +1,106 @@
+## perf:check (seed, 5411; PERF_CHECK_RUNS=5, umbral 85, CLS <= 0,1)
+
+> portfolio-frontend@0.1.0 perf:check
+> node scripts/check-lighthouse.mjs http://localhost:5411
+
+home.mobile-run1: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+home.mobile-run2: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+home.mobile-run3: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+home.mobile-run4: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+home.mobile-run5: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+profile.mobile-run1: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+profile.mobile-run2: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+profile.mobile-run3: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+profile.mobile-run4: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+profile.mobile-run5: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 92
+profile-en-dark-sidebar.mobile-run1: Performance 97 · Accessibility 100 · Best Practices 100 · SEO 92
+profile-en-dark-sidebar.mobile-run2: Performance 97 · Accessibility 100 · Best Practices 100 · SEO 92
+profile-en-dark-sidebar.mobile-run3: Performance 97 · Accessibility 100 · Best Practices 100 · SEO 92
+profile-en-dark-sidebar.mobile-run4: Performance 97 · Accessibility 100 · Best Practices 100 · SEO 92
+profile-en-dark-sidebar.mobile-run5: Performance 97 · Accessibility 100 · Best Practices 100 · SEO 92
+admin-login.mobile-run1: Performance 89 · Accessibility 100 · Best Practices 96 · SEO 58
+
+# perf:check · lighthouse@13.5.0 · mobile · pantalla emulación por defecto (412 px)
+
+Base: http://localhost:5411 · 2026-12-27T04:33:10.953Z · 5 corrida(s) por página pública · umbral Performance 85, resto 90 · tope de CLS 0.1
+
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 95 | 100 | 100 | 92 | 2.7 s | 0 ms | 0.002 | 187 |
+| /tech-lead-dotnet | 5 | 95 | 100 | 100 | 92 | 2.7 s | 0 ms | 0.002 | 182 |
+| /tech-lead-dotnet?lang=en&theme=modern-dark&layout=sidebar | 5 | 97 | 100 | 100 | 92 | 2.4 s | 0 ms | 0.002 | 182 |
+| /admin/login (SEO y Perf informativos) | 1 | 89 | 100 | 96 | 58 | 3.5 s | 0 ms | 0.000 | 313 |
+
+Performance por corrida: home [95, 95, 95, 95, 95] · profile [95, 95, 95, 95, 95] · profile-en-dark-sidebar [97, 97, 97, 97, 97] · admin-login [89]
+
+Todas las medianas cumplen el umbral.
+
+exit=0
+
+## print:check A4 y Letter (seed, 5411)
+
+> portfolio-frontend@0.1.0 print:check
+> node scripts/check-print-pages.mjs http://localhost:5411
+
+print:check contra http://localhost:5411
+perfil                 tema          idioma  A4  Letter  contraste  estado
+---------------------  ------------  ------  --  ------  ---------  ------
+java-senior-backend    perfil        es      1   1       9.7:1      OK    
+java-senior-backend    perfil        en      1   1       9.7:1      OK    
+java-senior-backend    dark+sidebar  es      1   1       9.7:1      OK    
+java-senior-backend    dark+sidebar  en      1   1       9.7:1      OK    
+fullstack-nest-react   perfil        es      1   1       9.7:1      OK    
+fullstack-nest-react   perfil        en      1   1       9.7:1      OK    
+fullstack-nest-react   dark+sidebar  es      1   1       9.7:1      OK    
+fullstack-nest-react   dark+sidebar  en      1   1       9.7:1      OK    
+devops-platform        perfil        es      1   1       9.7:1      OK    
+devops-platform        perfil        en      1   1       9.7:1      OK    
+devops-platform        dark+sidebar  es      1   1       9.7:1      OK    
+devops-platform        dark+sidebar  en      1   1       9.7:1      OK    
+dotnet-backend         perfil        es      1   1       9.7:1      OK    
+dotnet-backend         perfil        en      1   1       9.7:1      OK    
+dotnet-backend         dark+sidebar  es      1   1       9.7:1      OK    
+dotnet-backend         dark+sidebar  en      1   1       9.7:1      OK    
+it-leadership          perfil        es      1   1       9.7:1      OK    
+it-leadership          perfil        en      1   1       9.7:1      OK    
+it-leadership          dark+sidebar  es      1   1       9.7:1      OK    
+it-leadership          dark+sidebar  en      1   1       9.7:1      OK    
+integration-architect  perfil        es      1   1       9.7:1      OK    
+integration-architect  perfil        en      1   1       9.7:1      OK    
+integration-architect  dark+sidebar  es      1   1       9.7:1      OK    
+integration-architect  dark+sidebar  en      1   1       9.7:1      OK    
+ai-software-engineer   perfil        es      1   1       9.7:1      OK    
+ai-software-engineer   perfil        en      1   1       9.7:1      OK    
+ai-software-engineer   dark+sidebar  es      1   1       9.7:1      OK    
+ai-software-engineer   dark+sidebar  en      1   1       9.7:1      OK    
+fullstack-microsoft    perfil        es      1   1       9.7:1      OK    
+fullstack-microsoft    perfil        en      1   1       9.7:1      OK    
+fullstack-microsoft    dark+sidebar  es      1   1       9.7:1      OK    
+fullstack-microsoft    dark+sidebar  en      1   1       9.7:1      OK    
+devops-azure           perfil        es      1   1       9.7:1      OK    
+devops-azure           perfil        en      1   1       9.7:1      OK    
+devops-azure           dark+sidebar  es      1   1       9.7:1      OK    
+devops-azure           dark+sidebar  en      1   1       9.7:1      OK    
+software-architect     perfil        es      1   1       9.7:1      OK    
+software-architect     perfil        en      1   1       9.7:1      OK    
+software-architect     dark+sidebar  es      1   1       9.7:1      OK    
+software-architect     dark+sidebar  en      1   1       9.7:1      OK    
+backend-payments-ror   perfil        es      1   1       9.7:1      OK    
+backend-payments-ror   perfil        en      1   1       9.7:1      OK    
+backend-payments-ror   dark+sidebar  es      1   1       9.7:1      OK    
+backend-payments-ror   dark+sidebar  en      1   1       9.7:1      OK    
+tech-lead-dotnet       perfil        es      1   1       9.7:1      OK    
+tech-lead-dotnet       perfil        en      1   1       9.7:1      OK    
+tech-lead-dotnet       dark+sidebar  es      1   1       9.7:1      OK    
+tech-lead-dotnet       dark+sidebar  en      1   1       9.7:1      OK    
+generalist-polyglot    perfil        es      1   1       9.7:1      OK    
+generalist-polyglot    perfil        en      1   1       9.7:1      OK    
+generalist-polyglot    dark+sidebar  es      1   1       9.7:1      OK    
+generalist-polyglot    dark+sidebar  en      1   1       9.7:1      OK    
+all                    perfil        es      1   1       9.7:1      OK    
+all                    perfil        en      1   1       9.7:1      OK    
+all                    dark+sidebar  es      1   1       9.7:1      OK    
+all                    dark+sidebar  en      1   1       9.7:1      OK    
+
+56 casos (14 perfiles), 0 con problemas. Contraste mínimo: 9.74:1
+exit=0
