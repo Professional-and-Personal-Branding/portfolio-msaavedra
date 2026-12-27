@@ -112,8 +112,15 @@
  *   A11Y_CHECK_PROFILE    perfil base de la matriz de presets (por defecto `tech-lead-dotnet`). Con
  *                         los datos de ejemplo hay que definirlo: `A11Y_CHECK_PROFILE=ejemplo-backend`.
  *
- * Sale con código 1 ante cualquier violación `serious` o `critical` o ante una falla del teclado;
- * `moderate` y `minor` se informan sin bloquear. Sale con 2 si falta la variable de base descartable,
+ * Contenido fuera de landmarks (change `fix-radix-popper-region`): la regla `region` bloquea con cualquier
+ * impacto. Los envoltorios `[data-radix-popper-content-wrapper]` (menús y tooltips de Radix en un `Portal`)
+ * cuentan como región solo si pasan la verificación propia de `verifyPoppers` (rol `menu`, `listbox`,
+ * `tooltip` o `dialog` adentro y un disparador con `aria-controls` o `aria-describedby`). Autocontroles:
+ * `A11Y_CHECK_INJECT_ORPHAN_CONTENT=1` agrega un `<div>` con texto al final de `<body>` y
+ * `A11Y_CHECK_INJECT_BARE_POPPER=1` un envoltorio de popper sin rol ni disparador; ambos deben salir con 1.
+ *
+ * Sale con código 1 ante cualquier violación `serious` o `critical`, una `region` o una falla del teclado;
+ * `moderate` y `minor` (salvo `region`) se informan sin bloquear. Sale con 2 si falta la variable de base descartable,
  * si `A11Y_CHECK_PANEL_THEME` o `A11Y_CHECK_SCOPE` traen un valor desconocido
  * o si el perfil base no resuelve en esta base (error de configuración, no de accesibilidad; no se
  * abre ninguna página).
@@ -170,6 +177,10 @@ const VIEWPORTS = {
   desktop: { width: 1350, height: 940 },
 };
 const BLOCKING = new Set(['serious', 'critical']);
+// Reglas que bloquean con cualquier impacto (D2 de `fix-radix-popper-region`).
+const BLOCKING_RULES = new Set(['region']);
+const isBlocking = (rule) => BLOCKING.has(rule.impact) || BLOCKING_RULES.has(rule.id);
+const POPPER_WRAPPER = '[data-radix-popper-content-wrapper]';
 const FOCUS_MIN_CONTRAST = 3;
 const AA_TEXT = 4.5;
 const CONTROL_BORDER_MIN_CONTRAST = 3;
@@ -237,9 +248,54 @@ async function settle(page) {
   await new Promise((resolve) => setTimeout(resolve, 900));
 }
 
+/**
+ * Cada envoltorio de popper de Radix presente debe contener un elemento con rol `menu`, `listbox`,
+ * `tooltip` o `dialog` y estar atado a un disparador de la página: algún elemento fuera del envoltorio con
+ * `aria-controls` o `aria-describedby` hacia el contenido (D1 de `fix-radix-popper-region`). Devuelve los
+ * problemas, uno por envoltorio que no cumple.
+ */
+async function verifyPoppers(page) {
+  return page.evaluate((selector) => {
+    const problems = [];
+    const wrappers = [...document.querySelectorAll(selector)];
+    wrappers.forEach((wrapper, index) => {
+      const roleEl = wrapper.querySelector(
+        '[role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"]',
+      );
+      const ids = new Set(
+        [wrapper, ...wrapper.querySelectorAll('[id]')].map((e) => e.id).filter(Boolean),
+      );
+      const tied =
+        roleEl !== null &&
+        [...document.querySelectorAll('[aria-controls], [aria-describedby]')].some((t) => {
+          if (wrapper.contains(t)) return false;
+          const refs = `${t.getAttribute('aria-controls') ?? ''} ${t.getAttribute('aria-describedby') ?? ''}`;
+          return refs.split(/\s+/).some((id) => ids.has(id));
+        });
+      if (!roleEl || !tied) {
+        problems.push(
+          `popper sin rol o sin disparador: ${selector}${wrappers.length > 1 ? `:nth-of-type(${index + 1})` : ''} (${roleEl ? 'sin disparador' : 'sin rol'})`,
+        );
+      }
+    });
+    return problems;
+  }, POPPER_WRAPPER);
+}
+
 async function runAxe(page, disabledRules = []) {
   await page.evaluate(axeSource);
-  return page.evaluate(async (disabled) => {
+  // Los problemas de los poppers se acumulan en la página y `audit` los suma a los de preparación.
+  page.popperProblems = [...(page.popperProblems ?? []), ...(await verifyPoppers(page))];
+  return page.evaluate(async (disabled, matcher) => {
+    // `region`: se conserva el valor por defecto de axe y se suma el envoltorio de popper (ya verificado).
+    window.axe.configure({
+      checks: [
+        {
+          id: 'region',
+          options: { regionMatcher: `dialog, [role=dialog], [role=alertdialog], svg, ${matcher}` },
+        },
+      ],
+    });
     const result = await window.axe.run(document, {
       runOnly: {
         type: 'tag',
@@ -258,7 +314,7 @@ async function runAxe(page, disabledRules = []) {
         summary: (n.failureSummary ?? '').slice(0, 240),
       })),
     }));
-  }, disabledRules);
+  }, disabledRules, POPPER_WRAPPER);
 }
 
 /**
@@ -1512,8 +1568,10 @@ const forcedMenuEntry = {
   // `color-contrast`: con colores forzados axe lee los colores del sistema, no los del tema (el contraste del
   // tema lo juzgan las demás entradas). `aria-hidden-focus`: Radix oculta `#root` con `aria-hidden` mientras
   // el menú modal está abierto y mantiene el foco dentro del menú; axe solo lo da por bueno si ve un
-  // `role="dialog"` o una superposición de 75 % del viewport.
-  axeDisable: ['color-contrast', 'aria-hidden-focus'],
+  // `role="dialog"` o una superposición de 75 % del viewport. `landmark-one-main` y `page-has-heading-one`: el
+  // mismo `aria-hidden` sobre `#root` deja sin `main` ni `h1` visibles a la página mientras el menú modal está
+  // abierto; ambas se auditan en las demás entradas con la página entera (change `fix-radix-popper-region`).
+  axeDisable: ['color-contrast', 'aria-hidden-focus', 'landmark-one-main', 'page-has-heading-one'],
   async prepare(page) {
     const focused = await page.evaluate(() => {
       const trigger = [...document.querySelectorAll('header button')].find(
@@ -2053,6 +2111,8 @@ ERROR_ENTRIES['admin-postulaciones-movil'] = {
   },
 };
 
+let regionInjected = false;
+
 async function audit(
   entry,
   viewportName,
@@ -2070,6 +2130,27 @@ async function audit(
   await page.goto(BASE + entry.path, { waitUntil: 'domcontentloaded' });
   await settle(page);
   const prepareProblems = (await errorEntry?.prepare(page)) ?? [];
+  // Autocontroles de `region` (D3 de `fix-radix-popper-region`): una sola vez, en la primera entrada del panel.
+  if (entry.id.startsWith('admin') && !entry.id.startsWith('admin-login') && !regionInjected) {
+    regionInjected = true;
+    await page.evaluate(
+      (orphan, bare) => {
+        if (orphan) {
+          const div = document.createElement('div');
+          div.textContent = 'Contenido fuera de landmarks (prueba)';
+          document.body.appendChild(div);
+        }
+        if (bare) {
+          const wrapper = document.createElement('div');
+          wrapper.setAttribute('data-radix-popper-content-wrapper', '');
+          wrapper.innerHTML = '<div>Sin rol (prueba)</div>';
+          document.body.appendChild(wrapper);
+        }
+      },
+      process.env.A11Y_CHECK_INJECT_ORPHAN_CONTENT === '1',
+      process.env.A11Y_CHECK_INJECT_BARE_POPPER === '1',
+    );
+  }
   // El shell del panel usa la variante pedida (D9); `admin-tema-claro` fuerza la clara por su cuenta.
   if (entry.id.startsWith('admin')) {
     const expected = entry.id === 'admin-tema-claro' ? 'light' : PANEL_THEME;
@@ -2082,6 +2163,7 @@ async function audit(
   const violations = [...(page.preAxe ?? []), ...(await runAxe(page, errorEntry?.axeDisable))];
   // `finish` corre después de axe (por ejemplo, el recorrido de Escape del combobox de tags).
   prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
+  prepareProblems.push(...(page.popperProblems ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
   row.csp = csp.collect();
   cspViolations.push(...row.csp);
@@ -2544,7 +2626,7 @@ for (const r of results) {
 }
 const order = { critical: 0, serious: 1, moderate: 2, minor: 3 };
 const rules = [...byRule.values()].sort((a, b) => order[a.impact] - order[b.impact]);
-const blocking = rules.filter((r) => BLOCKING.has(r.impact));
+const blocking = rules.filter(isBlocking);
 const keyboardProblems = results.flatMap((r) =>
   (r.keyboard?.problems ?? []).map((p) => `${r.page}.${r.viewport}: ${p}`),
 );
@@ -2570,7 +2652,7 @@ for (const e of rules) {
   md += `| ${e.id} | ${e.impact} | ${e.nodes} | ${e.pages.size}: ${[...e.pages].slice(0, 4).join(', ')}${e.pages.size > 4 ? ', …' : ''} | \`${e.sample}\` |\n`;
 }
 if (rules.length === 0) md += '| (ninguna) | | 0 | | |\n';
-md += `\nViolaciones serious/critical: ${blocking.reduce((n, r) => n + r.nodes, 0)} nodos en ${blocking.length} regla(s).\n`;
+md += `\nViolaciones bloqueantes (serious/critical y region): ${blocking.reduce((n, r) => n + r.nodes, 0)} nodos en ${blocking.length} regla(s).\n`;
 md += `Recorrido de teclado: ${keyboardProblems.length === 0 ? 'sin problemas' : `${keyboardProblems.length} problema(s)`}.\n`;
 for (const p of keyboardProblems) md += `- ${p}\n`;
 md += `Contorno de los controles (≥ ${CONTROL_BORDER_MIN_CONTRAST}:1, ${bordersMeasured} controles medidos): ${borderProblems.length === 0 ? 'sin problemas' : `${borderProblems.length} problema(s)`}.\n`;

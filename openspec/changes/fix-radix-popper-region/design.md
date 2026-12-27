@@ -35,13 +35,17 @@ Alternativa descartada: **desactivar `region` en esas entradas** (`axeDisable`).
 - Además de `BLOCKING` por impacto, un conjunto `BLOCKING_RULES = new Set(['region'])` hace salir con 1 ante una violación `region`, sea cual sea su impacto. El resumen la lista entre las bloqueantes y la línea final suma sus nodos.
 - Así, si mañana un componente monta un aviso o una barra en `<body>`, el CI falla con el selector.
 
-Alternativa descartada: **bloquear todas las `moderate`.** Hoy también aparecen `landmark-one-main` y `page-has-heading-one` en `home-menu-colores-forzados` por el `aria-hidden` del menú modal; bloquearlas exige otra decisión (pregunta 1).
+Alternativa descartada: **bloquear todas las `moderate`.** Hoy también aparecen `landmark-one-main` y `page-has-heading-one` en `home-menu-colores-forzados` por el `aria-hidden` del menú modal; ver D4.
 
 ### D3 — Autocontrol con dos inyecciones
 
 - `A11Y_CHECK_INJECT_ORPHAN_CONTENT=1`: en la primera entrada del panel agrega `<div>Contenido fuera de landmarks</div>` al final de `<body>`. Debe salir con 1 por `region`.
 - `A11Y_CHECK_INJECT_BARE_POPPER=1`: agrega `<div data-radix-popper-content-wrapper><div>Sin rol</div></div>`. Debe salir con 1 por la verificación de D1 (axe no lo reporta, porque coincide con `regionMatcher`).
 - Las dos siguen el patrón de las inyecciones existentes (`A11Y_CHECK_INJECT_WEAK_BORDER` y otras) y no escriben en la base.
+
+### D4 — `landmark-one-main` y `page-has-heading-one` fuera de `home-menu-colores-forzados`
+
+- En esa entrada, `axeDisable` suma `landmark-one-main` y `page-has-heading-one` a `color-contrast` y `aria-hidden-focus`. Con el menú modal abierto, Radix oculta `#root` con `aria-hidden` y axe no ve `main` ni `h1`; la página entera sí se audita en `home`, `profile` y las demás entradas públicas.
 
 ## Risks / Trade-offs
 
@@ -57,9 +61,6 @@ Sin datos ni contrato. Al fusionar, las piernas de accesibilidad pasan a fallar 
 
 ## Open Questions
 
-1. **[no bloqueante] `landmark-one-main` y `page-has-heading-one` en `home-menu-colores-forzados`.** Aparecen porque el menú «Perfiles» de la barra pública es modal y Radix pone `aria-hidden` en `#root` mientras está abierto.
-   - A) Dejarlas como están (moderate, informadas), igual que hoy.
-   - B) Desactivarlas solo en esa entrada, con el mismo comentario que `aria-hidden-focus`.
-   - C) Hacer el menú público no modal (`modal={false}`): cambia el comportamiento del menú (el resto de la página queda accesible con el menú abierto).
+Ninguna abierta. Resuelta por el owner (opción B):
 
-   Recomiendo **B**: el motivo es el mismo que ya justifica `aria-hidden-focus` en esa entrada y deja el reporte limpio. C es un cambio de interacción del sitio público y merece su propio change.
+1. **`landmark-one-main` y `page-has-heading-one` en `home-menu-colores-forzados`.** Aparecían porque el menú «Perfiles» de la barra pública es modal y Radix pone `aria-hidden` en `#root` mientras está abierto. Se desactivan solo en esa entrada (`axeDisable`), con el mismo motivo que ya justifica `aria-hidden-focus` ahí; las demás entradas siguen auditándolas con la página entera. Descartadas: dejarlas informadas (A) y hacer el menú no modal (C, un cambio de interacción del sitio público que merece su propio change).

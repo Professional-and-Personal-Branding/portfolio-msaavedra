@@ -1,5 +1,14 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`fix-radix-popper-region`)
+
+`a11y:check` deja de informar `region` sobre los menús y tooltips de Radix y pasa a bloquear cualquier contenido suelto fuera de landmarks. **Solo el script de calidad**: sin cambios en `frontend/src`, el backend, la base, `openapi.json` ni `.railway/`.
+
+- **Poppers de Radix aceptados con verificación.** El check `region` de axe suma `[data-radix-popper-content-wrapper]` a su `regionMatcher`, pero antes de axe cada envoltorio debe contener un elemento con rol `menu`, `listbox`, `tooltip` o `dialog` y estar referenciado por un disparador (`aria-controls` o `aria-describedby`); si no, es un problema bloqueante «popper sin rol o sin disparador».
+- **`region` bloquea con cualquier impacto.** Antes era `moderate` e informativa y quedaba escondida entre los falsos positivos de los poppers.
+- **Autocontroles.** `A11Y_CHECK_INJECT_ORPHAN_CONTENT=1` y `A11Y_CHECK_INJECT_BARE_POPPER=1` deben salir con 1.
+- **`home-menu-colores-forzados`.** Desactiva también `landmark-one-main` y `page-has-heading-one` (el `aria-hidden` del menú modal oculta `#root`), igual que ya hacía con `aria-hidden-focus`.
+
 ## Update — Diciembre 2026 (`run-ai-fake-in-ci`)
 
 El CI audita en cada PR el diálogo de traducción asistida y el bloque de IA de Integraciones, que con la API en producción nunca se auditaban. **Solo CI y el script `a11y:check`**: sin cambios en el backend, la base, `openapi.json` ni `.railway/`; la guarda que prohíbe `fake` en producción no se toca. Ninguna llamada a Anthropic.

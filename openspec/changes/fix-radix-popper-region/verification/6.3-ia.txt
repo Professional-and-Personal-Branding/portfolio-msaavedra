@@ -1,0 +1,26 @@
+Perfiles con acento bajo 4,5:1: ninguno
+admin-login.mobile: sin violaciones
+admin-login-error.mobile: sin violaciones
+admin-login.desktop: sin violaciones
+admin-login-error.desktop: sin violaciones
+admin-integraciones.mobile: sin violaciones
+admin-builder-traduccion.mobile: sin violaciones
+admin-integraciones.desktop: sin violaciones
+admin-builder-traduccion.desktop: sin violaciones
+
+# a11y:check · axe-core 4.13.0
+
+Base: http://localhost:4340 · 2026-12-27T20:47:24.335Z · 8 cargas (con panel, tema dark, solo el panel)
+
+| Regla | Impacto | Nodos | Páginas | Ejemplo |
+|---|---|---|---|---|
+| (ninguna) | | 0 | | |
+
+Violaciones bloqueantes (serious/critical y region): 0 nodos en 0 regla(s).
+Recorrido de teclado: sin problemas.
+Contorno de los controles (≥ 3:1, 16 controles medidos): sin problemas.
+Objetivos táctiles de la vista pública y del panel (≥ 44 × 44 px en móvil, 21 controles medidos): sin problemas.
+Entradas con error a la vista: sin problemas.
+Violaciones de CSP: ninguna.
+
+exit 0
