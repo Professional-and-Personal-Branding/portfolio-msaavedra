@@ -1,5 +1,13 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`run-ai-fake-in-ci`)
+
+El CI audita en cada PR el diálogo de traducción asistida y el bloque de IA de Integraciones, que con la API en producción nunca se auditaban. **Solo CI y el script `a11y:check`**: sin cambios en el backend, la base, `openapi.json` ni `.railway/`; la guarda que prohíbe `fake` en producción no se toca. Ninguna llamada a Anthropic.
+
+- **Pierna `a11y-ai`.** `web-quality` suma una pierna con datos de ejemplo, tema oscuro y la API en `NODE_ENV=development` con `AI_ENABLED=true` y `AI_PROVIDER=fake` (el único modo que admite `fake`). El paso de arranque falla si `ANTHROPIC_API_KEY` o `AI_EVAL_API_KEY` tienen valor. Las otras piernas siguen en `production` y con la IA apagada.
+- **Alcance `ia`.** `A11Y_CHECK_SCOPE=ia` audita el login y solo `admin-builder-traduccion` y `admin-integraciones`; si la IA no está encendida con `fake`, sale con 1 sin auditar nada. Con `''` y `admin` la omisión sigue igual.
+- El check nuevo no está entre los *required checks* de `main` hasta que el owner lo decida.
+
 ## Update — Diciembre 2026 (`enforce-strict-site-csp`)
 
 F0 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): la CSP del sitio deja de permitir `'unsafe-inline'` y Google. **Solo frontend** (más los scripts de calidad, el paso de cabeceras del CI y la documentación): sin cambios en el backend, la base, `openapi.json` ni `.railway/`.

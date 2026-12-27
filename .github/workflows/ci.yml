@@ -189,9 +189,13 @@ jobs:
       # (fix-admin-contrast, D5); `a11y-admin-light` audita solo el panel con el tema claro sobre
       # los datos de ejemplo (restyle-admin-shell-and-components, D9), porque las otras dos usan el
       # oscuro. Corren en paralelo, cada una con su propio Postgres: unos 9 min de runner más por
-      # corrida y ningún minuto de tiempo de pared.
+      # corrida y ningún minuto de tiempo de pared. `a11y-ai` (change `run-ai-fake-in-ci`) audita
+      # solo el diálogo de traducción y el bloque de IA de Integraciones con el proveedor `fake`:
+      # corre con la API en `NODE_ENV=development` porque es el único modo que admite `fake`
+      # (en producción la guarda lo prohíbe y no se toca), sin ninguna clave de Anthropic. Las
+      # otras piernas siguen en `production` y con la IA apagada.
       matrix:
-        check: [a11y, a11y-example, a11y-admin-light, lighthouse]
+        check: [a11y, a11y-example, a11y-admin-light, a11y-ai, lighthouse]
     services:
       postgres:
         image: postgres:18-alpine
@@ -236,7 +240,7 @@ jobs:
           npm ci
           npm run prisma:generate
           npm run prisma:deploy
-          if [ "${{ matrix.check }}" = "a11y-example" ] || [ "${{ matrix.check }}" = "a11y-admin-light" ]; then
+          if [ "${{ matrix.check }}" = "a11y-example" ] || [ "${{ matrix.check }}" = "a11y-admin-light" ] || [ "${{ matrix.check }}" = "a11y-ai" ]; then
             SEED_DISPOSABLE_DB=1 npm run seed:example
             npm run seed:example:verify
           else
@@ -246,14 +250,23 @@ jobs:
           npm run admin:bootstrap
       # La API arranca como en Railway: `NODE_ENV=production` exige secretos fuertes y una
       # `FRONTEND_URL` https (el valor no se usa: el sitio y la API comparten origen vía Caddy).
-      - name: API · build y arranque en producción
+      - name: API · build y arranque (producción; desarrollo con IA fake en a11y-ai)
         working-directory: backend
         env:
-          NODE_ENV: production
+          NODE_ENV: ${{ matrix.check == 'a11y-ai' && 'development' || 'production' }}
           PORT: '3300'
           FRONTEND_URL: https://web-quality.example.test
           SESSION_COOKIE_SAMESITE: strict
         run: |
+          # Ninguna clave real de Anthropic en el entorno de la pierna (D4 de `run-ai-fake-in-ci`).
+          if [ "${{ matrix.check }}" = "a11y-ai" ]; then
+            if [ -n "${ANTHROPIC_API_KEY:-}" ] || [ -n "${AI_EVAL_API_KEY:-}" ]; then
+              echo "FALLA: la pierna a11y-ai no admite ANTHROPIC_API_KEY ni AI_EVAL_API_KEY"; exit 1
+            fi
+            # Solo esta pierna enciende la IA, y siempre con el proveedor `fake` (sin red). Las
+            # otras no definen ninguna variable `AI_*`.
+            export AI_ENABLED=true AI_PROVIDER=fake
+          fi
           npm run build
           nohup node dist/main > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 30); do
@@ -337,7 +350,7 @@ jobs:
           A11Y_CHECK_PROFILE: ${{ matrix.check == 'a11y' && 'tech-lead-dotnet' || 'ejemplo-backend' }}
           # Variante del tema del panel: oscuro en las dos piernas completas y claro en la del panel solo.
           A11Y_CHECK_PANEL_THEME: ${{ matrix.check == 'a11y-admin-light' && 'light' || 'dark' }}
-          A11Y_CHECK_SCOPE: ${{ matrix.check == 'a11y-admin-light' && 'admin' || '' }}
+          A11Y_CHECK_SCOPE: ${{ matrix.check == 'a11y-admin-light' && 'admin' || matrix.check == 'a11y-ai' && 'ia' || '' }}
           A11Y_CHECK_ADMIN_EMAIL: ${{ env.ADMIN_EMAIL }}
           A11Y_CHECK_ADMIN_PASSWORD: ${{ env.ADMIN_PASSWORD }}
         run: npm run a11y:check -- http://localhost:8080 --out reports

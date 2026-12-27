@@ -105,7 +105,10 @@
  *                         (cada carga registra una visita). Sin ella sale con código 2 sin abrir páginas.
  *   CHROME_PATH           Chrome del sistema.
  *   A11Y_CHECK_PANEL_THEME  variante del tema del panel: `dark` (por defecto) o `light`.
- *   A11Y_CHECK_SCOPE      vacío (todo) o `admin` (solo el login y el panel).
+ *   A11Y_CHECK_SCOPE      vacío (todo), `admin` (solo el login y el panel) o `ia` (el login y solo las entradas que
+ *                         dependen de la IA: `admin-builder-traduccion` y `admin-integraciones`; change
+ *                         `run-ai-fake-in-ci`). Con `ia` la API tiene que tener la IA encendida con el proveedor
+ *                         `fake`: si no, sale con 1 sin auditar el panel.
  *   A11Y_CHECK_PROFILE    perfil base de la matriz de presets (por defecto `tech-lead-dotnet`). Con
  *                         los datos de ejemplo hay que definirlo: `A11Y_CHECK_PROFILE=ejemplo-backend`.
  *
@@ -145,7 +148,7 @@ const PANEL_THEME = process.env.A11Y_CHECK_PANEL_THEME ?? 'dark';
 const SCOPE = process.env.A11Y_CHECK_SCOPE ?? '';
 for (const [name, value, allowed] of [
   ['A11Y_CHECK_PANEL_THEME', PANEL_THEME, ['dark', 'light']],
-  ['A11Y_CHECK_SCOPE', SCOPE, ['', 'admin']],
+  ['A11Y_CHECK_SCOPE', SCOPE, ['', 'admin', 'ia']],
 ]) {
   // Error de configuración, no de accesibilidad: no se abre ninguna página.
   if (!allowed.includes(value)) {
@@ -155,7 +158,11 @@ for (const [name, value, allowed] of [
     process.exit(2);
   }
 }
-const ADMIN_ONLY = SCOPE === 'admin';
+const AI_ONLY = SCOPE === 'ia';
+// `ia` también es un alcance solo del panel: sin perfiles públicos que recorrer.
+const ADMIN_ONLY = SCOPE === 'admin' || AI_ONLY;
+// Entradas del panel que dependen de la IA (alcance `ia`).
+const AI_ENTRY_IDS = new Set(['admin-builder-traduccion', 'admin-integraciones']);
 const PRESETS = ['modern-dark', 'modern-light', 'minimal', 'elegant', 'corporate'];
 const LAYOUTS = ['classic', 'sidebar'];
 const VIEWPORTS = {
@@ -2396,6 +2403,14 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   const postingId = await seedJobPosting(session);
   const translationAi = await seedTranslationFixture(session);
   if (!translationAi) {
+    if (AI_ONLY) {
+      // Sin este corte, una pierna mal configurada quedaría en verde sin auditar nada (D3).
+      console.error(
+        'La IA no está encendida con el proveedor fake: el alcance ia no puede auditar nada.',
+      );
+      await browser.close();
+      process.exit(1);
+    }
     console.log('admin-builder-traduccion omitida: la IA está apagada o no es fake');
   }
   const baseProfile = profileList.find((p) => p.slug === PROFILE);
@@ -2480,18 +2495,20 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ...(first?.id
       ? [['admin-builder-impresion', `/admin/perfiles/${first.id}?vista=impresion&papel=carta`]]
       : []),
-  ].map(([id, path]) => ({
-    id,
-    path,
-    keyboard: id === 'admin' || id === 'admin-builder' || id === 'admin-builder-diseno',
-    // La barra en modo íconos es de escritorio; la tabla apilada, del teléfono.
-    only:
-      id === 'admin-nav-colapsada' || id === 'admin-csp-recorrido'
-        ? 'desktop'
-        : id === 'admin-postulaciones-movil'
-          ? 'mobile'
-          : null,
-  }));
+  ]
+    .filter(([id]) => !AI_ONLY || AI_ENTRY_IDS.has(id))
+    .map(([id, path]) => ({
+      id,
+      path,
+      keyboard: id === 'admin' || id === 'admin-builder' || id === 'admin-builder-diseno',
+      // La barra en modo íconos es de escritorio; la tabla apilada, del teléfono.
+      only:
+        id === 'admin-nav-colapsada' || id === 'admin-csp-recorrido'
+          ? 'desktop'
+          : id === 'admin-postulaciones-movil'
+            ? 'mobile'
+            : null,
+    }));
   for (const viewport of Object.keys(VIEWPORTS)) {
     for (const entry of adminPages) {
       if (entry.only && entry.only !== viewport) continue;
