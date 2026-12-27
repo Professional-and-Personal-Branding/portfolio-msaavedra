@@ -8,6 +8,7 @@ import { ADMIN } from '@/test/fixtures/admin';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers, unauthorized } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
+import { findPageAlert } from '@/test/page-alert';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -127,9 +128,7 @@ describe('AccountPage', () => {
     await fill(user, {});
     await submit(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'La contraseña actual no es correcta',
-    );
+    expect(await findPageAlert()).toHaveTextContent('La contraseña actual no es correcta');
     // Radix oculta el resto a los lectores mientras el diálogo está abierto: sigue montado.
     expect(
       screen.getByRole('heading', { level: 1, name: 'Cuenta', hidden: true }),
@@ -185,7 +184,7 @@ describe('AccountPage', () => {
     await fill(user, {});
     await submit(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findPageAlert()).toHaveTextContent(
       'Demasiados intentos. Probá de nuevo en unos minutos.',
     );
   });
@@ -202,7 +201,7 @@ describe('AccountPage', () => {
     await fill(user, {});
     await submit(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findPageAlert()).toHaveTextContent(
       'La API rechazó la contraseña nueva. Revisá las reglas.',
     );
   });
@@ -215,7 +214,7 @@ describe('AccountPage', () => {
     await fill(user, {});
     await submit(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findPageAlert()).toHaveTextContent(
       'No pudimos contactar al servidor. Intentá de nuevo.',
     );
   });

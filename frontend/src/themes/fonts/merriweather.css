@@ -1,0 +1,6 @@
+/* Merriweather alojada en el sitio (change enforce-strict-site-csp, D5 y D6): subconjunto latino, estilo normal. Se carga bajo demanda desde fonts.ts. */
+@import '@fontsource/merriweather/latin-400.css';
+@import '@fontsource/merriweather/latin-500.css';
+@import '@fontsource/merriweather/latin-600.css';
+@import '@fontsource/merriweather/latin-700.css';
+@import '@fontsource/merriweather/latin-800.css';

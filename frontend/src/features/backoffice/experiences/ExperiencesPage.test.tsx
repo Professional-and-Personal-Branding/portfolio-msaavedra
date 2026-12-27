@@ -390,8 +390,8 @@ async function openFiltered(route: string, data = SEIS) {
   await screen.findByRole('heading', { name: 'Experiencias' });
 }
 
-// Las filas de la lista; los toasts de Sonner de otros tests también son `li`.
-const rows = () => [...document.querySelectorAll('li[data-visible]:not([data-sonner-toast])')];
+// Las filas de la lista; los avisos no son `li`.
+const rows = () => [...document.querySelectorAll('li[data-visible]')];
 const companies = () =>
   rows().map((item) => item.querySelector('p:nth-of-type(2)')?.textContent?.split(' · ')[0]);
 const status = () => within(screen.getByRole('search')).getByRole('status');

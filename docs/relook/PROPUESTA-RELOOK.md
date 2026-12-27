@@ -177,7 +177,7 @@ Cada fase deja la app funcionando, con las pruebas y los gates en verde. Se har�
 
 | Fase | Qué se hace | Terminada cuando |
 |---|---|---|
-| F0 (opcional, decisión del owner) | Toast propio con `role=status` en lugar de sonner. Las 5 familias alojadas en `/fonts` o retiradas. Radix con `react-remove-scroll` aislado. CSP sin `'unsafe-inline'` ni Google | `caddyfile.spec`, `fonts.spec`, `a11y:check` y `perf:budget` en verde |
+| F0 — **hecha** (`enforce-strict-site-csp`, 2026-12-27) | Toast propio con `role=status` en lugar de sonner. Las 5 familias alojadas en `/fonts` o retiradas. Radix con `react-remove-scroll` aislado. CSP sin `'unsafe-inline'` ni Google | `caddyfile.spec`, `fonts.spec`, `a11y:check` y `perf:budget` en verde |
 | F1 Tokens (2 días) — **hecha** (`relook-theme-tokens`, 2026-12-26) | `border-strong` con respaldo, `success` y `danger` emitidos, tintes dentro de `inkSurfaces` y `color-scheme` según el modo | `contrast.spec` exige 3:1 o más en todos los presets, `paper` y overrides; `a11y:check` en verde |
 | F2 Tipografía y controles (2 a 3 días) — **hecha** (`relook-typography-and-controls`, 2026-12-26) | Escala fluida solo en pantalla, fuera los px y `h-9`, y pruebas por rol | `print:check` A4 y Letter, más `perf:check` (CLS y LCP a 375 px) |
 | F3 Componentes (3 a 4 días) — **hecha** (`relook-components`, 2026-12-26) | Badge, menú activo, tabs, card como contenedor, tabla responsive y hero sin degradado | `a11y:check` con tablas con filas y formularios con errores |
@@ -236,6 +236,11 @@ El primero se mide en F4.
 1. **Dirección:** aprobada. «shadcn/ui re-tematizado», con la F6 del plan B para más adelante. Se hacen la F1, la F2 y la F3 (changes `relook-theme-tokens`, `relook-typography-and-controls` y `relook-components`) y después el change 16 del panel (`restyle-admin-shell-and-components`).
 2. **F0 (CSP estricta):** va como change aparte, después; no entra al re-look.
 3. **F5 (view transitions), política de navegadores y momento (preguntas 3, 4 y 5):** siguen abiertas. La F4, la F5 y la F6 no entran todavía.
+
+**Decisiones del owner (2026-12-27) sobre la F0** (change `enforce-strict-site-csp`):
+
+1. **Fuentes:** las cinco familias (Poppins, Playfair Display, JetBrains Mono, Lora y Merriweather) se alojan en el propio sitio con `@fontsource/*`, bajo demanda y sin bytes en el arranque; se descartó retirarlas del customizador.
+2. **Activación:** la política estricta se activa directa en producción, con vuelta atrás sin reconstruir (`CSP_HEADER=Content-Security-Policy-Report-Only` declarado en `.railway/railway.ts`; `docs/DEPLOY.md` § 9.5). No hay endpoint de reportes de CSP y el manual HTML sigue con Google Fonts (el contenedor `web` no lo sirve).
 
 **Estado (2026-12-27):** el change 16 del backoffice (`restyle-admin-shell-and-components`) aplicó al panel lo hecho en las fases F1 a F3: los tokens propios `admin-light` y `admin-dark`, los controles `--t-control-h-sm` y `-xs`, los estados sin color ni degradado y la tabla apilable. Las preguntas 1 y 2 están respondidas más arriba; las preguntas 3 a 5 siguen abiertas.
 

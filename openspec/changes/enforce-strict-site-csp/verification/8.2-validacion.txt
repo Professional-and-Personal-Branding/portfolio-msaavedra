@@ -1,0 +1,10 @@
+$ npx --no-install openspec validate enforce-strict-site-csp --strict
+Change 'enforce-strict-site-csp' is valid
+
+$ npx --no-install openspec validate --all --strict
+✓ spec/site-security-policy
+✓ spec/theme-customizer
+✓ spec/theme-resolution
+✓ spec/web-accessibility
+✓ spec/web-performance
+Totals: 51 passed, 0 failed (51 items)

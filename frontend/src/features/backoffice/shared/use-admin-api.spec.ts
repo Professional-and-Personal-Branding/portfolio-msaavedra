@@ -1,9 +1,9 @@
-import { toast } from 'sonner';
+import { toast } from '@/shared/components/ui/toast';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '@/shared/lib/api-client';
 import { adminKeys, notifyError } from './use-admin-api';
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/shared/components/ui/toast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 afterEach(() => vi.clearAllMocks());
 

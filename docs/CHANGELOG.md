@@ -7,6 +7,18 @@ Change chico del panel. Se había visto el agregado de visitas pedido dos veces 
 - **Regla.** El Dashboard pide `GET /api/admin/analytics/views` una vez por combinación de `from`, `to` y `profileId` en una carga de `/admin`; volver a una combinación vista en los últimos 5 minutos no pide de nuevo. No cuentan el reintento ante un error distinto de 401 y 404, el reenvío tras reautenticarse ni **Reintentar**.
 - **Prueba de regresión.** `DashboardPage.requests.test.tsx` cuenta los pedidos en la red (MSW), con `StrictMode`, la caché real de la aplicación y los dos anchos; con una clave inestable falla (`verification/3.2-autocontrol.txt`).
 
+## Update — Diciembre 2026 (`enforce-strict-site-csp`)
+
+F0 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): la CSP del sitio deja de permitir `'unsafe-inline'` y Google. **Solo frontend** (más los scripts de calidad, el paso de cabeceras del CI y la documentación): sin cambios en el backend, la base, `openapi.json` ni `.railway/`.
+
+- **Política estricta.** `style-src 'self'` más dos hashes (el `<style>` fijo de Radix Select, que `caddyfile.spec.ts` recalcula desde `node_modules`, y el de la cadena vacía) y `font-src 'self'`; el resto de las directivas igual. Activación directa (`Content-Security-Policy`); la vuelta atrás sin reconstruir es `CSP_HEADER: "Content-Security-Policy-Report-Only"` en `railway.ts` (`docs/DEPLOY.md` § 9.5).
+- **Fuentes alojadas.** Poppins, Playfair Display, JetBrains Mono, Lora y Merriweather salen de paquetes `@fontsource/*` (subconjunto latino, 400 a 800; Lora hasta 700), una hoja por familia cargada bajo demanda desde `fonts.ts`; el arranque no suma CSS ni `woff2` (152,2 → 152,3 KB gzip). Licencias OFL en `public/fonts/licenses/`; `assetsInlineLimit` nunca incrusta una fuente.
+- **Avisos propios.** `shared/components/ui/toast.tsx` reemplaza a `sonner` (que inserta un `<style>`): región `status` para éxito y `alert` para error desde el montaje, **Cerrar aviso**, 5 s y 10 s con pausa por puntero y foco, tope de 3. Se retiran `sonner` y `next-themes`.
+- **Estilos de Radix sin `<style>`.** Alias de Vite de `react-style-singleton` hacia `shared/lib/style-singleton.ts`: el bloqueo de desplazamiento de diálogos, menús y paneles usa hojas construidas (`adoptedStyleSheets`).
+- **Zod sin `eval`.** `shared/lib/zod-config.ts` fija `jitless`: la prueba de `new Function` de Zod 4 disparaba una violación de `script-src` en todo el panel (ya con la política anterior; la dejó a la vista el vigilante nuevo).
+- **Checks que fallan ante violaciones.** `scripts/lib/csp-violations.mjs` (evento `securitypolicyviolation` más consola) en `a11y:check` (entrada `admin-csp-recorrido`: selector de fuentes, Playfair Display en el modo Móvil y avisos), `print:check` y `manual:capture`; `perf:check` falla si Lighthouse ve una; `perf:budget` escanea `dist/` (hosts de Google y fuentes `data:`); el paso de cabeceras del CI exige la política estricta.
+- **Manual.** TC-74 nuevo, lista de fuentes del customizador, fila de diagnóstico de la CSP y § 5.1 al día.
+
 ## Update — Diciembre 2026 (`restyle-admin-shell-and-components`)
 
 Change 16 del backoffice (`docs/backoffice/PROPUESTA-BACKOFFICE.md`): el panel aplica lo hecho en las fases F1 a F3 del re-look y deja de usar el tema del perfil que se edita. **Solo frontend** (más el script `a11y:check` y el job `web-quality` del CI): sin cambios en el backend, la base ni `openapi.json`.

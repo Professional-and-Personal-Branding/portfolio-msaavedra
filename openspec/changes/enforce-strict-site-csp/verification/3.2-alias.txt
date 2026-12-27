@@ -1,0 +1,10 @@
+# 3.2 alias de react-style-singleton (build 2026-12-27)
+
+## createElement("style") / createElement('style') / getNonce / get-nonce en dist/assets/*.js
+sin coincidencias
+
+## adoptedStyleSheets (módulo propio)
+      5 dist/assets/dropdown-menu-nYflXf5_.js:adoptedStyleSheets
+
+## insertAdjacentHTML/dangerouslySetInnerHTML-style de Radix Select (hash D3)
+dist/assets/BackofficeApp-CxSmV3BQ.js:data-radix-select-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-select-viewport]::-webkit-scrollbar{display:none}`},nonce:r}),(0,V.jsx)(Ps.Slot,{scope:n,children:(0,V.jsx)(S.div,{

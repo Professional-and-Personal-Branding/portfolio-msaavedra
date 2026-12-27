@@ -1,0 +1,64 @@
+## Verde (build actual)
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-DQm6Lraf.js | módulo | 151.1 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **152.3** |
+
+Presupuesto: 155 KB.
+
+Escaneo de dist/: sin hosts de Google ni fuentes incrustadas.
+
+exit=0
+
+## Rojo (dist/assets/sintetico.css con https://fonts.googleapis.com/css2)
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-DQm6Lraf.js | módulo | 151.1 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **152.3** |
+
+Presupuesto: 155 KB.
+
+Escaneo de dist/: con fallas.
+
+## Fallas
+
+- dist/assets/sintetico.css nombra fonts.googleapis.com o fonts.gstatic.com; las fuentes tienen que ser del sitio.
+
+exit=1
+
+## Rojo (fuente incrustada)
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-DQm6Lraf.js | módulo | 151.1 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **152.3** |
+
+Presupuesto: 155 KB.
+
+Escaneo de dist/: con fallas.
+
+## Fallas
+
+- dist/assets/sintetico.css incrusta una fuente como data:; font-src 'self' la bloquearía.
+
+exit=1
+
+## Tamaño del arranque antes y después
+- Antes (main, con `sonner` y Google Fonts; 5.5-antes.txt): 152,2 KB gzip en total (módulo 151,0 + prefetch 1,2).
+- Después (este change): 152,3 KB gzip en total (módulo 151,1 + prefetch 1,2). Diferencia: +0,1 KB (el mapa de cargadores por familia). Tope: 155 KB, un solo JS de módulo.

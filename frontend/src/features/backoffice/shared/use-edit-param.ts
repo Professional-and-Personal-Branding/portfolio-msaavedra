@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
-import { toast } from 'sonner';
+import { toast } from '@/shared/components/ui/toast';
 
 /** Parámetro de la URL con el id del ítem a abrir (enlace «Abrir» de la pantalla Revisión). */
 export const EDIT_PARAM = 'editar';

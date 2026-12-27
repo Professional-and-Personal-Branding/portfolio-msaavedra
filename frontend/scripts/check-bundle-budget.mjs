@@ -17,9 +17,13 @@
  *   - algún script del arranque contiene la API clásica de `zod`, las animaciones de `motion` para
  *     React (`whileInView`, `data-framer-*`) o el *popper* de Radix (lo traen los menús y los
  *     tooltips), que tienen que cargarse en diferido.
+ *
+ * Además escanea todo `dist/` (change `enforce-strict-site-csp`, D7): ningún archivo de texto puede
+ * nombrar `fonts.googleapis.com` ni `fonts.gstatic.com`, y ningún CSS puede traer una fuente
+ * incrustada (`url(data:font…` o `data:application/font…`): la CSP estricta (`font-src 'self'`) las bloquearía.
  * Entorno: BUNDLE_BUDGET_KB sobreescribe el tope (solo para probar que el script detecta excesos).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -116,6 +120,29 @@ for (const row of rows) {
   for (const id of row.forbidden)
     failures.push(`${row.href} contiene ${id}; tiene que cargarse en diferido.`);
 }
+
+/** Archivos de texto de `dist/` (js, css, html, json, txt, xml, svg, map no), con su ruta relativa. */
+function distTextFiles(dir = DIST) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return distTextFiles(full);
+    return /\.(js|mjs|css|html|json|txt|xml|svg|webmanifest)$/.test(entry.name) ? [full] : [];
+  });
+}
+const THIRD_PARTY_FONT_HOSTS = /fonts\.googleapis\.com|fonts\.gstatic\.com/;
+const EMBEDDED_FONT = /url\(\s*["']?data:(font|application\/(x-)?font)/i;
+for (const file of distTextFiles()) {
+  const rel = file.slice(DIST.length + 1).replaceAll('\\', '/');
+  const text = readFileSync(file, 'utf8');
+  if (THIRD_PARTY_FONT_HOSTS.test(text))
+    failures.push(
+      `dist/${rel} nombra fonts.googleapis.com o fonts.gstatic.com; las fuentes tienen que ser del sitio.`,
+    );
+  if (rel.endsWith('.css') && EMBEDDED_FONT.test(text))
+    failures.push(`dist/${rel} incrusta una fuente como data:; font-src 'self' la bloquearía.`);
+}
+report += `\nEscaneo de dist/: ${failures.some((f) => f.includes('fonts.g') || f.includes('data:')) ? 'con fallas' : 'sin hosts de Google ni fuentes incrustadas'}.\n`;
+
 if (failures.length > 0) report += `\n## Fallas\n\n${failures.map((f) => `- ${f}`).join('\n')}\n`;
 
 console.log(report);

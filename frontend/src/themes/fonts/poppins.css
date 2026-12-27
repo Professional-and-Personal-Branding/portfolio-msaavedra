@@ -1,0 +1,6 @@
+/* Poppins alojada en el sitio (change enforce-strict-site-csp, D5 y D6): subconjunto latino, estilo normal. Se carga bajo demanda desde fonts.ts. */
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-700.css';
+@import '@fontsource/poppins/latin-800.css';
