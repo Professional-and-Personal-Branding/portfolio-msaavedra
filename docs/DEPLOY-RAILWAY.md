@@ -217,7 +217,7 @@ Con contenido en producción hacen falta las **dos llaves** (`--overwrite` y `SE
 `web` lo creó el mismo `apply` del paso 3, con el repo, Root Directory `frontend`, Wait for CI, el build con `frontend/Dockerfile`, el healthcheck `/`, `PORT=8080`, `API_ORIGIN` y el dominio propio. No hay nada que crear ni renombrar.
 
 - [ ] Deployments de `web`: el build usa el Dockerfile y el healthcheck `/` queda en verde.
-- [ ] `API_ORIGIN` sale de las mismas constantes que el nombre y el `PORT` de `api` en `railway.ts` (`http://api.railway.internal:8080`): renombrar uno sin el otro rompe el test de `.railway/`, no el proxy en producción. **No definir `VITE_API_URL`**: el `ARG` de `frontend/Dockerfile` ya vale vacío y el cliente usa rutas relativas que resuelve el proxy. **No definir `CSP_HEADER`**: sin definir, la CSP del sitio bloquea (si tras un deploy algo deja de cargar, `CSP_HEADER=Content-Security-Policy-Report-Only` solo reporta; § 9.5).
+- [ ] `API_ORIGIN` sale de las mismas constantes que el nombre y el `PORT` de `api` en `railway.ts` (`http://api.railway.internal:8080`): renombrar uno sin el otro rompe el test de `.railway/`, no el proxy en producción. **No definir `VITE_API_URL`**: el `ARG` de `frontend/Dockerfile` ya vale vacío y el cliente usa rutas relativas que resuelve el proxy. **No definir `CSP_HEADER`**: sin definir, la CSP estricta del sitio bloquea (sin `'unsafe-inline'` ni Google). Si tras un deploy algo deja de cargar o de verse, la vuelta atrás es declarar `CSP_HEADER: "Content-Security-Policy-Report-Only"` en `env` del servicio `web` de `.railway/railway.ts` y correr `railway config plan` → `railway config apply` (redespliega `web` con la misma imagen, sin reconstruir; § 9.5 de `DEPLOY.md`); cuando se corrige, se quita la variable con el mismo `plan` → `apply`.
 - [ ] Generar el dominio de prueba, que no va en `railway.ts`: `railway domain --service web`.
 - [ ] Verificar el proxy: `curl.exe -s https://<dominio-de-web>/health` tiene que devolver **JSON** (`{"status":"ok",...}`). Si devuelve HTML, el proxy no llega a la API (se sacó `/health` del matcher de `frontend/Caddyfile`, o `API_ORIGIN` está mal).
 - [ ] Con el dominio generado ya creado, `railway config plan` tiene que decir «0 to add, 0 to change, 0 to destroy». Si propone quitar un proxy TCP, el Public Access de Postgres quedó encendido: apagalo (paso 4).
@@ -251,7 +251,7 @@ curl.exe -s $SITIO/robots.txt                                          # 3. con 
 curl.exe -s $SITIO/sitemap.xml | Select-Object -First 5                #    URLs con https://mjsaavedra.is-a.dev
 curl.exe -s $SITIO/api/curated-profiles/no-existe                      # 4. error sin stack ni detalles
 curl.exe -s -o NUL -w "%{http_code}`n" $SITIO/api/docs-json            # 5. 404: Swagger cerrado
-curl.exe -sI $SITIO/ | Select-String -Pattern 'content-security-policy|x-content-type|referrer-policy'   # 6. CSP presente
+curl.exe -sI $SITIO/ | Select-String -Pattern 'content-security-policy|x-content-type|referrer-policy'   # 6. CSP presente: style-src 'self' 'sha256-…' sin 'unsafe-inline', font-src 'self'
 curl.exe -s -o NUL -w "%{http_code}`n" $SITIO/health/live                  # 6b. 200: la API vive (/health, arriba, también mira la base)
 ```
 
@@ -660,7 +660,7 @@ Una página para tachar en el día del deploy. Cada fila apunta al paso numerado
 
 | Hecho | Qué | Criterio de verificación |
 |---|---|---|
-| [ ] | [Paso 7](#7-verificación-completa--5): health, `/health/live`, robots, sitemap, error sin stack, Swagger cerrado, CSP | cada comando da lo que dice su comentario |
+| [ ] | [Paso 7](#7-verificación-completa--5): health, `/health/live`, robots, sitemap, error sin stack, Swagger cerrado, CSP | cada comando da lo que dice su comentario; la CSP trae `style-src 'self' 'sha256-…'` sin `'unsafe-inline'` |
 | [ ] | Cookie de sesión | `Set-Cookie` con `HttpOnly`, `Secure` y `SameSite=Strict` |
 | [ ] | Límite del login e IP real (7a, 7b y 7c) | seis intentos: cinco 401 y un 429; desde otra red, 401; el `X-Real-IP` falso no evade el límite |
 | [ ] | [Paso 8](#8-vistas-previas-de-los-links): LinkedIn, Slack y Rich Results | tarjetas distintas por perfil; `ProfilePage` sin errores |

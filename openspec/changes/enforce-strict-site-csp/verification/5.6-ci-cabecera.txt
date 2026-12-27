@@ -1,0 +1,10 @@
+# 5.6 bloque de shell del paso del CI (Frontend · Caddy con la imagen de producción), corrido a mano
+## contra el contenedor de 6.1 (puerto 8090)
+--- CSP estricta
+ok   la CSP no contiene unsafe-inline ni Google
+exit=0
+
+## contra un contenedor con un Caddyfile de prueba que tiene 'unsafe-inline' (puerto 8093)
+--- CSP estricta
+FALLA: falta style-src 'self' 'sha256-
+exit=1

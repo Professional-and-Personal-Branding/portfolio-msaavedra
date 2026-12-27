@@ -42,8 +42,8 @@
     <!--
       Inter es la tipografía del default y de cuatro de los cinco presets. Se sirve desde el propio
       origen (`@font-face` en themes/theme.css, D6 de `improve-mobile-performance`); el preload
-      lleva `crossorigin` porque las fuentes se piden siempre en modo CORS. Las demás familias se
-      siguen pidiendo a Google Fonts desde themes/fonts.ts cuando un tema las usa.
+      lleva `crossorigin` porque las fuentes se piden siempre en modo CORS. Las demás familias también
+      son del sitio (`@fontsource/*`) y themes/fonts.ts las carga bajo demanda cuando un tema las usa.
     -->
     <link
       rel="preload"

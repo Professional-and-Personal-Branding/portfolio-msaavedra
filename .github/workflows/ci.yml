@@ -281,6 +281,17 @@ jobs:
           done
           echo "--- /tech-lead-dotnet"
           curl -sSI http://localhost:8080/tech-lead-dotnet | grep -i 'content-security-policy'
+          # La CSP estricta (D7 de `enforce-strict-site-csp`): style-src con un hash y sin
+          # 'unsafe-inline', font-src solo del sitio y ningún host de Google.
+          echo "--- CSP estricta"
+          CSP=$(curl -sSI http://localhost:8080/tech-lead-dotnet | tr -d '\r' | grep -i '^content-security-policy:' || true)
+          test -n "$CSP" || { echo "FALLA: la respuesta no trae Content-Security-Policy"; exit 1; }
+          printf '%s' "$CSP" | grep -qF "style-src 'self' 'sha256-" || { echo "FALLA: falta style-src 'self' 'sha256-"; exit 1; }
+          printf '%s' "$CSP" | grep -qF "font-src 'self';" || { echo "FALLA: falta font-src 'self';"; exit 1; }
+          for prohibido in unsafe-inline googleapis gstatic; do
+            if printf '%s' "$CSP" | grep -qF "$prohibido"; then echo "FALLA: la CSP contiene $prohibido"; exit 1; fi
+          done
+          echo "ok   la CSP no contiene unsafe-inline ni Google"
           curl -sS http://localhost:8080/tech-lead-dotnet | grep -o '<title>[^<]*</title>' | head -1
           # Una sola línea Cache-Control por respuesta y con el valor esperado (D6 de
           # `polish-pre-deploy-cleanup`): sin el `?` de la regla @noCache, las rutas de la API con

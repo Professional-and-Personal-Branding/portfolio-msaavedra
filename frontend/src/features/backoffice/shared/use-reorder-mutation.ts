@@ -1,5 +1,5 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@/shared/components/ui/toast';
 import { apiErrorMessage, HttpError, isHttpError } from '@/shared/lib/api-client';
 import { invalidate } from './invalidate';
 

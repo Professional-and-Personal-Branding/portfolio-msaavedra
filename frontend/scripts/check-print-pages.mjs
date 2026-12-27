@@ -27,6 +27,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { describeViolations, watchCsp } from './lib/csp-violations.mjs';
 
 const BASE = (process.argv[2] ?? 'http://localhost:5173').replace(/\/+$/, '');
 const MIN_CONTRAST = 4.5;
@@ -153,6 +154,9 @@ async function main() {
   const rows = [];
   try {
     const page = await browser.newPage();
+    // Vigilante de CSP (D7 de `enforce-strict-site-csp`): una violación hace fallar el caso en curso.
+    const csp = await watchCsp(page, 'print');
+    let cspSeen = 0;
     await page.setViewport({ width: 1280, height: 900 });
     await page.emulateMediaType('print');
 
@@ -189,6 +193,9 @@ async function main() {
           } catch (error) {
             row.problems.push(`error: ${error instanceof Error ? error.message : String(error)}`);
           }
+          const news = csp.collect().slice(cspSeen);
+          cspSeen += news.length;
+          for (const line of describeViolations(news)) row.problems.push(`CSP ${line}`);
         }
       }
     }

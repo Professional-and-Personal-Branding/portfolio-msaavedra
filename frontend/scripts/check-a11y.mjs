@@ -118,6 +118,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import puppeteer from 'puppeteer-core';
+import { describeViolations, watchCsp } from './lib/csp-violations.mjs';
 import {
   chromeFlags,
   findChrome,
@@ -523,7 +524,12 @@ async function keyboardWalk(page, { expectSkipLink }) {
 
   // Los botones animan el contorno (`transition-all`): se apagan las transiciones para medir
   // el color final del indicador y no un valor intermedio.
-  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+  // Hoja construida y no `addStyleTag`: un `<style>` inyectado lo bloquearía la CSP estricta (D7 de `enforce-strict-site-csp`).
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('*, *::before, *::after { transition: none !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  });
 
   const rows = [];
   for (let i = 0; i < TAB_STEPS; i++) {
@@ -639,6 +645,8 @@ const browser = await puppeteer.launch({
 
 const consoleNotes = [];
 const results = [];
+/** Violaciones de CSP de todas las páginas (D7 de `enforce-strict-site-csp`). */
+const cspViolations = [];
 
 // Cookies de preferencias del panel (D2 y D3 de `restyle-admin-shell-and-components`): `Path=/admin` y
 // `SameSite=Strict`, como las escribe la aplicación. Se ponen desde el navegador, sin tocar la URL.
@@ -1865,6 +1873,144 @@ ERROR_ENTRIES['admin-customizador-contraste'] = {
 };
 
 /**
+ * Recorrido de la CSP estricta (change `enforce-strict-site-csp`, D7, solo escritorio): en la pestaña Diseño del
+ * constructor con el modo Móvil, abre el selector «Fuente del cuerpo» (el `<style>` de Radix Select y el bloqueo de
+ * desplazamiento de `react-remove-scroll`), elige `Playfair Display` (se aloja en el sitio y carga bajo demanda),
+ * comprueba con `document.fonts` dentro del marco Móvil que la familia cargó y dispara un aviso de error y uno de
+ * éxito con el PATCH interceptado (nada se escribe en la base). Los dos avisos quedan a la vista para axe. Las
+ * violaciones de CSP las junta el vigilante de `audit`.
+ */
+ERROR_ENTRIES['admin-csp-recorrido'] = {
+  async setup(page) {
+    page.adminWrites = 0;
+    page.patchMode = 'error';
+    page.profileBody = null;
+    await page.setRequestInterception(true);
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (
+        request.method() === 'PATCH' &&
+        /^\/api\/admin\/curated-profiles\/[^/]+$/.test(url.pathname)
+      ) {
+        // Primero un error y después un éxito con el perfil que ya existe: no se escribe nada.
+        if (page.patchMode === 'error') {
+          void request.respond({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({ statusCode: 500, message: 'Error de prueba del check' }),
+          });
+        } else {
+          void request.respond({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(page.profileBody ?? {}),
+          });
+        }
+        return;
+      }
+      if (
+        ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+        url.pathname.startsWith('/api/admin/') &&
+        !url.pathname.startsWith('/api/admin/curated-profiles/preview')
+      )
+        page.adminWrites++;
+      void request.continue();
+    });
+  },
+  async prepare(page) {
+    const problems = [];
+    const click = async (find, ...args) => {
+      const point = await page.evaluate(find, ...args);
+      if (!point) return false;
+      await page.mouse.click(point.x, point.y);
+      return true;
+    };
+    if (!(await waitFor(page, () => document.querySelector('#font-sans'))))
+      return ['no apareció el selector «Fuente del cuerpo»'];
+    // Perfil que devolverá el PATCH de éxito (el mismo que ya existe).
+    page.profileBody = await page.evaluate(async () => {
+      const id = location.pathname.split('/').pop();
+      const list = await (
+        await fetch('/api/admin/curated-profiles', { credentials: 'same-origin' })
+      ).json();
+      return (Array.isArray(list) ? list : (list.items ?? [])).find((p) => p.id === id) ?? null;
+    });
+    if (!page.profileBody) problems.push('no se pudo leer el perfil para el PATCH de éxito');
+
+    const centerOf = (selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = el.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    if (!(await click(centerOf, '#font-sans'))) return ['no se pudo abrir «Fuente del cuerpo»'];
+    if (!(await waitFor(page, () => document.querySelector('[role="listbox"] [role="option"]'))))
+      return ['el selector «Fuente del cuerpo» no mostró sus opciones'];
+    // Con el selector abierto, Radix inserta su `<style>` y el bloqueo de desplazamiento (hojas construidas).
+    const picked = await click(() => {
+      const option = [...document.querySelectorAll('[role="option"]')].find(
+        (o) => o.textContent?.trim() === 'Playfair Display',
+      );
+      if (!option) return null;
+      const box = option.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    if (!picked) return ['no apareció la opción «Playfair Display»'];
+
+    // La familia cargó en el marco Móvil: `document.fonts` es por documento, así que se mira dentro del `iframe`.
+    const loaded = await waitFor(page, () => {
+      const doc = document.querySelector('iframe')?.contentDocument;
+      return Boolean(
+        doc &&
+        [...doc.fonts].some(
+          (face) =>
+            face.family.replaceAll('"', '') === 'Playfair Display' && face.status === 'loaded',
+        ),
+      );
+    });
+    if (!loaded)
+      problems.push('«Playfair Display» no cargó dentro del marco Móvil (document.fonts)');
+    const hosted = await page.evaluate(() =>
+      [...document.querySelectorAll('link[rel="stylesheet"]')].some((link) =>
+        /playfair-display/.test(link.getAttribute('href') ?? ''),
+      ),
+    );
+    if (!hosted) problems.push('no hay un <link> con la hoja propia de Playfair Display');
+
+    const save = () =>
+      click(() => {
+        const button = [...document.querySelectorAll('button')].find(
+          (b) => /^Guardar/.test(b.textContent?.trim() ?? '') && !b.disabled,
+        );
+        if (!button) return null;
+        button.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const box = button.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      });
+    // Sin la lista abierta ni el bloqueo de desplazamiento del selector: el clic en «Guardar» tiene que llegar.
+    if (!(await waitFor(page, () => !document.querySelector('[role="listbox"]'))))
+      problems.push('el selector «Fuente del cuerpo» no se cerró al elegir la fuente');
+    page.patchMode = 'error';
+    if (!(await save()))
+      return [...problems, '«Guardar» no quedó habilitado tras elegir la fuente'];
+    if (!(await waitFor(page, () => document.querySelector('[role="alert"] [data-toast="error"]'))))
+      problems.push('no apareció el aviso de error');
+    page.patchMode = 'ok';
+    if (!(await save())) problems.push('«Guardar» no quedó habilitado para el segundo intento');
+    else if (
+      !(await waitFor(page, () => document.querySelector('[role="status"] [data-toast="success"]')))
+    )
+      problems.push('no apareció el aviso de éxito');
+    // Los avisos entran con una animación corta: axe mide el contraste cuando ya terminó, no a mitad del fundido.
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
  * Postulaciones apiladas en el teléfono (D7, solo móvil): la tabla tiene su `caption`, no desborda en horizontal
  * y las celdas muestran su rótulo con `::before`; el contenedor no es una región con `tabindex`.
  */
@@ -1906,6 +2052,7 @@ async function audit(
   { keyboard = false, skipLink = true, touch = false, panelTouch = false } = {},
 ) {
   const page = await browser.newPage();
+  const csp = await watchCsp(page, `${entry.id}.${viewportName}`);
   await page.setViewport(VIEWPORTS[viewportName]);
   const errorEntry = ERROR_ENTRIES[entry.id];
   await errorEntry?.setup?.(page);
@@ -1929,6 +2076,8 @@ async function audit(
   // `finish` corre después de axe (por ejemplo, el recorrido de Escape del combobox de tags).
   prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
+  row.csp = csp.collect();
+  cspViolations.push(...row.csp);
   // Con colores forzados el navegador reemplaza todos los colores por los del sistema: el contorno por
   // contraste no se mide (lo hacen las demás entradas, con los colores del tema).
   row.borders = errorEntry?.forcedColors
@@ -1951,7 +2100,8 @@ async function audit(
   const kb = row.keyboard
     ? ` · teclado: ${row.keyboard.problems.length === 0 ? `ok (${row.keyboard.focusables} controles)` : `${row.keyboard.problems.length} problema(s)`}`
     : '';
-  console.log(`${entry.id}.${viewportName}: ${summary || 'sin violaciones'}${kb}`);
+  const cspNote = row.csp.length > 0 ? ` · CSP: ${row.csp.length} violación(es)` : '';
+  console.log(`${entry.id}.${viewportName}: ${summary || 'sin violaciones'}${kb}${cspNote}`);
   await page.close();
 }
 
@@ -2209,6 +2359,7 @@ let adminAudited = false;
 const setupProblems = [];
 if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   const session = await browser.newPage();
+  const sessionCsp = await watchCsp(session, 'admin-sesion.desktop');
   await session.goto(`${BASE}/admin/login`, { waitUntil: 'networkidle0' });
   // Login por `fetch` desde la página: la cookie httpOnly queda en el navegador y la contraseña
   // nunca se escribe en un campo.
@@ -2250,6 +2401,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
   const baseProfile = profileList.find((p) => p.slug === PROFILE);
   const homeProfile = profileList.find((p) => p.slug === 'all');
   const healthProfile = profileList.find((p) => p.slug === HEALTH_AUDIT_SLUG);
+  cspViolations.push(...sessionCsp.collect());
   await session.close();
   const adminPages = [
     ['admin', '/admin'],
@@ -2309,6 +2461,10 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ...(first?.id
       ? [['admin-customizador-contraste', `/admin/perfiles/${first.id}?tab=diseno`]]
       : []),
+    // Recorrido de la CSP estricta: selector con Playfair Display, modo Móvil y avisos (change `enforce-strict-site-csp`, D7).
+    ...(first?.id
+      ? [['admin-csp-recorrido', `/admin/perfiles/${first.id}?tab=diseno&vista=movil`]]
+      : []),
     ...(healthProfile?.id
       ? [['admin-builder-salud', `/admin/perfiles/${healthProfile.id}?tab=publicacion`]]
       : []),
@@ -2330,7 +2486,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     keyboard: id === 'admin' || id === 'admin-builder' || id === 'admin-builder-diseno',
     // La barra en modo íconos es de escritorio; la tabla apilada, del teléfono.
     only:
-      id === 'admin-nav-colapsada'
+      id === 'admin-nav-colapsada' || id === 'admin-csp-recorrido'
         ? 'desktop'
         : id === 'admin-postulaciones-movil'
           ? 'mobile'
@@ -2406,6 +2562,9 @@ md += `Objetivos táctiles de la vista pública y del panel (≥ ${TOUCH_TARGET_
 for (const p of touchProblems) md += `- ${p}\n`;
 md += `Entradas con error a la vista: ${failedPrepare.length === 0 ? 'sin problemas' : `${failedPrepare.length} problema(s)`}.\n`;
 for (const p of failedPrepare) md += `- ${p}\n`;
+const cspLines = describeViolations(cspViolations);
+md += `Violaciones de CSP: ${cspLines.length === 0 ? 'ninguna' : `${cspLines.length}`}.\n`;
+for (const line of cspLines) md += `- ${line}\n`;
 
 console.log(`\n${md}`);
 if (OUT) {
@@ -2425,7 +2584,8 @@ process.exit(
     keyboardProblems.length > 0 ||
     borderProblems.length > 0 ||
     touchProblems.length > 0 ||
-    failedPrepare.length > 0
+    failedPrepare.length > 0 ||
+    cspLines.length > 0
     ? 1
     : 0,
 );

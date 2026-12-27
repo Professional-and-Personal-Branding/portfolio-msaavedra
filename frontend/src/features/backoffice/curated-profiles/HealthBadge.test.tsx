@@ -6,6 +6,7 @@ import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
 import { healthAccessibleName, healthCountsText } from './health-text';
+import { queryPageAlert } from '@/test/page-alert';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -94,6 +95,6 @@ describe('ProfilesPage — semáforo de salud', () => {
     open();
     await screen.findByRole('link', { name: 'Editar listo' });
     await waitFor(() => expect(screen.queryByRole('link', { name: /^Salud de/ })).toBeNull());
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(queryPageAlert()).toBeNull();
   });
 });

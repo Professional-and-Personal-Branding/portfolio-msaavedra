@@ -1,0 +1,36 @@
+# 1.1 a 1.3 fuentes alojadas (build 2026-12-27)
+
+$ npm ls @fontsource/poppins @fontsource/playfair-display @fontsource/jetbrains-mono @fontsource/lora @fontsource/merriweather
+portfolio-frontend@0.1.0 D:\projects\portfolio-msaavedra\wt-backoffice\frontend
++-- @fontsource/jetbrains-mono@6.0.1
++-- @fontsource/lora@6.0.1
++-- @fontsource/merriweather@6.0.1
++-- @fontsource/playfair-display@6.0.1
+`-- @fontsource/poppins@6.0.0
+
+
+## package-lock.json: entradas
+5
+
+## CSS por familia en dist/assets
+jetbrains-mono-BPHUnXuN.css
+lora-D-PS2Atg.css
+merriweather-GCaokvJy.css
+playfair-display-5OjDpygJ.css
+poppins-DgqCMjSg.css
+
+## woff2 con hash (cantidad por familia)
+poppins: 5
+playfair-display: 5
+jetbrains-mono: 5
+lora: 4
+merriweather: 5
+
+## CSS con fuentes incrustadas (data:font / data:application/font)
+ninguno
+
+## pesos efectivos: Lora
+@import '@fontsource/lora/latin-400.css';
+@import '@fontsource/lora/latin-500.css';
+@import '@fontsource/lora/latin-600.css';
+@import '@fontsource/lora/latin-700.css';

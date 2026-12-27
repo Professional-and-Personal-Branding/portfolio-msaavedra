@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Download, Eye, Hourglass, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { toast } from 'sonner';
+import { toast } from '@/shared/components/ui/toast';
 import { Button } from '@/shared/components/ui/button';
 import {
   Table,
@@ -493,7 +493,9 @@ function FollowUpCell({ application, today }: { application: Application; today:
           <span className="tabular-nums">{formatDay(next)}</span>
         ))}
       {stale && (
-        <span title={`Sin cambios de estado desde el ${formatInstant(application.statusChangedAt)}`}>
+        <span
+          title={`Sin cambios de estado desde el ${formatInstant(application.statusChangedAt)}`}
+        >
           <StatusBadge icon={Hourglass} tone="brand-2" label="Estancada" />
         </span>
       )}

@@ -9,6 +9,7 @@ import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers } from '@/test/msw-admin';
 import { renderWithProviders } from '@/test/render';
 import { renderWithRouter } from '@/test/render-with-router';
+import { findPageAlert } from '@/test/page-alert';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -248,7 +249,7 @@ describe('DashboardPage', () => {
 
     renderWithProviders(<AppRouter />, { route: '/admin' });
 
-    const alert = await screen.findByRole('alert', {}, { timeout: 3000 });
+    const alert = await findPageAlert({ timeout: 3000 });
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByRole('region', { name: 'Totales' })).toBeInTheDocument();

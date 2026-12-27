@@ -124,6 +124,17 @@ function runLighthouse(page, run) {
   return { name, json: JSON.parse(json), html: readFileSync(`${target}.report.html`, 'utf8') };
 }
 
+/**
+ * Violaciones de CSP que Lighthouse ve en la consola (D7 de `enforce-strict-site-csp`): la auditoría
+ * `errors-in-console` lista cada mensaje de error; los de CSP hacen fallar la página.
+ */
+function cspConsoleErrors(report) {
+  const items = report.audits['errors-in-console']?.details?.items ?? [];
+  return items
+    .map((item) => String(item.description ?? item.sourceLocation?.url ?? ''))
+    .filter((text) => /Content Security Policy/i.test(text));
+}
+
 function summarize(report) {
   const score = (key) => Math.round((report.categories[key]?.score ?? 0) * 100);
   const audit = (id) => report.audits[id]?.numericValue ?? 0;
@@ -136,6 +147,7 @@ function summarize(report) {
     tbt: audit('total-blocking-time'),
     cls: audit('cumulative-layout-shift'),
     scriptKb,
+    cspErrors: cspConsoleErrors(report),
   };
 }
 
@@ -163,6 +175,14 @@ for (const page of PAGES) {
     cls: median(runs.map((r) => r.cls)),
     scriptKb: median(runs.map((r) => r.scriptKb)),
   });
+
+  // Una violación de CSP en cualquier corrida falla la página, sea pública o el login.
+  const cspErrors = runs.flatMap((r) => r.cspErrors);
+  if (cspErrors.length > 0) {
+    failures.push(
+      `${page.path}: Lighthouse registró ${cspErrors.length} violación(es) de CSP en la consola: ${cspErrors[0].slice(0, 160)}`,
+    );
+  }
 
   if (page.kind === 'public' && rows.at(-1).cls > MAX_CLS) {
     failures.push(
