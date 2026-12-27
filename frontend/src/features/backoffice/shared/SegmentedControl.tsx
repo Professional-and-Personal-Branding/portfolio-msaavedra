@@ -53,7 +53,7 @@ export function SegmentedControl<T extends string>({
             />
             <label
               htmlFor={`${name}-${option.value}`}
-              className="block cursor-pointer rounded-sm px-2.5 py-1 text-xs font-medium text-text-muted transition-colors peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:text-text peer-checked:hover:text-primary-foreground"
+              className="block cursor-pointer rounded-sm px-2.5 py-1 text-xs font-medium text-text-muted transition-colors duration-150 motion-reduce:transition-none peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:text-text peer-checked:hover:text-primary-foreground"
             >
               {option.label}
             </label>

@@ -73,7 +73,18 @@
  * borde o su ícono. `A11Y_CHECK_INJECT_NO_ACTIVE_ICON=1` quita el ícono del ítem activo para probarlo.
  * Objetivos táctiles (change `relook-typography-and-controls`, D9): en el viewport móvil de las páginas públicas con
  * barra, cada control visible de la barra superior (`<header>`) y del hero mide 44 × 44 px o más; el panel no se
- * mide. `A11Y_CHECK_INJECT_SMALL_TRIGGER=1` inyecta un disparador de 32 px para probar que la medición falla.
+ * mide aquí (lo hace `measurePanelTouchTargets`). `A11Y_CHECK_INJECT_SMALL_TRIGGER=1` inyecta un disparador de 32 px para probar que la medición falla.
+ * Tema del panel y panel móvil (change `restyle-admin-shell-and-components`, D9): `A11Y_CHECK_PANEL_THEME` (`dark` por
+ * defecto, o `light`) pone la cookie `admin_theme` con `page.setCookie` antes de la primera página del panel y cada
+ * entrada del panel comprueba que `[data-theme]` sea esa variante; `A11Y_CHECK_SCOPE=admin` salta las entradas
+ * públicas y audita solo el login y el panel (la matriz de presets ya la cubren las otras piernas). Un valor
+ * desconocido de cualquiera de las dos sale con 2 sin abrir páginas. Entradas nuevas: `admin-tema-claro` (fuerza la
+ * cookie `light` y confirma `admin-light`), `admin-nav-colapsada` (cookie `admin_nav=icons`, solo escritorio: modo
+ * íconos con tooltip al foco), `admin-customizador-contraste` (`?tab=diseno` con un Texto ilegible y su insignia
+ * «Bajo», cero escrituras) y `admin-postulaciones-movil` (solo móvil: la tabla apilada, sin desborde). En el viewport
+ * móvil, todas las entradas del panel miden además cada botón, disparador de select y campo visible
+ * (`[data-slot="button" | "select-trigger" | "input"]`): 44 px de alto (y de ancho, salvo los campos) o salen con 1;
+ * `A11Y_CHECK_INJECT_SMALL_PANEL_BUTTON=1` inyecta un botón `h-8` fijo para probar que la medición falla.
  * Con A11Y_CHECK_ADMIN_EMAIL y A11Y_CHECK_ADMIN_PASSWORD también audita el panel: la sesión
  * se abre con `fetch('/api/auth/login')` desde la página, sin escribir la contraseña en un campo.
  * Para que `admin-postulaciones` audite una lista con filas, antes de recorrer el panel crea (por
@@ -93,11 +104,14 @@
  *   A11Y_CHECK_DISPOSABLE_DB=1  OBLIGATORIA: la API tiene que apuntar a una base descartable
  *                         (cada carga registra una visita). Sin ella sale con código 2 sin abrir páginas.
  *   CHROME_PATH           Chrome del sistema.
+ *   A11Y_CHECK_PANEL_THEME  variante del tema del panel: `dark` (por defecto) o `light`.
+ *   A11Y_CHECK_SCOPE      vacío (todo) o `admin` (solo el login y el panel).
  *   A11Y_CHECK_PROFILE    perfil base de la matriz de presets (por defecto `tech-lead-dotnet`). Con
  *                         los datos de ejemplo hay que definirlo: `A11Y_CHECK_PROFILE=ejemplo-backend`.
  *
  * Sale con código 1 ante cualquier violación `serious` o `critical` o ante una falla del teclado;
- * `moderate` y `minor` se informan sin bloquear. Sale con 2 si falta la variable de base descartable
+ * `moderate` y `minor` se informan sin bloquear. Sale con 2 si falta la variable de base descartable,
+ * si `A11Y_CHECK_PANEL_THEME` o `A11Y_CHECK_SCOPE` traen un valor desconocido
  * o si el perfil base no resuelve en esta base (error de configuración, no de accesibilidad; no se
  * abre ninguna página).
  */
@@ -126,6 +140,21 @@ const { base: BASE, out: OUT } = parseArgs();
 const PROFILE = process.env.A11Y_CHECK_PROFILE ?? 'tech-lead-dotnet';
 const ADMIN_EMAIL = process.env.A11Y_CHECK_ADMIN_EMAIL;
 const ADMIN_PASSWORD = process.env.A11Y_CHECK_ADMIN_PASSWORD;
+const PANEL_THEME = process.env.A11Y_CHECK_PANEL_THEME ?? 'dark';
+const SCOPE = process.env.A11Y_CHECK_SCOPE ?? '';
+for (const [name, value, allowed] of [
+  ['A11Y_CHECK_PANEL_THEME', PANEL_THEME, ['dark', 'light']],
+  ['A11Y_CHECK_SCOPE', SCOPE, ['', 'admin']],
+]) {
+  // Error de configuración, no de accesibilidad: no se abre ninguna página.
+  if (!allowed.includes(value)) {
+    console.error(
+      `${name}=${value} no es válido: usá ${allowed.map((v) => (v === '' ? 'vacío' : `«${v}»`)).join(' o ')}.`,
+    );
+    process.exit(2);
+  }
+}
+const ADMIN_ONLY = SCOPE === 'admin';
 const PRESETS = ['modern-dark', 'modern-light', 'minimal', 'elegant', 'corporate'];
 const LAYOUTS = ['classic', 'sidebar'];
 const VIEWPORTS = {
@@ -393,6 +422,60 @@ async function measureTouchTargets(page) {
 }
 
 /**
+ * Objetivos táctiles del panel (D9 de `restyle-admin-shell-and-components`): en el viewport móvil, cada botón,
+ * disparador de select y campo visible y habilitado del panel mide 44 px de alto, y los botones y disparadores
+ * también 44 px de ancho (un campo ocupa su fila). Checkboxes y switches quedan fuera: WCAG 2.5.8 los cubre por
+ * espaciado y axe los mide. Se mide la página entera, incluido el menú lateral abierto si lo hubiera.
+ * Devuelve `{ measured, problems }`; cada problema nombra el control y su tamaño.
+ */
+async function measurePanelTouchTargets(page) {
+  if (process.env.A11Y_CHECK_INJECT_SMALL_PANEL_BUTTON === '1') {
+    await page.evaluate(() => {
+      const button = document.createElement('button');
+      button.setAttribute('aria-label', 'Botón compacto con altura fija (prueba)');
+      button.setAttribute('data-slot', 'button');
+      button.className = 'h-8 w-24';
+      button.style.height = '32px';
+      document.querySelector('main')?.prepend(button);
+    });
+  }
+  return page.evaluate((minimum) => {
+    const selector =
+      '[data-slot="button"], [data-slot="select-trigger"], [data-slot="input"], [data-slot="textarea"]';
+    const describe = (el) => {
+      const label =
+        el.getAttribute('aria-label') ||
+        el.textContent?.trim().slice(0, 30) ||
+        el.getAttribute('placeholder') ||
+        el.getAttribute('id') ||
+        '';
+      return `${el.tagName.toLowerCase()}${label ? `«${label}»` : ''}`;
+    };
+    const problems = [];
+    let measured = 0;
+    for (const el of document.querySelectorAll(selector)) {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (style.visibility === 'hidden' || style.display === 'none') continue;
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+      // Un texto que pasa por `sr-only` (1 × 1 px) no es un objetivo.
+      if (rect.width <= 1 && rect.height <= 1) continue;
+      const isField = ['input', 'textarea'].includes(el.getAttribute('data-slot') ?? '');
+      measured++;
+      const tooShort = rect.height < minimum - 0.5;
+      const tooNarrow = !isField && rect.width < minimum - 0.5;
+      if (tooShort || tooNarrow) {
+        problems.push(
+          `${describe(el)}: mide ${Math.round(rect.width)} × ${Math.round(rect.height)} px (mínimo ${isField ? `${minimum} px de alto` : `${minimum} × ${minimum}`})`,
+        );
+      }
+    }
+    return { measured, problems };
+  }, TOUCH_TARGET_MIN);
+}
+
+/**
  * Teclado: el primer Tab cae en el enlace de salto, activarlo enfoca el `<main>`, y cada control
  * alcanzado con Tab muestra un contorno sólido de ≥ 2 px con ≥ 3:1 contra el fondo adyacente.
  */
@@ -556,6 +639,19 @@ const browser = await puppeteer.launch({
 
 const consoleNotes = [];
 const results = [];
+
+// Cookies de preferencias del panel (D2 y D3 de `restyle-admin-shell-and-components`): `Path=/admin` y
+// `SameSite=Strict`, como las escribe la aplicación. Se ponen desde el navegador, sin tocar la URL.
+const PANEL_COOKIE = { url: `${BASE}/admin`, path: '/admin', sameSite: 'Strict' };
+const setPanelCookie = (page, name, value) => page.setCookie({ name, value, ...PANEL_COOKIE });
+const clearPanelCookie = (page, name) =>
+  page.deleteCookie({ name, url: PANEL_COOKIE.url, path: PANEL_COOKIE.path });
+{
+  // Antes de la primera página del panel (incluido el login): el navegador comparte la cookie con todas.
+  const cookiePage = await browser.newPage();
+  await setPanelCookie(cookiePage, 'admin_theme', PANEL_THEME);
+  await cookiePage.close();
+}
 
 /** Espera hasta 5 s a que `check` se cumpla en la página; si no, devuelve false. */
 async function waitFor(page, check, ...args) {
@@ -1646,7 +1742,164 @@ const sessionExpiringEntry = {
 };
 ERROR_ENTRIES['admin-sesion-por-vencer'] = sessionExpiringEntry;
 
-async function audit(entry, viewportName, { keyboard = false, skipLink = true, touch = false } = {}) {
+/**
+ * Panel con el tema claro forzado (D9 de `restyle-admin-shell-and-components`): pone la cookie `admin_theme=light`
+ * antes de cargar, la entrada comprueba (en `audit`) que el shell sea `admin-light` y `finish` devuelve la cookie
+ * a la variante de la corrida, así las demás entradas siguen con `A11Y_CHECK_PANEL_THEME`.
+ */
+ERROR_ENTRIES['admin-tema-claro'] = {
+  async setup(page) {
+    await setPanelCookie(page, 'admin_theme', 'light');
+  },
+  async prepare() {
+    return [];
+  },
+  async finish(page) {
+    await setPanelCookie(page, 'admin_theme', PANEL_THEME);
+    return [];
+  },
+};
+
+/**
+ * Barra lateral en modo íconos (cookie `admin_nav=icons`, solo escritorio): el botón dice «Expandir barra» con
+ * `aria-expanded="false"`, cada enlace conserva su nombre accesible y, con el teclado, el foco en un enlace
+ * muestra un tooltip con su nombre. `finish` borra la cookie.
+ */
+ERROR_ENTRIES['admin-nav-colapsada'] = {
+  async setup(page) {
+    await setPanelCookie(page, 'admin_nav', 'icons');
+  },
+  async prepare(page) {
+    const state = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find(
+        (b) => b.getAttribute('aria-label') === 'Expandir barra',
+      );
+      const links = [...document.querySelectorAll('aside nav a')];
+      return {
+        expanded: button?.getAttribute('aria-expanded') ?? null,
+        links: links.length,
+        unnamed: links.filter((a) => !(a.textContent ?? '').trim()).length,
+      };
+    });
+    const problems = [];
+    if (state.expanded !== 'false')
+      problems.push(`el botón «Expandir barra» no está (aria-expanded = ${state.expanded})`);
+    if (state.links !== 10)
+      problems.push(`la barra tiene ${state.links} enlaces y se esperaban 10`);
+    if (state.unnamed > 0)
+      problems.push(`${state.unnamed} enlace(s) sin nombre accesible en modo íconos`);
+    let label = null;
+    for (let i = 0; i < 20 && !label; i++) {
+      await page.keyboard.press('Tab');
+      label = await page.evaluate(() => {
+        const el = document.activeElement;
+        return el?.getAttribute?.('data-slot') === 'admin-nav-link'
+          ? (el.textContent ?? '').trim()
+          : null;
+      });
+    }
+    if (!label) return [...problems, 'el teclado no llegó a ningún enlace de la barra'];
+    const seen = await waitFor(
+      page,
+      (text) =>
+        [...document.querySelectorAll('[role="tooltip"]')].some(
+          (t) => t.textContent?.trim() === text,
+        ),
+      label,
+    );
+    // Espera a que termine el fundido del tooltip: axe a mitad de la animación mide un contraste falso.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    if (!seen) problems.push(`no apareció el tooltip «${label}» al dar foco al enlace`);
+    return problems;
+  },
+  async finish(page) {
+    await clearPanelCookie(page, 'admin_nav');
+    return [];
+  },
+};
+
+/**
+ * Customizador con un color ilegible (D8): escribe `#1f2937` en **Texto** (un borrador del cliente: sin ninguna
+ * escritura a /api/admin/, la vista previa viaja por POST pero solo lee) y espera la insignia «Bajo». Audita con
+ * la insignia a la vista y comprueba que **Guardar** siga habilitado.
+ */
+ERROR_ENTRIES['admin-customizador-contraste'] = {
+  async setup(page) {
+    page.adminWrites = 0;
+    page.on('request', (request) => {
+      if (
+        ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) &&
+        request.url().includes('/api/admin/') &&
+        !request.url().includes('/api/admin/curated-profiles/preview')
+      )
+        page.adminWrites++;
+    });
+  },
+  async prepare(page) {
+    if (!(await waitFor(page, () => document.querySelector('#color-text'))))
+      return ['no apareció el campo «Texto» del customizador'];
+    await page.click('#color-text', { clickCount: 3 });
+    await page.type('#color-text', '#1f2937');
+    const seen = await waitFor(page, () =>
+      [...document.querySelectorAll('[data-slot="badge"]')].some(
+        (b) => b.textContent?.trim() === 'Bajo',
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const problems = seen ? [] : ['no apareció la insignia «Bajo» con el Texto ilegible'];
+    const saveEnabled = await page.evaluate(() =>
+      [...document.querySelectorAll('button')].some(
+        (b) => /Guardar/.test(b.textContent ?? '') && !b.disabled,
+      ),
+    );
+    if (!saveEnabled) problems.push('«Guardar» no quedó habilitado con el contraste bajo');
+    if (page.adminWrites !== 0)
+      problems.push(`salieron ${page.adminWrites} escrituras a /api/admin/`);
+    return problems;
+  },
+};
+
+/**
+ * Postulaciones apiladas en el teléfono (D7, solo móvil): la tabla tiene su `caption`, no desborda en horizontal
+ * y las celdas muestran su rótulo con `::before`; el contenedor no es una región con `tabindex`.
+ */
+ERROR_ENTRIES['admin-postulaciones-movil'] = {
+  async prepare(page) {
+    if (!(await waitFor(page, () => document.querySelectorAll('table tbody tr').length > 0)))
+      return ['la tabla de Postulaciones no tiene filas'];
+    const info = await page.evaluate(() => {
+      const table = document.querySelector('table');
+      const container = table?.closest('[data-slot="table-container"]');
+      const cell = table?.querySelector('tbody td[data-label]');
+      return {
+        caption: table?.querySelector('caption')?.textContent?.trim() ?? '',
+        overflow: container ? container.scrollWidth - container.clientWidth : -1,
+        label: cell ? getComputedStyle(cell, '::before').content : 'none',
+        display: cell ? getComputedStyle(cell).display : 'none',
+        focusable: container?.hasAttribute('tabindex') ?? false,
+      };
+    });
+    const problems = [];
+    if (info.caption !== 'Postulaciones') problems.push(`el caption es «${info.caption}»`);
+    if (info.overflow !== 0)
+      problems.push(
+        `la tabla desborda en horizontal (scrollWidth - clientWidth = ${info.overflow}): no se apila`,
+      );
+    if (!/^"[^"]+"$/.test(info.label))
+      problems.push(
+        `las celdas no muestran su rótulo (::before content = ${info.label}, display = ${info.display})`,
+      );
+    if (info.focusable)
+      problems.push('el contenedor de la tabla tiene tabindex: no debería ser una región');
+    return problems;
+  },
+};
+
+async function audit(
+  entry,
+  viewportName,
+  { keyboard = false, skipLink = true, touch = false, panelTouch = false } = {},
+) {
   const page = await browser.newPage();
   await page.setViewport(VIEWPORTS[viewportName]);
   const errorEntry = ERROR_ENTRIES[entry.id];
@@ -1658,6 +1911,14 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true, t
   await page.goto(BASE + entry.path, { waitUntil: 'domcontentloaded' });
   await settle(page);
   const prepareProblems = (await errorEntry?.prepare(page)) ?? [];
+  // El shell del panel usa la variante pedida (D9); `admin-tema-claro` fuerza la clara por su cuenta.
+  if (entry.id.startsWith('admin')) {
+    const expected = entry.id === 'admin-tema-claro' ? 'light' : PANEL_THEME;
+    const actual = await page.evaluate(() => document.querySelector('[data-theme]')?.dataset.theme);
+    if (actual !== `admin-${expected}`) {
+      prepareProblems.push(`el shell del panel usa «${actual}» y se esperaba «admin-${expected}»`);
+    }
+  }
   // Las entradas de dos pasadas (franja y diálogo) dejan la primera en `page.preAxe`.
   const violations = [...(page.preAxe ?? []), ...(await runAxe(page, errorEntry?.axeDisable))];
   // `finish` corre después de axe (por ejemplo, el recorrido de Escape del combobox de tags).
@@ -1670,6 +1931,8 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true, t
     : await measureControlBorders(page);
   // Objetivos táctiles solo en las páginas públicas con barra (`touch`), en el viewport móvil: el panel no se mide.
   if (touch && viewportName === 'mobile') row.touch = await measureTouchTargets(page);
+  // Y las del panel (D9 de `restyle-admin-shell-and-components`): el panel entero, no solo la barra y el hero.
+  if (panelTouch && viewportName === 'mobile') row.touch = await measurePanelTouchTargets(page);
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;
   if (keyboard) row.keyboard = await keyboardWalk(page, { expectSkipLink: skipLink });
   results.push(row);
@@ -1687,12 +1950,13 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true, t
   await page.close();
 }
 
-const accentList = await accentProfiles();
+// Con `A11Y_CHECK_SCOPE=admin` no hay perfiles que recorrer: solo el login y el panel.
+const accentList = ADMIN_ONLY ? [] : await accentProfiles();
 console.log(
   `Perfiles con acento bajo 4,5:1: ${accentList.map((p) => `${p.slug} ${p.accent} (${p.worst}:1)`).join(', ') || 'ninguno'}`,
 );
 
-const publicPages = [
+const allPublicPages = [
   { id: 'home', path: '/', keyboard: true },
   { id: 'profile', path: `/${PROFILE}`, keyboard: true },
   {
@@ -1713,6 +1977,10 @@ const publicPages = [
   ),
   ...accentList.map(({ slug }) => ({ id: `accent-${slug}`, path: `/${slug}` })),
 ];
+// El login es parte del panel: con `A11Y_CHECK_SCOPE=admin` se audita; el resto de lo público, no.
+const publicPages = ADMIN_ONLY
+  ? allPublicPages.filter((entry) => entry.id.startsWith('admin-login'))
+  : allPublicPages;
 
 for (const viewport of Object.keys(VIEWPORTS)) {
   for (const entry of publicPages) {
@@ -1721,6 +1989,8 @@ for (const viewport of Object.keys(VIEWPORTS)) {
       keyboard: Boolean(entry.keyboard),
       skipLink: entry.skipLink !== false,
       touch: !entry.id.startsWith('admin-') && entry.id !== 'not-found',
+      // El login es del panel: sus botones y campos también miden 44 px en el teléfono.
+      panelTouch: entry.id.startsWith('admin-login'),
     });
   }
 }
@@ -2000,6 +2270,9 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-proyectos', '/admin/proyectos'],
     ['admin-borrar-con-impacto', '/admin/proyectos'],
     ['admin-cuenta', '/admin/cuenta'],
+    // Tema claro forzado por cookie y barra lateral en modo íconos (change `restyle-admin-shell-and-components`, D9).
+    ['admin-tema-claro', '/admin'],
+    ['admin-nav-colapsada', '/admin'],
     // Franja de sesión por vencer y diálogo de reautenticación (change `add-admin-session-reauth`, D10).
     ['admin-sesion-por-vencer', '/admin/cuenta'],
     ['admin-perfiles', '/admin/perfiles'],
@@ -2008,6 +2281,7 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-icon-tooltip', '/admin/perfiles'],
     ['admin-postulaciones', '/admin/postulaciones?estado=todas'],
     ['admin-postulaciones-error', '/admin/postulaciones'],
+    ['admin-postulaciones-movil', '/admin/postulaciones?estado=todas'],
     // Menú de seguimiento de la fila abierto (change `add-application-follow-up`, D13).
     ['admin-postulaciones-seguimiento', '/admin/postulaciones?estado=todas'],
     // Diálogo «Versión enviada» abierto desde Editar (change `add-sent-profile-snapshot`, D14).
@@ -2027,6 +2301,9 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     ['admin-integraciones-error', '/admin/integraciones'],
     ...(first?.id ? [['admin-builder', `/admin/perfiles/${first.id}`]] : []),
     ...(first?.id ? [['admin-builder-diseno', `/admin/perfiles/${first.id}?tab=diseno`]] : []),
+    ...(first?.id
+      ? [['admin-customizador-contraste', `/admin/perfiles/${first.id}?tab=diseno`]]
+      : []),
     ...(healthProfile?.id
       ? [['admin-builder-salud', `/admin/perfiles/${healthProfile.id}?tab=publicacion`]]
       : []),
@@ -2046,9 +2323,19 @@ if (ADMIN_EMAIL && ADMIN_PASSWORD) {
     id,
     path,
     keyboard: id === 'admin' || id === 'admin-builder' || id === 'admin-builder-diseno',
+    // La barra en modo íconos es de escritorio; la tabla apilada, del teléfono.
+    only:
+      id === 'admin-nav-colapsada'
+        ? 'desktop'
+        : id === 'admin-postulaciones-movil'
+          ? 'mobile'
+          : null,
   }));
   for (const viewport of Object.keys(VIEWPORTS)) {
-    for (const entry of adminPages) await audit(entry, viewport, { keyboard: entry.keyboard });
+    for (const entry of adminPages) {
+      if (entry.only && entry.only !== viewport) continue;
+      await audit(entry, viewport, { keyboard: entry.keyboard, panelTouch: true });
+    }
   }
   adminAudited = true;
 } else {
@@ -2099,7 +2386,7 @@ const failedPrepare = [
   ...results.flatMap((r) => (r.prepareProblems ?? []).map((p) => `${r.page}.${r.viewport}: ${p}`)),
 ];
 
-let md = `# a11y:check · axe-core ${axeVersion}\n\nBase: ${BASE} · ${new Date().toISOString()} · ${results.length} cargas${adminAudited ? ' (con panel)' : ' (sin panel)'}\n\n`;
+let md = `# a11y:check · axe-core ${axeVersion}\n\nBase: ${BASE} · ${new Date().toISOString()} · ${results.length} cargas${adminAudited ? ` (con panel, tema ${PANEL_THEME}${ADMIN_ONLY ? ', solo el panel' : ''})` : ' (sin panel)'}\n\n`;
 md += '| Regla | Impacto | Nodos | Páginas | Ejemplo |\n|---|---|---|---|---|\n';
 for (const e of rules) {
   md += `| ${e.id} | ${e.impact} | ${e.nodes} | ${e.pages.size}: ${[...e.pages].slice(0, 4).join(', ')}${e.pages.size > 4 ? ', …' : ''} | \`${e.sample}\` |\n`;
@@ -2110,7 +2397,7 @@ md += `Recorrido de teclado: ${keyboardProblems.length === 0 ? 'sin problemas' :
 for (const p of keyboardProblems) md += `- ${p}\n`;
 md += `Contorno de los controles (≥ ${CONTROL_BORDER_MIN_CONTRAST}:1, ${bordersMeasured} controles medidos): ${borderProblems.length === 0 ? 'sin problemas' : `${borderProblems.length} problema(s)`}.\n`;
 for (const p of borderProblems) md += `- ${p}\n`;
-md += `Objetivos táctiles de la vista pública (≥ ${TOUCH_TARGET_MIN} × ${TOUCH_TARGET_MIN} px en móvil, ${touchMeasured} controles medidos): ${touchProblems.length === 0 ? 'sin problemas' : `${touchProblems.length} problema(s)`}.\n`;
+md += `Objetivos táctiles de la vista pública y del panel (≥ ${TOUCH_TARGET_MIN} × ${TOUCH_TARGET_MIN} px en móvil, ${touchMeasured} controles medidos): ${touchProblems.length === 0 ? 'sin problemas' : `${touchProblems.length} problema(s)`}.\n`;
 for (const p of touchProblems) md += `- ${p}\n`;
 md += `Entradas con error a la vista: ${failedPrepare.length === 0 ? 'sin problemas' : `${failedPrepare.length} problema(s)`}.\n`;
 for (const p of failedPrepare) md += `- ${p}\n`;

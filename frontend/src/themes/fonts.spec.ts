@@ -65,3 +65,27 @@ describe('fuentes del propio origen', () => {
     expect(html).not.toContain('fonts.gstatic.com');
   });
 });
+
+describe('THEME_FONT_FAMILIES (restyle-admin-shell-and-components, D8)', () => {
+  it('lista Inter, las familias que sabe cargar y Georgia, en ese orden', async () => {
+    const { THEME_FONT_FAMILIES } = await import('./fonts');
+    expect(THEME_FONT_FAMILIES).toEqual([
+      'Inter',
+      'Poppins',
+      'Playfair Display',
+      'JetBrains Mono',
+      'Lora',
+      'Merriweather',
+      'Georgia',
+    ]);
+  });
+
+  it('cada familia de Google de la lista pide su hoja y Inter y Georgia no', () => {
+    for (const family of ['Poppins', 'Lora', 'Merriweather']) {
+      ensureFontLoaded(family);
+      expect(document.head.querySelector(`link[data-font="${family}"]`)).not.toBeNull();
+    }
+    ensureFontLoaded('Georgia');
+    expect(document.head.querySelector('link[data-font="Georgia"]')).toBeNull();
+  });
+});

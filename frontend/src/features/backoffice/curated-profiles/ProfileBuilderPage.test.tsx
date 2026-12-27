@@ -364,7 +364,7 @@ describe('ThemeCustomizerPanel', () => {
     await waitFor(() => expect(previews).toHaveLength(1));
     await user.click(screen.getByRole('tab', { name: 'Diseño' }));
 
-    const hex = screen.getByLabelText('Acento en hexadecimal');
+    const hex = screen.getByLabelText('Acento');
     await user.clear(hex);
     await user.type(hex, '#ff5500');
 
@@ -384,12 +384,128 @@ describe('ThemeCustomizerPanel', () => {
     await openBuilder();
     await user.click(screen.getByRole('tab', { name: 'Diseño' }));
 
-    const hex = screen.getByLabelText('Fondo en hexadecimal');
+    const hex = screen.getByLabelText('Fondo');
     await user.clear(hex);
     await user.type(hex, 'no-es-color');
 
     expect(hex).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByTestId('preview-canvas')).toBeInTheDocument();
+  });
+
+  // restyle-admin-shell-and-components (D8): contraste en vivo, fuentes, radio y etiquetas.
+  it('Texto ilegible: «Bajo» con su razón y Guardar sigue habilitado; sin peticiones nuevas', async () => {
+    const previews: Record<string, unknown>[] = [];
+    server.use(trackPreviews(previews), ...adminHandlers);
+    const user = userEvent.setup();
+
+    await openBuilder();
+    await waitFor(() => expect(previews).toHaveLength(1));
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    const hexText = screen.getByLabelText('Texto');
+    // El color por defecto de modern-dark cumple.
+    expect(hexText.closest('div.flex-col')).toHaveTextContent('AA');
+
+    await user.clear(hexText);
+    await user.type(hexText, '#1f2937');
+
+    const field = hexText.closest('div.flex-col') as HTMLElement;
+    expect(within(field).getByText('Bajo')).toBeInTheDocument();
+    expect(field).toHaveTextContent(/contra (Fondo|Tarjeta); el mínimo es 4,5:1/);
+    expect(field.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /Guardar/ })).toBeEnabled();
+    // Cambiar colores no pide nada a la red: el servidor ya cubrió el único preview.
+    expect(previews).toHaveLength(1);
+  });
+
+  it('Acento oscuro: «Se ajusta en texto» con su razón', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    const hex = screen.getByLabelText('Acento');
+    await user.clear(hex);
+    await user.type(hex, '#5B2C87');
+
+    const field = hex.closest('div.flex-col') as HTMLElement;
+    expect(within(field).getByText('Se ajusta en texto')).toBeInTheDocument();
+    expect(field).toHaveTextContent(/tono ajustado/);
+  });
+
+  it('Etiqueta asociada: getByLabelText encuentra un único campo por color', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    for (const label of ['Acento', 'Acento 2', 'Fondo', 'Fondo suave', 'Texto', 'Texto tenue']) {
+      expect(screen.getAllByLabelText(label)).toHaveLength(1);
+      expect(screen.getByLabelText(label)).not.toHaveAttribute('type', 'color');
+    }
+    expect(screen.getByLabelText('Acento (selector de color)')).toHaveAttribute('type', 'color');
+  });
+
+  it('Fuentes disponibles: Inter, las de Google (Lora y Merriweather incluidas) y Georgia', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    await user.click(screen.getByRole('combobox', { name: 'Fuente del cuerpo' }));
+    const names = screen.getAllByRole('option').map((option) => option.textContent);
+    expect(names).toEqual([
+      'Inter',
+      'Poppins',
+      'Playfair Display',
+      'JetBrains Mono',
+      'Lora',
+      'Merriweather',
+      'Georgia',
+    ]);
+  });
+
+  it('Radio guardado en px: el selector muestra «Actual: 16px» y guardar sin tocarlo no cambia los overrides', async () => {
+    server.use(trackPreviews([]), ...adminHandlers);
+    const user = userEvent.setup();
+
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    const radius = screen.getByRole('combobox', { name: 'Radio de bordes' });
+    expect(radius).toHaveTextContent('Actual: 16px');
+    // Sin cambios no hay nada que guardar.
+    expect(screen.getByRole('button', { name: /Restablecer/ })).toBeDisabled();
+
+    await user.click(radius);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Actual: 16px',
+      '0',
+      '0.25rem',
+      '0.5rem',
+      '0.75rem',
+      '1rem',
+      '1.5rem',
+    ]);
+  });
+
+  it('Elegir un radio en rem lo guarda como diferencia', async () => {
+    let saved: Record<string, unknown> | undefined;
+    server.use(
+      http.patch(`${API}/admin/curated-profiles/:id`, async ({ request }) => {
+        saved = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(makeAdminCuratedProfile());
+      }),
+      trackPreviews([]),
+      ...adminHandlers,
+    );
+    const user = userEvent.setup();
+
+    await openBuilder();
+    await user.click(screen.getByRole('tab', { name: 'Diseño' }));
+    await user.click(screen.getByRole('combobox', { name: 'Radio de bordes' }));
+    await user.click(await screen.findByRole('option', { name: '0.5rem' }));
+    await user.click(screen.getByRole('button', { name: /Guardar/ }));
+    await waitFor(() => expect(saved).toBeDefined());
+    expect(saved?.themeOverrides).toEqual({ layout: { radius: '0.5rem' } });
   });
 
   it('restablecer deja el perfil sin overrides', async () => {

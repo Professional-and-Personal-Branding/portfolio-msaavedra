@@ -334,6 +334,10 @@
  * `forced-color-adjust: none`.
  */
 @media (forced-colors: active) {
+  /* La barra de 3 px de la barra lateral (D3 de `restyle-admin-shell-and-components`) es un borde: el inactivo se pinta de fondo y el activo de Highlight. */
+  [data-slot='admin-nav-link'] {
+    border-left-color: Canvas;
+  }
   a[aria-current='page'] {
     border-color: Highlight;
   }
