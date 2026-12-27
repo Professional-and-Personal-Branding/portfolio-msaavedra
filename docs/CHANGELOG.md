@@ -1,5 +1,14 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`fix-radix-popper-region`)
+
+`a11y:check` deja de informar `region` sobre los menús y tooltips de Radix y pasa a bloquear cualquier contenido suelto fuera de landmarks. **Solo el script de calidad**: sin cambios en `frontend/src`, el backend, la base, `openapi.json` ni `.railway/`.
+
+- **Poppers de Radix aceptados con verificación.** El check `region` de axe suma `[data-radix-popper-content-wrapper]` a su `regionMatcher`, pero antes de axe cada envoltorio debe contener un elemento con rol `menu`, `listbox`, `tooltip` o `dialog` y estar referenciado por un disparador (`aria-controls` o `aria-describedby`); si no, es un problema bloqueante «popper sin rol o sin disparador».
+- **`region` bloquea con cualquier impacto.** Antes era `moderate` e informativa y quedaba escondida entre los falsos positivos de los poppers.
+- **Autocontroles.** `A11Y_CHECK_INJECT_ORPHAN_CONTENT=1` y `A11Y_CHECK_INJECT_BARE_POPPER=1` deben salir con 1.
+- **`home-menu-colores-forzados`.** Desactiva también `landmark-one-main` y `page-has-heading-one` (el `aria-hidden` del menú modal oculta `#root`), igual que ya hacía con `aria-hidden-focus`.
+
 ## Update — Diciembre 2026 (`fix-admin-duplicate-analytics-request`)
 
 Change chico del panel. Se había visto el agregado de visitas pedido dos veces en el Dashboard en un teléfono. La reproducción con la imagen de producción, una base descartable y Chrome (375 × 812 táctil y 1280 × 800, cuatro URLs, sin recargar) dio **un solo pedido por combinación de filtros** en los ocho casos: no hay defecto en la app. Con una recarga salen dos (un `QueryClient` nuevo), que es lo que hace `a11y:check`. **Solo frontend**: sin cambios en el backend, la base, `openapi.json` ni el CI.
