@@ -1,0 +1,15 @@
+=== A11Y_CHECK_SCOPE=ia (API en production, sin AI_*)
+exit=1
+Perfiles con acento bajo 4,5:1: ninguno
+La IA no está encendida con el proveedor fake: el alcance ia no puede auditar nada.
+=== A11Y_CHECK_SCOPE=admin (API en production, sin AI_*)
+exit=0
+Perfiles con acento bajo 4,5:1: ninguno
+admin-builder-traduccion omitida: la IA está apagada o no es fake
+admin-integraciones.mobile: sin violaciones
+admin-integraciones.desktop: sin violaciones
+# a11y:check · axe-core 4.13.0
+Violaciones serious/critical: 0 nodos en 0 regla(s).
+=== A11Y_CHECK_SCOPE=otro (API en production, sin AI_*)
+exit=2
+A11Y_CHECK_SCOPE=otro no es válido: usá vacío o «admin» o «ia».

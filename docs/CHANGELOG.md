@@ -7,6 +7,14 @@ Change chico del panel. Se había visto el agregado de visitas pedido dos veces 
 - **Regla.** El Dashboard pide `GET /api/admin/analytics/views` una vez por combinación de `from`, `to` y `profileId` en una carga de `/admin`; volver a una combinación vista en los últimos 5 minutos no pide de nuevo. No cuentan el reintento ante un error distinto de 401 y 404, el reenvío tras reautenticarse ni **Reintentar**.
 - **Prueba de regresión.** `DashboardPage.requests.test.tsx` cuenta los pedidos en la red (MSW), con `StrictMode`, la caché real de la aplicación y los dos anchos; con una clave inestable falla (`verification/3.2-autocontrol.txt`).
 
+## Update — Diciembre 2026 (`run-ai-fake-in-ci`)
+
+El CI audita en cada PR el diálogo de traducción asistida y el bloque de IA de Integraciones, que con la API en producción nunca se auditaban. **Solo CI y el script `a11y:check`**: sin cambios en el backend, la base, `openapi.json` ni `.railway/`; la guarda que prohíbe `fake` en producción no se toca. Ninguna llamada a Anthropic.
+
+- **Pierna `a11y-ai`.** `web-quality` suma una pierna con datos de ejemplo, tema oscuro y la API en `NODE_ENV=development` con `AI_ENABLED=true` y `AI_PROVIDER=fake` (el único modo que admite `fake`). El paso de arranque falla si `ANTHROPIC_API_KEY` o `AI_EVAL_API_KEY` tienen valor. Las otras piernas siguen en `production` y con la IA apagada.
+- **Alcance `ia`.** `A11Y_CHECK_SCOPE=ia` audita el login y solo `admin-builder-traduccion` y `admin-integraciones`; si la IA no está encendida con `fake`, sale con 1 sin auditar nada. Con `''` y `admin` la omisión sigue igual.
+- El check nuevo no está entre los *required checks* de `main` hasta que el owner lo decida.
+
 ## Update — Diciembre 2026 (`enforce-strict-site-csp`)
 
 F0 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): la CSP del sitio deja de permitir `'unsafe-inline'` y Google. **Solo frontend** (más los scripts de calidad, el paso de cabeceras del CI y la documentación): sin cambios en el backend, la base, `openapi.json` ni `.railway/`.
