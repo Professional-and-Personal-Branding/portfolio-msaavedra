@@ -59,7 +59,13 @@ function Table({
           className={cn(
             'w-full caption-bottom text-sm',
             stackBelow && '@max-[36rem]:block',
-            stickyHeader && '[&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-card',
+            // Apilada, el encabezado no se ve (sr-only): el `sticky` solo rige en la versión ancha.
+            stickyHeader &&
+              !stackBelow &&
+              '[&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-card',
+            stickyHeader &&
+              stackBelow &&
+              '@min-[36rem]:[&_thead]:sticky @min-[36rem]:[&_thead]:top-0 @min-[36rem]:[&_thead]:z-10 @min-[36rem]:[&_thead]:bg-card',
             stickyFirstColumn &&
               '[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:bg-card',
             stickyFirstColumn && stackBelow && '@max-[36rem]:[&_tr>*:first-child]:static',

@@ -105,7 +105,7 @@
   --t-bg-soft: #111827;
   --t-card: #161d2e;
   --t-border: #252d42;
-  --t-border-strong: #616979;
+  --t-border-strong: #717888;
   --t-text: #e8edf5;
   --t-text-muted: #94a3b8;
   --t-accent: #38bdf8;
@@ -339,8 +339,12 @@
   a[aria-current='page'] {
     border-color: Highlight;
   }
+  /* El modo pinta de color de sistema hasta los bordes transparentes: sin esto la inactiva y la activa se ven iguales. */
+  [data-slot='tabs-trigger'] {
+    border-bottom-color: Canvas;
+  }
   [data-slot='tabs-trigger'][data-state='active'] {
-    border-bottom-color: CanvasText;
+    border-bottom-color: Highlight;
   }
   [data-slot='badge'],
   .chip {

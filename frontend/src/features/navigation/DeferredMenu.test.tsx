@@ -289,7 +289,8 @@ describe('DeferredMenu — menú de perfiles (escritorio y móvil)', () => {
     module.release();
 
     const menu = await screen.findByRole('menu');
-    expect(await within(menu).findAllByRole('link', { name: /Perfil/ })).not.toHaveLength(0);
+    // Los ítems son `menuitem` (Radix les pasa el rol): el enlace de ProfileLink reenvía esas props.
+    expect(await within(menu).findAllByRole('menuitem', { name: /Perfil/ })).not.toHaveLength(0);
   });
 
   it('Enter en el disparador de móvil abre el Sheet al cargar y Escape devuelve el foco', async () => {

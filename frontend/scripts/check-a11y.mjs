@@ -200,14 +200,15 @@ async function settle(page) {
   await new Promise((resolve) => setTimeout(resolve, 900));
 }
 
-async function runAxe(page) {
+async function runAxe(page, disabledRules = []) {
   await page.evaluate(axeSource);
-  return page.evaluate(async () => {
+  return page.evaluate(async (disabled) => {
     const result = await window.axe.run(document, {
       runOnly: {
         type: 'tag',
         values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
       },
+      rules: Object.fromEntries(disabled.map((id) => [id, { enabled: false }])),
       resultTypes: ['violations'],
     });
     return result.violations.map((v) => ({
@@ -220,7 +221,7 @@ async function runAxe(page) {
         summary: (n.failureSummary ?? '').slice(0, 240),
       })),
     }));
-  });
+  }, disabledRules);
 }
 
 /**
@@ -1396,6 +1397,12 @@ async function emulateForcedColors(page) {
  */
 const forcedMenuEntry = {
   setup: emulateForcedColors,
+  forcedColors: true,
+  // `color-contrast`: con colores forzados axe lee los colores del sistema, no los del tema (el contraste del
+  // tema lo juzgan las demás entradas). `aria-hidden-focus`: Radix oculta `#root` con `aria-hidden` mientras
+  // el menú modal está abierto y mantiene el foco dentro del menú; axe solo lo da por bueno si ve un
+  // `role="dialog"` o una superposición de 75 % del viewport.
+  axeDisable: ['color-contrast', 'aria-hidden-focus'],
   async prepare(page) {
     const focused = await page.evaluate(() => {
       const trigger = [...document.querySelectorAll('header button')].find(
@@ -1452,6 +1459,8 @@ ERROR_ENTRIES['home-menu-colores-forzados'] = forcedMenuEntry;
  */
 const forcedTabsEntry = {
   setup: emulateForcedColors,
+  forcedColors: true,
+  axeDisable: ['color-contrast'],
   async prepare(page) {
     const ready = await waitFor(
       page,
@@ -1462,10 +1471,12 @@ const forcedTabsEntry = {
       const active = document.querySelector('[role="tab"][aria-selected="true"]');
       if (!active) return null;
       const style = getComputedStyle(active);
+      const other = [...document.querySelectorAll('[role="tab"]')].find((t) => t !== active);
       return {
         label: active.textContent?.trim(),
         width: parseFloat(style.borderBottomWidth),
         color: style.borderBottomColor,
+        otherColor: other ? getComputedStyle(other).borderBottomColor : null,
         forced: window.matchMedia('(forced-colors: active)').matches,
       };
     });
@@ -1478,6 +1489,11 @@ const forcedTabsEntry = {
       );
     if (/^rgba\(.*,\s*0\)$/.test(info.color) || info.color === 'transparent')
       problems.push(`la pestaña activa «${info.label}» tiene el borde inferior transparente`);
+    // El modo pinta de color de sistema hasta los bordes transparentes: la activa tiene que distinguirse de las demás.
+    if (info.otherColor !== null && info.color === info.otherColor)
+      problems.push(
+        `la pestaña activa «${info.label}» y las demás tienen el mismo borde inferior (${info.color}) con colores forzados`,
+      );
     return problems;
   },
 };
@@ -1643,11 +1659,15 @@ async function audit(entry, viewportName, { keyboard = false, skipLink = true, t
   await settle(page);
   const prepareProblems = (await errorEntry?.prepare(page)) ?? [];
   // Las entradas de dos pasadas (franja y diálogo) dejan la primera en `page.preAxe`.
-  const violations = [...(page.preAxe ?? []), ...(await runAxe(page))];
+  const violations = [...(page.preAxe ?? []), ...(await runAxe(page, errorEntry?.axeDisable))];
   // `finish` corre después de axe (por ejemplo, el recorrido de Escape del combobox de tags).
   prepareProblems.push(...((await errorEntry?.finish?.(page)) ?? []));
   const row = { page: entry.id, path: entry.path, viewport: viewportName, violations };
-  row.borders = await measureControlBorders(page);
+  // Con colores forzados el navegador reemplaza todos los colores por los del sistema: el contorno por
+  // contraste no se mide (lo hacen las demás entradas, con los colores del tema).
+  row.borders = errorEntry?.forcedColors
+    ? { measured: 0, problems: [] }
+    : await measureControlBorders(page);
   // Objetivos táctiles solo en las páginas públicas con barra (`touch`), en el viewport móvil: el panel no se mide.
   if (touch && viewportName === 'mobile') row.touch = await measureTouchTargets(page);
   if (prepareProblems.length > 0) row.prepareProblems = prepareProblems;

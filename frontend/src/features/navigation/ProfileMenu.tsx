@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useEffect } from 'react';
+import { type ComponentProps, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   DropdownMenu,
@@ -130,7 +130,7 @@ export function ProfileMenuList({ profiles, activeSlug, onNavigate }: ProfileMen
                 <ProfileLink
                   profile={profile}
                   active={profile.slug === activeSlug}
-                  onClick={onNavigate}
+                  onNavigate={onNavigate}
                   className="w-full"
                 />
               </li>
@@ -142,19 +142,28 @@ export function ProfileMenuList({ profiles, activeSlug, onNavigate }: ProfileMen
   );
 }
 
-interface ProfileLinkProps {
+interface ProfileLinkProps extends Omit<ComponentProps<typeof Link>, 'to' | 'children'> {
   profile: CuratedProfileSummary;
   active: boolean;
-  className?: string;
-  onClick?: () => void;
+  /** Avisa que se navegó (el panel móvil se cierra); no es el `onClick` que inyecta Radix. */
+  onNavigate?: () => void;
 }
 
-function ProfileLink({ profile, active, className, onClick }: ProfileLinkProps) {
+/**
+ * Reenvía el resto de las props al enlace: `DropdownMenuItem asChild` le pasa `role="menuitem"`, el
+ * registro del ítem y los manejadores del teclado, y sin ellos el menú queda sin ítems válidos
+ * (axe: `aria-required-children`) y sin navegación con flechas.
+ */
+function ProfileLink({ profile, active, className, onNavigate, ...rest }: ProfileLinkProps) {
   const [params] = useSearchParams();
   return (
     <Link
+      {...rest}
       to={buildProfileLink(profile.slug, params)}
-      onClick={onClick}
+      onClick={(event) => {
+        rest.onClick?.(event);
+        onNavigate?.();
+      }}
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex min-h-(--t-control-h) items-center gap-2 rounded-theme-sm border border-border bg-card px-3 py-2 text-left leading-tight transition-colors hover:border-brand hover:text-text',

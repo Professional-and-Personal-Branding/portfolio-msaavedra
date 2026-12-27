@@ -62,6 +62,18 @@ describe('Table', () => {
     });
   });
 
+  it('con stackBelow el encabezado fijo solo rige en la versión ancha', () => {
+    const { container } = render(
+      <Table stickyHeader stackBelow>
+        {fila}
+      </Table>,
+    );
+
+    const clases = container.querySelector('table')?.className ?? '';
+    expect(clases).toContain('@min-[36rem]:[&_thead]:sticky');
+    expect(clases).not.toMatch(/(^|\s)\[&_thead\]:sticky/);
+  });
+
   it('stackBelow declara los roles de tabla y el rótulo de cada celda', () => {
     render(
       <Table caption="Visitas" captionHidden stackBelow>
