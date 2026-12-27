@@ -49,6 +49,7 @@ import { readFileSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { describeViolations, watchCsp } from './lib/csp-violations.mjs';
 import { chromeFlags, findChrome } from './lib/web-quality.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -852,6 +853,8 @@ async function openPage(entry) {
     context = await browser.createBrowserContext();
   }
   const page = await context.newPage();
+  // Vigilante de CSP (D7 de `enforce-strict-site-csp`): lo junta `capture` al terminar cada entrada.
+  page.csp = await watchCsp(page, entry.id);
   // Tema del panel (change `restyle-admin-shell-and-components`, D2): las capturas del panel salen siempre con la
   // cookie `admin_theme=dark` (la de las rutas públicas no la lee) para que no dependan de `prefers-color-scheme`.
   await page.setCookie({
@@ -1158,7 +1161,12 @@ async function settle(page) {
   await page.evaluate(async () => {
     if (document.fonts?.ready) await document.fonts.ready;
   });
-  await page.addStyleTag({ content: '* { caret-color: transparent !important; }' });
+  // Hoja construida y no `addStyleTag`: un `<style>` inyectado lo bloquearía la CSP estricta (D7 de `enforce-strict-site-csp`).
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('* { caret-color: transparent !important; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  });
   // Recorre la página para terminar las animaciones de entrada por scroll y vuelve arriba.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await sleep(350);
@@ -1213,6 +1221,8 @@ async function runStep(page, step) {
 let ids = null;
 let loggedIn = false;
 const results = [];
+/** Violaciones de CSP de todas las capturas (D7 de `enforce-strict-site-csp`). */
+const cspLines = [];
 
 for (const entry of selected) {
   const { page, context } = await openPage(entry);
@@ -1277,6 +1287,10 @@ for (const entry of selected) {
     console.error(`FALLA ${entry.id}: ${error.message}`);
     results.push({ id: entry.id, error: error.message });
   } finally {
+    for (const line of describeViolations(page.csp.collect())) {
+      cspLines.push(line);
+      console.error(`CSP ${line}`);
+    }
     await page.close();
     if (context) await context.close();
   }
@@ -1284,6 +1298,7 @@ for (const entry of selected) {
 
 await browser.close();
 const failed = results.filter((r) => r.error);
+if (cspLines.length > 0) console.error(`\nViolaciones de CSP: ${cspLines.length}.`);
 const heavy = results.filter((r) => r.size > MAX_BYTES);
 console.log(`\n${results.length - failed.length}/${results.length} capturas; ${heavy.length} sobre 150 KB.`);
-process.exit(failed.length > 0 ? 1 : 0);
+process.exit(failed.length > 0 || cspLines.length > 0 ? 1 : 0);
