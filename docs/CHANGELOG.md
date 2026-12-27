@@ -9,6 +9,13 @@
 - **Autocontroles.** `A11Y_CHECK_INJECT_ORPHAN_CONTENT=1` y `A11Y_CHECK_INJECT_BARE_POPPER=1` deben salir con 1.
 - **`home-menu-colores-forzados`.** Desactiva también `landmark-one-main` y `page-has-heading-one` (el `aria-hidden` del menú modal oculta `#root`), igual que ya hacía con `aria-hidden-focus`.
 
+## Update — Diciembre 2026 (`fix-admin-duplicate-analytics-request`)
+
+Change chico del panel. Se había visto el agregado de visitas pedido dos veces en el Dashboard en un teléfono. La reproducción con la imagen de producción, una base descartable y Chrome (375 × 812 táctil y 1280 × 800, cuatro URLs, sin recargar) dio **un solo pedido por combinación de filtros** en los ocho casos: no hay defecto en la app. Con una recarga salen dos (un `QueryClient` nuevo), que es lo que hace `a11y:check`. **Solo frontend**: sin cambios en el backend, la base, `openapi.json` ni el CI.
+
+- **Regla.** El Dashboard pide `GET /api/admin/analytics/views` una vez por combinación de `from`, `to` y `profileId` en una carga de `/admin`; volver a una combinación vista en los últimos 5 minutos no pide de nuevo. No cuentan el reintento ante un error distinto de 401 y 404, el reenvío tras reautenticarse ni **Reintentar**.
+- **Prueba de regresión.** `DashboardPage.requests.test.tsx` cuenta los pedidos en la red (MSW), con `StrictMode`, la caché real de la aplicación y los dos anchos; con una clave inestable falla (`verification/3.2-autocontrol.txt`).
+
 ## Update — Diciembre 2026 (`run-ai-fake-in-ci`)
 
 El CI audita en cada PR el diálogo de traducción asistida y el bloque de IA de Integraciones, que con la API en producción nunca se auditaban. **Solo CI y el script `a11y:check`**: sin cambios en el backend, la base, `openapi.json` ni `.railway/`; la guarda que prohíbe `fake` en producción no se toca. Ninguna llamada a Anthropic.

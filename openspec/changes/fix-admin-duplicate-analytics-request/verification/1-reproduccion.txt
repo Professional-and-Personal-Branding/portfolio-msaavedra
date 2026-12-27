@@ -1,0 +1,40 @@
+# 1 — Reproducción (D1): pedidos a GET /api/admin/analytics/views
+
+Entorno: base descartable `portfolio_dup_check` (seed:example + administrador de prueba), API en 3320 y la
+imagen de `frontend/Dockerfile` (Caddy, build de producción del frontend) en 4320 (contenedor `csp-dup-web`),
+Chrome headless (puppeteer-core). Cada URL se abre UNA vez, sin recargar, en un contexto de navegador nuevo
+(sin caché), y se espera la red en reposo más 2,5 s. Viewports: 375 x 812 táctil (isMobile, hasTouch) y 1280 x 800.
+
+Desvío de D1: la API corrió con NODE_ENV=development, no production. En producción exige FRONTEND_URL https
+y la cookie de sesión sería Secure (no viaja por http local). El comportamiento del Dashboard depende del
+frontend, que sí es el build de producción de la imagen.
+
+## Resultado sin recargar
+
+perfil ejemplo-backend = cmy6a1xzk001gucywrc5fe5cn
+URL | viewport | pedidos | detalle (from..to | profileId | estado)
+/admin | movil 375x812 | 1 | 2026-11-28..2026-12-27 | - | 200 | ruta final /admin
+/admin?dias=7 | movil 375x812 | 1 | 2026-12-21..2026-12-27 | - | 200 | ruta final /admin?dias=7
+/admin?perfil=cmy6a1xzk001gucywrc5fe5cn&dias=7 | movil 375x812 | 1 | 2026-12-21..2026-12-27 | cmy6a1xzk001gucywrc5fe5cn | 200 | ruta final /admin?perfil=cmy6a1xzk001gucywrc5fe5cn&dias=7
+/admin?perfil=no-existe | movil 375x812 | 1 | 2026-11-28..2026-12-27 | - | 200 | ruta final /admin?perfil=no-existe
+/admin | escritorio 1280x800 | 1 | 2026-11-28..2026-12-27 | - | 200 | ruta final /admin
+/admin?dias=7 | escritorio 1280x800 | 1 | 2026-12-21..2026-12-27 | - | 200 | ruta final /admin?dias=7
+/admin?perfil=cmy6a1xzk001gucywrc5fe5cn&dias=7 | escritorio 1280x800 | 1 | 2026-12-21..2026-12-27 | cmy6a1xzk001gucywrc5fe5cn | 200 | ruta final /admin?perfil=cmy6a1xzk001gucywrc5fe5cn&dias=7
+/admin?perfil=no-existe | escritorio 1280x800 | 1 | 2026-11-28..2026-12-27 | - | 200 | ruta final /admin?perfil=no-existe
+
+Los 8 casos (4 URLs x 2 viewports) cumplen el criterio de cierre: un solo pedido por combinación, estado 200,
+y ninguno sin profileId en /admin?perfil=<id>&dias=7. `?perfil=no-existe` pide el agregado global una vez
+(el id inexistente se descarta al llegar la lista de perfiles).
+
+## Control: con una recarga (lo que hace a11y:check)
+
+/admin | movil 375x812 | 2 | 2026-11-28..2026-12-27 | - | 200 ; 2026-11-28..2026-12-27 | - | 304 | ruta final /admin
+/admin | escritorio 1280x800 | 2 | 2026-11-28..2026-12-27 | - | 200 ; 2026-11-28..2026-12-27 | - | 304 | ruta final /admin
+
+## Conclusión
+
+NO se reproduce un defecto en la app. Un solo pedido por combinación de filtros, en móvil y en escritorio.
+Con page.reload() salen 2 (el segundo, 304 por ETag): cada recarga es un QueryClient nuevo. Coincide con la
+causa 1 de proposal.md (a11y:check recarga tras probar el salto al contenido, check-a11y.mjs:519). Los
+reintentos por error y el reenvío tras reautenticarse no se provocaron aquí: no hubo errores.
+Por D2 no se toca la app; el change queda como regla + prueba de regresión (tareas 2.1 no aplica).

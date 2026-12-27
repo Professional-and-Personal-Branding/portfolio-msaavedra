@@ -1,0 +1,425 @@
+
+ RUN  v5.0.0 D:/projects/portfolio-msaavedra/wt-fixes/frontend
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx (8 tests | 8 failed) 8266ms
+   ❯ Dashboard — un pedido por combinación de filtros, teléfono (375) (4)
+     × /admin pide una sola vez el agregado de 30 días, sin profileId 665ms
+     × /admin?dias=7 pide una sola vez el agregado de 7 días 512ms
+     × /admin?perfil=<id>&dias=7 espera la lista de perfiles: un solo pedido y ninguno sin profileId 424ms
+     × pasar de 30 a 7 días y volver a 30 no repite el pedido de 30 1742ms
+   ❯ Dashboard — un pedido por combinación de filtros, escritorio (1280) (4)
+     × /admin pide una sola vez el agregado de 30 días, sin profileId 476ms
+     × /admin?dias=7 pide una sola vez el agregado de 7 días 451ms
+     × /admin?perfil=<id>&dias=7 espera la lista de perfiles: un solo pedido y ninguno sin profileId 408ms
+     × pasar de 30 a 7 días y volver a 30 no repite el pedido de 30 1694ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, teléfono (375) > /admin pide una sola vez el agregado de 30 días, sin profileId
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, escritorio (1280) > /admin pide una sola vez el agregado de 30 días, sin profileId
+AssertionError: expected [ { from: '2026-11-28', …(2) }, …(5) ] to have a length of 1 but got 6
+
+- Expected
++ Received
+
+- 1
++ 6
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx:115:21
+    113|     await esperarDashboard();
+    114|
+    115|     expect(pedidos).toHaveLength(1);
+       |                     ^
+    116|     expect(pedidos[0]!.profileId).toBeNull();
+    117|     const dias =
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, teléfono (375) > /admin?dias=7 pide una sola vez el agregado de 7 días
+AssertionError: expected [ { from: '2026-12-21', …(2) }, …(7) ] to have a length of 1 but got 8
+
+- Expected
++ Received
+
+- 1
++ 8
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx:129:21
+    127|     await esperarDashboard();
+    128|
+    129|     expect(pedidos).toHaveLength(1);
+       |                     ^
+    130|     const dias =
+    131|       (Date.parse(`${pedidos[0]!.to!}T00:00:00Z`) - Date.parse(`${pedi…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, teléfono (375) > /admin?perfil=<id>&dias=7 espera la lista de perfiles: un solo pedido y ninguno sin profileId
+AssertionError: expected [ { from: '2026-12-21', …(2) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx:142:21
+    140|     await esperarDashboard();
+    141|
+    142|     expect(pedidos).toHaveLength(1);
+       |                     ^
+    143|     expect(pedidos[0]!.profileId).toBe('cp-1');
+    144|     expect(pedidos.filter((p) => p.profileId === null)).toHaveLength(0…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, teléfono (375) > pasar de 30 a 7 días y volver a 30 no repite el pedido de 30
+AssertionError: expected [ { from: '2026-11-28', …(2) }, …(9) ] to have a length of 2 but got 10
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mlang[39m=[32m"es"[39m
+  [33mstyle[39m=[32m"color-scheme: dark;"[39m
+[36m>[39m
+  [36m<head>[39m
+    [36m<title>[39m
+      [0mBackoffice · Portafolio[0m
+    [36m</title>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Panel de administración del portafolio."[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"description"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Backoffice · Portafolio"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:title"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Panel de administración del portafolio."[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:description"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"profile"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:type"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"http://localhost:3000/admin"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:url"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"es_ES"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:locale"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"summary_large_image"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"twitter:card"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Backoffice · Portafolio"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"twitter:title"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Panel de administración del portafolio."[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"twitter:description"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"noindex, nofollow"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"robots"[39m
+    [36m/>[39m
+    [36m<link[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mhref[39m=[32m"http://localhost:3000/admin"[39m
+      [33mrel[39m=[32m"canonical"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"min-h-screen bg-bg font-sans text-text print:min-h-0 print:bg-transparent dark"[39m
+        [33mdata-mode[39m=[32m"dark"[39m
+        [33mdata-theme[39m=[32m"admin-dark"[39m
+        [33mstyle[39m=[32m"--t-bg: #0a0e1a; --t-bg-soft: #111827; --t-card: #161d2e; --t-border: #252d42; --t-border-strong: #717888; --t-text: #e8edf5; --t-text-muted: #94a3b8; --t-accent: #38bdf8; --t-accent2: #818cf8; --t-accent-foreground: #0a0e1a; --t-accent-ink: #38bdf8; --t-success: #00bc7d; --t-danger: #dc2626; --t-accent-tint: #1a3046; --t-surface-raised: #272e3e; --t-success-ink: #00bc7d; --t-danger-ink: #e87171; --t-accent2-ink: #818cf8; --t-text-dim: #8896aa; --t-ring: #38bdf8; --t-radius: 12px; --t-max-width: 1080px; --t-space: 1rem; --t-density: 1; --t-scale: 1; --t-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; --t-font-heading: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; --t-glass: 0; --t-motion: 0; color-scheme: dark;"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"contents"[39m
+          [33mstyle[39m=[32m"--admin-action-bar-h: 4rem;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex min-h-screen flex-col"[39m
+          [36m>[39m
+            [36m<a[39m
+              [33mclass[39m=[32m"sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-theme-sm focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-foreground print:hidden"[39m
+              [33mhref[39m=[32m"#contenido"[39m
+            [36m>[39m
+              [0mSaltar al contenido[0m
+            [36m</a>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex min-h-screen flex-1"[39m
+            [36m>[39m
+              [36m<aside[39m
+                [33mclass[39m=[32m"sticky top-0 hidden h-screen shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-bg-soft py-4 lg:flex w-60 px-3"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex items-center justify-between pl-3"[39m
+                [36m>[39m
+                  [36m<a[39m
+                    [33mclass[39m=[32m"font-heading text-sm font-bold tracking-tight"[39m
+                    [33mdata-discover[39m=[32m"true"[39m
+                    [33mhref[39m=[32m"/admin"[39m
+                  [36m>[39m
+                    [0mBackoffice[0m
+                  [36m</a>[39m
+                  [36m<button[39m
+                    [33maria-controls[39m=[32m"admin-sidebar-nav"[39m
+                    [33maria-expanded[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"inline-flex shrink-0 items-center justify-center text-sm font-medium whitespace-nowrap transition-all disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 min-h-(--t-control-h-sm) gap-1.5 rounded-md px-3 has-[>svg]:px-2.5"[39m
+                    [33mdata-size[39m=[32m"sm"[39m
+                    [33mdata-slot[39m=[32m"button"[39m
+                    [33mdata-variant[39m=[32m"ghost"[39m
+                    [33mtype[39m=[32m"button"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-panel-left-close lucide-sidebar-close"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<rect[39m
+                        [33mheight[39m=[32m"18"[39m
+                        [33mrx[39m=[32m"2"[39m
+                        [33mwidth[...
+
+- Expected
++ Received
+
+- 2
++ 10
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx:156:41
+    154|     await user.click(screen.getByRole('combobox', { name: 'Rango de fe…
+    155|     await user.click(await screen.findByRole('option', { name: 'Último…
+    156|     await waitFor(() => expect(pedidos).toHaveLength(2));
+       |                                         ^
+    157|     await esperarDashboard();
+    158|
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, escritorio (1280) > /admin?dias=7 pide una sola vez el agregado de 7 días
+AssertionError: expected [ { from: '2026-12-21', …(2) }, …(6) ] to have a length of 1 but got 7
+
+- Expected
++ Received
+
+- 1
++ 7
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx:129:21
+    127|     await esperarDashboard();
+    128|
+    129|     expect(pedidos).toHaveLength(1);
+       |                     ^
+    130|     const dias =
+    131|       (Date.parse(`${pedidos[0]!.to!}T00:00:00Z`) - Date.parse(`${pedi…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, escritorio (1280) > /admin?perfil=<id>&dias=7 espera la lista de perfiles: un solo pedido y ninguno sin profileId
+AssertionError: expected [ { from: '2026-12-21', …(2) }, …(4) ] to have a length of 1 but got 5
+
+- Expected
++ Received
+
+- 1
++ 5
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx:142:21
+    140|     await esperarDashboard();
+    141|
+    142|     expect(pedidos).toHaveLength(1);
+       |                     ^
+    143|     expect(pedidos[0]!.profileId).toBe('cp-1');
+    144|     expect(pedidos.filter((p) => p.profileId === null)).toHaveLength(0…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  src/features/backoffice/dashboard/DashboardPage.requests.test.tsx > Dashboard — un pedido por combinación de filtros, escritorio (1280) > pasar de 30 a 7 días y volver a 30 no repite el pedido de 30
+AssertionError: expected [ { from: '2026-11-28', …(2) }, …(7) ] to have a length of 2 but got 8
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mlang[39m=[32m"es"[39m
+  [33mstyle[39m=[32m"color-scheme: dark;"[39m
+[36m>[39m
+  [36m<head>[39m
+    [36m<title>[39m
+      [0mBackoffice · Portafolio[0m
+    [36m</title>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Panel de administración del portafolio."[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"description"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Backoffice · Portafolio"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:title"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Panel de administración del portafolio."[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:description"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"profile"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:type"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"http://localhost:3000/admin"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:url"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"es_ES"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mproperty[39m=[32m"og:locale"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"summary_large_image"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"twitter:card"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Backoffice · Portafolio"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"twitter:title"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"Panel de administración del portafolio."[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"twitter:description"[39m
+    [36m/>[39m
+    [36m<meta[39m
+      [33mcontent[39m=[32m"noindex, nofollow"[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mname[39m=[32m"robots"[39m
+    [36m/>[39m
+    [36m<link[39m
+      [33mdata-managed-meta[39m=[32m""[39m
+      [33mhref[39m=[32m"http://localhost:3000/admin"[39m
+      [33mrel[39m=[32m"canonical"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body[39m
+    [33mstyle[39m=[32m""[39m
+  [36m>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"min-h-screen bg-bg font-sans text-text print:min-h-0 print:bg-transparent dark"[39m
+        [33mdata-mode[39m=[32m"dark"[39m
+        [33mdata-theme[39m=[32m"admin-dark"[39m
+        [33mstyle[39m=[32m"--t-bg: #0a0e1a; --t-bg-soft: #111827; --t-card: #161d2e; --t-border: #252d42; --t-border-strong: #717888; --t-text: #e8edf5; --t-text-muted: #94a3b8; --t-accent: #38bdf8; --t-accent2: #818cf8; --t-accent-foreground: #0a0e1a; --t-accent-ink: #38bdf8; --t-success: #00bc7d; --t-danger: #dc2626; --t-accent-tint: #1a3046; --t-surface-raised: #272e3e; --t-success-ink: #00bc7d; --t-danger-ink: #e87171; --t-accent2-ink: #818cf8; --t-text-dim: #8896aa; --t-ring: #38bdf8; --t-radius: 12px; --t-max-width: 1080px; --t-space: 1rem; --t-density: 1; --t-scale: 1; --t-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; --t-font-heading: Inter, ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif; --t-glass: 0; --t-motion: 0; color-scheme: dark;"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"contents"[39m
+          [33mstyle[39m=[32m"--admin-action-bar-h: 4rem;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex min-h-screen flex-col"[39m
+          [36m>[39m
+            [36m<a[39m
+              [33mclass[39m=[32m"sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-theme-sm focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-foreground print:hidden"[39m
+              [33mhref[39m=[32m"#contenido"[39m
+            [36m>[39m
+              [0mSaltar al contenido[0m
+            [36m</a>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"flex min-h-screen flex-1"[39m
+            [36m>[39m
+              [36m<aside[39m
+                [33mclass[39m=[32m"sticky top-0 hidden h-screen shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-bg-soft py-4 lg:flex w-60 px-3"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"flex items-center justify-between pl-3"[39m
+                [36m>[39m
+                  [36m<a[39m
+                    [33mclass[39m=[32m"font-heading text-sm font-bold tracking-tight"[39m
+                    [33mdata-discover[39m=[32m"true"[39m
+                    [33mhref[39m=[32m"/admin"[39m
+                  [36m>[39m
+                    [0mBackoffice[0m
+                  [36m</a>[39m
+                  [36m<button[39m
+                    [33maria-controls[39m=[32m"admin-sidebar-nav"[39m
+                    [33maria-expanded[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"inline-flex shrink-0 items-center justify-center text-sm font-medium whitespace-nowrap transition-all disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 min-h-(--t-control-h-sm) gap-1.5 rounded-md px-3 has-[>svg]:px-2.5"[39m
+                    [33mdata-size[39m=[32m"sm"[39m
+                    [33mdata-slot[39m=[32m"button"[39m
+                    [33mdata-variant[39m=[32m"ghost"[39m
+                    [33mtype[39m=[32m"button"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-panel-left-close lucide-sidebar-close"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<rect[39m
+                        [33mheight[39m=[32m"18"[39m
+                        [33mrx[39m=[32m"2"[39m
+                        [33mwidth[...
+
+- Expected
++ Received
+
+- 2
++ 8
+
+ ❯ src/features/backoffice/dashboard/DashboardPage.requests.test.tsx:156:41
+    154|     await user.click(screen.getByRole('combobox', { name: 'Rango de fe…
+    155|     await user.click(await screen.findByRole('option', { name: 'Último…
+    156|     await waitFor(() => expect(pedidos).toHaveLength(2));
+       |                                         ^
+    157|     await esperarDashboard();
+    158|
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed (8)
+   Start at  16:07:45
+   Duration  10.02s (tests 83%, import 6%, environment 5%, transform 4%, setup 1%)
+
