@@ -186,10 +186,12 @@ jobs:
       fail-fast: false
       # `a11y` audita docs/cv-data.json (los perfiles reales del owner); `a11y-example`, los datos
       # de ejemplo, que sí traen ítems ocultos, una experiencia actual y visitas por día
-      # (fix-admin-contrast, D5). Corren en paralelo, cada una con su propio Postgres: unos 9 min
-      # de runner más por corrida y ningún minuto de tiempo de pared.
+      # (fix-admin-contrast, D5); `a11y-admin-light` audita solo el panel con el tema claro sobre
+      # los datos de ejemplo (restyle-admin-shell-and-components, D9), porque las otras dos usan el
+      # oscuro. Corren en paralelo, cada una con su propio Postgres: unos 9 min de runner más por
+      # corrida y ningún minuto de tiempo de pared.
       matrix:
-        check: [a11y, a11y-example, lighthouse]
+        check: [a11y, a11y-example, a11y-admin-light, lighthouse]
     services:
       postgres:
         image: postgres:18-alpine
@@ -234,7 +236,7 @@ jobs:
           npm ci
           npm run prisma:generate
           npm run prisma:deploy
-          if [ "${{ matrix.check }}" = "a11y-example" ]; then
+          if [ "${{ matrix.check }}" = "a11y-example" ] || [ "${{ matrix.check }}" = "a11y-admin-light" ]; then
             SEED_DISPOSABLE_DB=1 npm run seed:example
             npm run seed:example:verify
           else
@@ -321,7 +323,10 @@ jobs:
         if: startsWith(matrix.check, 'a11y')
         working-directory: frontend
         env:
-          A11Y_CHECK_PROFILE: ${{ matrix.check == 'a11y-example' && 'ejemplo-backend' || 'tech-lead-dotnet' }}
+          A11Y_CHECK_PROFILE: ${{ matrix.check == 'a11y' && 'tech-lead-dotnet' || 'ejemplo-backend' }}
+          # Variante del tema del panel: oscuro en las dos piernas completas y claro en la del panel solo.
+          A11Y_CHECK_PANEL_THEME: ${{ matrix.check == 'a11y-admin-light' && 'light' || 'dark' }}
+          A11Y_CHECK_SCOPE: ${{ matrix.check == 'a11y-admin-light' && 'admin' || '' }}
           A11Y_CHECK_ADMIN_EMAIL: ${{ env.ADMIN_EMAIL }}
           A11Y_CHECK_ADMIN_PASSWORD: ${{ env.ADMIN_PASSWORD }}
         run: npm run a11y:check -- http://localhost:8080 --out reports
