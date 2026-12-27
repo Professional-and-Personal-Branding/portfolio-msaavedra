@@ -158,7 +158,8 @@ describe('MissingTranslationsNotice — Proponer traducción', () => {
       await within(dialog).findByText('Hasta 0,0102 USD por 2 muestras', undefined, WAIT),
     ).toBeInTheDocument();
     expect(new URL(urls[0] ?? '').searchParams.get('items')).toBe('experience:exp-1:summary');
-    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    // Hay dos «Cerrar»: la X de `DialogContent` y el botón del pie; se usa el del pie.
+    await user.click(within(dialog).getAllByRole('button', { name: 'Cerrar' }).at(-1) as HTMLElement);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

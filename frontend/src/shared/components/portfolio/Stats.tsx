@@ -18,11 +18,8 @@ export function Stats({ data }: SectionProps) {
     <MotionSection id="stats" aria-label={t('stats.experiences')} className="mb-section">
       <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {items.map((item) => (
-          <li
-            key={item.label}
-            className="surface p-card text-center transition-[transform,border-color,box-shadow] hover:-translate-y-1 hover:border-brand hover:glow-brand"
-          >
-            <p className="text-step-3 font-extrabold text-gradient tabular-nums">{item.value}</p>
+          <li key={item.label} className="surface surface-card p-card text-center">
+            <p className="text-step-3 font-extrabold text-text tabular-nums">{item.value}</p>
             <p className="mt-1 text-xs text-text-dim">{item.label}</p>
           </li>
         ))}

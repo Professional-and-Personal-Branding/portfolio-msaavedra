@@ -16,6 +16,8 @@ const badgeVariants = cva(
           'border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         ghost: '[a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         link: 'text-primary underline-offset-4 [a&]:hover:underline',
+        // Insignia informativa de la vista pública (D3 de `relook-components`): mono sobre el tinte.
+        tint: 'border-border bg-brand-tint font-mono tabular-nums text-brand-ink',
       },
     },
     defaultVariants: {

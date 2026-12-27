@@ -1,0 +1,5 @@
+Alcance (27 de diciembre de 2026)
+git diff --stat origin/main -- backend frontend/package.json frontend/Caddyfile .github -> vacío (solo frontend, sin dependencias, sin CI).
+La base `portfolio` del owner no se tocó: todas las corridas usaron bases descartables con *_DISPOSABLE_DB=1.
+Bases portfolio_relook_f3_check, portfolio_relook_f3_seed y portfolio_relook_f3_manual borradas (DROP DATABASE).
+Servidores propios (APIs en 3410 a 3412 y vite preview en 5410 a 5412) detenidos; no se usaron los puertos 3300 ni 5173.

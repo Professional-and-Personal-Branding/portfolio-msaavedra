@@ -91,7 +91,8 @@ export function tokensToCssVars(tokens: ThemeTokens): ThemeCssVars {
     '--t-bg-soft': colors.bgSoft,
     '--t-card': colors.card,
     '--t-border': colors.border,
-    '--t-border-strong': borderStrong(colors.border, colors.text, backgrounds),
+    // También contra la superficie elevada: los diálogos y paneles de `relook-components` (D7) la usan de fondo.
+    '--t-border-strong': borderStrong(colors.border, colors.text, [...backgrounds, ...raisedOnly]),
     '--t-text': colors.text,
     '--t-text-muted': colors.textMuted,
     '--t-accent': colors.accent,

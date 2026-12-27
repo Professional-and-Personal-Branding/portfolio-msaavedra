@@ -37,25 +37,25 @@ export function Hero({ data, variant = 'default' }: SectionProps) {
         id="hero-title"
         className={cn(
           'mb-3 font-extrabold tracking-tight text-balance',
-          compact
-            ? 'text-step-2 leading-tight'
-            : 'bg-linear-to-br from-text to-text-muted bg-clip-text text-step-4 leading-[1.05] text-transparent',
+          compact ? 'text-step-2 leading-tight' : 'text-step-4 leading-[1.05] text-text',
         )}
       >
         {profile.fullName}
       </h1>
-      <p
-        className={cn(
-          'mb-4 font-semibold text-brand-ink',
-          compact ? 'text-base' : 'text-step-2',
-        )}
-      >
+      <p className={cn('mb-4 font-semibold text-brand-ink', compact ? 'text-base' : 'text-step-2')}>
         {headline}
       </p>
+      {/* Línea de acento decorativa (D4 de `relook-components`): reemplaza al degradado del h1. */}
+      <span aria-hidden className="mb-4 block h-[3px] w-12 rounded-full bg-brand" />
       {!compact && data.description && data.slug !== 'all' && (
         <p className="mb-3 max-w-2xl text-base text-text-muted">{data.description}</p>
       )}
-      <p className={cn('max-w-3xl text-pretty text-text-muted', compact ? 'mb-5 text-sm' : 'mb-7 text-step-1')}>
+      <p
+        className={cn(
+          'max-w-3xl text-pretty text-text-muted',
+          compact ? 'mb-5 text-sm' : 'mb-7 text-step-1',
+        )}
+      >
         {profile.summary}
       </p>
 
@@ -86,7 +86,7 @@ export function Hero({ data, variant = 'default' }: SectionProps) {
       </ul>
 
       <div className="flex flex-wrap gap-3">
-        <Button asChild size={compact ? 'default' : 'lg'}>
+        <Button asChild size={compact ? 'default' : 'lg'} className="glow-brand">
           <a href={`mailto:${profile.email}`}>
             <Mail aria-hidden />
             {t('hero.contact')}

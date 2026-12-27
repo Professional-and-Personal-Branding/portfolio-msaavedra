@@ -40,7 +40,7 @@ export function Repositories({ data }: SectionProps) {
           return (
             <li
               key={repository.id}
-              className="surface flex flex-col p-card transition-[transform,border-color,box-shadow] hover:-translate-y-1 hover:border-brand hover:glow-brand"
+              className="surface surface-card @container flex flex-col p-card"
             >
               <div className="mb-3 flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-theme-sm border border-border bg-bg-soft text-brand-ink">
@@ -114,7 +114,7 @@ export function Repositories({ data }: SectionProps) {
                       ))}
                     </ul>
                   )}
-                  <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
+                  <p className="flex flex-col gap-x-3 gap-y-1 text-xs text-text-muted @md:flex-row @md:flex-wrap">
                     {evidence.pushedAt && (
                       <span>
                         {t('repositories.lastChange').replace(

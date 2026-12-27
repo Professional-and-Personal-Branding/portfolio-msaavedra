@@ -53,7 +53,8 @@
   --color-background: var(--t-bg);
   --color-foreground: var(--t-text);
   --color-card-foreground: var(--t-text);
-  --color-popover: var(--t-card);
+  /* Menús, selects, popovers y diálogos flotan sobre la superficie elevada (D7 de `relook-components`). */
+  --color-popover: var(--t-surface-raised);
   --color-popover-foreground: var(--t-text);
   --color-primary: var(--t-accent);
   --color-primary-foreground: var(--t-accent-foreground);
@@ -77,6 +78,7 @@
 
   --font-sans: var(--t-font-sans);
   --font-heading: var(--t-font-heading);
+  --font-mono: var(--t-font-mono);
 
   /* Escala tipográfica (D2): `text-step--1` a `text-step-4`; los pasos fluidos viven más abajo. */
   --text-step--1: var(--t-step--1);
@@ -103,7 +105,7 @@
   --t-bg-soft: #111827;
   --t-card: #161d2e;
   --t-border: #252d42;
-  --t-border-strong: #616979;
+  --t-border-strong: #717888;
   --t-text: #e8edf5;
   --t-text-muted: #94a3b8;
   --t-accent: #38bdf8;
@@ -126,6 +128,8 @@
   --t-scale: 1;
   --t-font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --t-font-heading: Inter, ui-sans-serif, system-ui, sans-serif;
+  /* Mono del sistema (sin bytes nuevos): insignias y chips, D3 de `relook-components`. */
+  --t-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --t-glass: 1;
   --t-motion: 1;
 
@@ -220,6 +224,21 @@
 }
 
 /* Fila de una lista del panel con el ítem oculto: sin opacidad, el texto conserva su contraste. */
+/*
+ * Tarjeta de sección (D5 de `relook-components`): al pasar el puntero solo cambia el borde y, con
+ * un enlace interno enfocado, el borde sube a `--t-border-strong` como pista secundaria; el
+ * indicador de foco sigue siendo el del enlace. La disposición interna por ancho de la tarjeta
+ * (`@container` + `@md:`) es opt-in en cada componente: `inline-size` hace que el ancho no dependa
+ * del contenido, y un `surface` con `w-fit` colapsaría.
+ */
+@utility surface-card {
+  transition: border-color 150ms;
+  &:hover,
+  &:has(a:focus-visible) {
+    border-color: var(--t-border-strong);
+  }
+}
+
 @utility surface-hidden {
   @apply rounded-theme border border-dashed border-border bg-bg-soft;
 }
@@ -233,6 +252,15 @@
 
 @utility bg-brand-gradient {
   background-image: linear-gradient(135deg, var(--t-accent), var(--t-accent2));
+}
+
+/*
+ * Velo de los diálogos y paneles. Los portales de Radix cuelgan de `body` y resuelven `--t-*` con
+ * los defaults de `:root` (preset oscuro), así que el velo sale del fondo del tema (70 %) y no del
+ * texto: con el texto sería una cortina clara sobre la superficie oscura.
+ */
+@utility bg-scrim {
+  background-color: color-mix(in srgb, var(--t-bg) 70%, transparent);
 }
 
 @utility glow-brand {
@@ -264,7 +292,7 @@
 }
 
 @utility chip {
-  @apply inline-flex items-center rounded-theme-sm border border-border bg-bg-soft px-2.5 py-1 text-xs text-text-muted transition-colors;
+  @apply inline-flex items-center rounded-theme-sm border border-border bg-bg-soft px-2.5 py-1 font-mono text-xs text-text-muted tabular-nums transition-colors;
 }
 
 /*
@@ -299,5 +327,33 @@
   [data-motion='on'] {
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/*
+ * Colores forzados (D8 de `relook-components`). El modo reemplaza los fondos por `Canvas` y
+ * conserva los bordes: lo que marca un estado tiene que vivir en un borde o en un ícono. Nada usa
+ * `forced-color-adjust: none`.
+ */
+@media (forced-colors: active) {
+  a[aria-current='page'] {
+    border-color: Highlight;
+  }
+  /* El modo pinta de color de sistema hasta los bordes transparentes: sin esto la inactiva y la activa se ven iguales. */
+  [data-slot='tabs-trigger'] {
+    border-bottom-color: Canvas;
+  }
+  [data-slot='tabs-trigger'][data-state='active'] {
+    border-bottom-color: Highlight;
+  }
+  [data-slot='badge'],
+  .chip {
+    border: 1px solid CanvasText;
+  }
+  [data-slot='input'],
+  [data-slot='textarea'],
+  [data-slot='select-trigger'],
+  [data-slot='button'][data-variant='outline'] {
+    border-color: ButtonText;
   }
 }

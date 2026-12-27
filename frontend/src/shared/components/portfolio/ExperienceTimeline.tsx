@@ -1,3 +1,4 @@
+import { CircleDot } from 'lucide-react';
 import { useLocale } from '@/shared/i18n/use-locale';
 import { formatPeriod } from '@/shared/lib/format';
 import { MotionSection } from '@/themes/motion-section';
@@ -15,19 +16,13 @@ export function ExperienceTimeline({ data }: SectionProps) {
       />
       <ol className="flex flex-col gap-4">
         {data.experiences.map((experience) => (
-          <li
-            key={experience.id}
-            className="group surface relative overflow-hidden p-card transition-[transform,background-color] hover:translate-x-1.5"
-          >
-            <span
-              aria-hidden
-              className="absolute inset-y-0 left-0 w-[3px] bg-brand-gradient opacity-0 transition-opacity group-hover:opacity-100"
-            />
-            <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
+          <li key={experience.id} className="surface surface-card @container relative p-card">
+            <div className="mb-1 flex flex-col items-start gap-2 @md:flex-row @md:justify-between">
               <h3 className="text-step-1 font-bold">
                 {experience.role}
                 {experience.current && (
-                  <span className="ml-2 inline-block rounded-full border border-success/30 bg-success/15 px-2 py-0.5 align-middle text-xs font-medium text-success-ink">
+                  <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/15 px-2 py-0.5 align-middle font-mono text-xs font-medium text-success-ink tabular-nums">
+                    <CircleDot className="size-3" aria-hidden />
                     {t('experience.current')}
                   </span>
                 )}
@@ -45,7 +40,9 @@ export function ExperienceTimeline({ data }: SectionProps) {
             <p className="mb-3 text-xs text-text-dim">
               {[experience.location, ...experience.sector].filter(Boolean).join(' · ')}
             </p>
-            <p className="mb-3 text-sm text-pretty text-text-muted md:text-base">{experience.summary}</p>
+            <p className="mb-3 text-sm text-pretty text-text-muted md:text-base">
+              {experience.summary}
+            </p>
             {experience.highlights.length > 0 && (
               <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-sm text-text-muted marker:text-brand-2-ink">
                 {experience.highlights.map((highlight) => (

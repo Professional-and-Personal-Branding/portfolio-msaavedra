@@ -27,7 +27,7 @@ describe('tokensToCssVars', () => {
 
   it('emite las variables derivadas del re-look (F1) en hex', () => {
     const vars = tokensToCssVars(DEFAULT_TOKENS);
-    expect(vars['--t-border-strong']).toBe('#616979');
+    expect(vars['--t-border-strong']).toBe('#717888');
     expect(vars['--t-success']).toBe(SUCCESS);
     expect(vars['--t-danger']).toBe(DANGER);
     expect(vars['--t-accent-tint']).toBe('#1a3046');

@@ -1,0 +1,8 @@
+Cierre de relook-components (27 de diciembre de 2026)
+frontend: npm run lint -> sin errores
+frontend: npm run typecheck (tsc -b) -> sin errores
+frontend: npx vitest run -> 165 archivos, 2162 pruebas, todas pasan
+frontend: npm run build -> ok (index 489,02 kB, 152,61 kB gzip)
+frontend: npm run perf:budget -> total 152,1 KB gzip (JS 150,8), tope 155 KB, un solo JS de módulo
+frontend: npm run manual:check -> ok: 72 casos alineados, 85 imágenes (6,29 MB), index.html 553 KB, 281 ids
+backend: npm run openapi:export -> 79 rutas, 149 schemas; git diff --exit-code -- openapi.json sin diferencias

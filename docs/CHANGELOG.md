@@ -1,5 +1,18 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`relook-components`)
+
+Fase F3 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): los estados dejan de depender del color, el hero y las cifras pierden el degradado y las tablas del panel se leen en el teléfono. **Solo frontend**: sin cambios en el backend, la base, `Theme.tokens`, `openapi.json`, la CSP ni el CI; sin dependencias.
+
+- **Estados sin color.** El ítem activo del menú de perfiles lleva tinte, borde marcado y una tilde (`aria-current`); la pestaña activa, un subrayado de 2 px; `Badge variant="tint"` en monoespaciada (`--t-font-mono`) y las insignias «Actual» y de formación suman ícono y texto.
+- **Sin degradado en la vista pública.** Hero, cifras, presencia y 404 en color sólido con una línea de acento de 3 px; el brillo queda solo en el botón principal. `themes/gradient-usage.spec.ts` impide reintroducir `text-gradient` en esa zona (la utilidad sigue para el Dashboard hasta el change 16).
+- **Tarjetas como contenedor.** `Card` con `@container`; experiencias, proyectos, repositorios y certificaciones reordenan su contenido por el ancho de su contenedor y solo cambian el borde al pasar el puntero (sin `translate` ni barra con degradado).
+- **Tabla responsive.** `Table` suma `caption`, `captionHidden`, `stickyHeader`, `stickyFirstColumn` y `stackBelow` (cada dato lleva su rótulo con `data-label`); **Por enlace** y **Por portal** del Dashboard las usan y `a11y:check` exige que **Por enlace** no desborde a 375 px.
+- **Superficies elevadas.** `--color-popover` pasa a `--t-surface-raised`, velo `bg-scrim` en los diálogos y paneles, `overscroll-behavior: contain` y `closeLabel` localizado («Cerrar» / «Close»).
+- **Colores forzados.** Bloque `@media (forced-colors: active)` y las entradas `home-menu-colores-forzados` y `admin-pestanas-colores-forzados` de `a11y:check`.
+- **Ajustes de F1 hallados al auditar.** `--t-border-strong` se deriva también contra la superficie elevada (los campos de un diálogo bajaban de 3:1; los valores por preset de TC-71 cambiaron apenas); el borde de un campo inválido usa `--t-danger-ink`. Además, cada perfil del menú expone `role="menuitem"` y la flecha abajo mueve el foco (antes solo el contenedor tenía el rol y `axe` marcaba `aria-required-children`).
+- **Manual.** TC-73 nuevo, TC-05, TC-18, B2 y TC-71 al día y la captura `tc73-tabla-apilada`; las demás capturas de la vista pública se regeneraron con `manual:capture`.
+
 ## Update — Diciembre 2026 (`relook-typography-and-controls`)
 
 Fase F2 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): el texto respeta el zoom y el escalado del sistema, y los controles se tocan con el dedo. **Solo frontend**: sin cambios en el backend, la base, `Theme.tokens`, `openapi.json`, la CSP ni el CI; sin dependencias.

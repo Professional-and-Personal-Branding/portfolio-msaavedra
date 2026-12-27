@@ -431,7 +431,8 @@ describe('TranslationAssistDialog — cierre', () => {
     const { closed } = open();
     await propose(user);
     await screen.findByText('Proponiendo…', { selector: 'p' }, WAIT);
-    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    // Hay dos «Cerrar»: la X de `DialogContent` y el botón del pie; se usa el del pie.
+    await user.click(screen.getAllByRole('button', { name: 'Cerrar' }).at(-1) as HTMLElement);
     expect(closed()).toBe(1);
     await waitFor(() => expect(aborted).toBe(true), WAIT);
   });

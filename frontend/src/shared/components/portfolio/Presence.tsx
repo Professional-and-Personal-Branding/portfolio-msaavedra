@@ -49,7 +49,7 @@ function PresenceCard({ link, featured = false }: { link: SocialLink; featured?:
       target="_blank"
       rel="noreferrer"
       className={cn(
-        'group surface block transition-[transform,border-color,box-shadow] hover:-translate-y-1 hover:border-brand hover:glow-brand',
+        'group surface surface-card block',
         featured ? 'p-card' : 'border-dashed bg-bg-soft px-5 py-4',
       )}
     >
@@ -78,7 +78,7 @@ function PresenceCard({ link, featured = false }: { link: SocialLink; featured?:
               key={key}
               className="flex min-w-16 flex-col items-center rounded-theme-sm border border-border bg-bg-soft px-3 py-1.5"
             >
-              <strong className="text-step-1 font-extrabold text-gradient tabular-nums">
+              <strong className="text-step-1 font-extrabold text-text tabular-nums">
                 {formatNumber(value, locale)}
               </strong>
               <span className="text-xs text-text-dim">{labelFor(key, t)}</span>
