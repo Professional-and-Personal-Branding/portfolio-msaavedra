@@ -245,6 +245,7 @@ npm ci --prefix .railway && npm run typecheck --prefix .railway && npm test --pr
 - [x] Pendientes técnicos posteriores al re-look (2026-12-27):
   - [x] `run-ai-fake-in-ci` — pierna `a11y-ai` en `web-quality`: API en `NODE_ENV=development` con `AI_ENABLED=true` y `AI_PROVIDER=fake` (la guarda de producción no cambia), `A11Y_CHECK_SCOPE=ia` que audita la traducción y el bloque de IA de Integraciones y sale con 1 si la IA no está en `fake`, y el paso falla con una clave de Anthropic; check requerido de `main` (archivado 2026-12-27)
   - [x] `fix-admin-duplicate-analytics-request` — el doble pedido del agregado de visitas no se reprodujo en la app (lo causaba la recarga de `a11y:check`): regla de un pedido por combinación de filtros y `DashboardPage.requests.test.tsx` como regresión; sin cambios de código de producción (archivado 2026-12-27)
+  - [x] `fix-radix-popper-region` — `a11y:check` verifica cada popper de Radix (rol `menu`, `listbox`, `tooltip` o `dialog` y un disparador con `aria-controls` o `aria-describedby`) antes de eximirlo de `region`, que pasa a bloquear con cualquier impacto; autocontroles `A11Y_CHECK_INJECT_ORPHAN_CONTENT` y `A11Y_CHECK_INJECT_BARE_POPPER`; solo el script, sin cambios en `frontend/src` (archivado 2026-12-27)
 
 ---
 

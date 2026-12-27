@@ -1,0 +1,11 @@
+Corrida real del CI del PR #101 (run 52170815419, commit 5cb73d3), 2026-12-27: https://github.com/Professional-and-Personal-Branding/portfolio-msaavedra/actions/runs/52170815419
+
+Backend · lint, tipos, unitarios y build: pass
+Backend · e2e contra Postgres: pass
+Frontend · accesibilidad y Lighthouse (a11y-example): pass
+Frontend · accesibilidad y Lighthouse (a11y-admin-light): pass
+Frontend · accesibilidad y Lighthouse (a11y-ai): pass
+Frontend · accesibilidad y Lighthouse (lighthouse): pass
+Frontend · lint, tipos, tests y build: pass
+Frontend · accesibilidad y Lighthouse (a11y): pass
+Infra · IaC de Railway (sin red): pass
