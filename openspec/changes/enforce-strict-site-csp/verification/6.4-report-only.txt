@@ -1,0 +1,8 @@
+# 6.4 vuelta atrás: contenedor con CSP_HEADER=Content-Security-Policy-Report-Only (puerto 8092)
+$ curl -sI http://localhost:8092/tech-lead-dotnet | grep -i content-security
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+$ el contenedor normal (8090) para comparar
+Content-Security-Policy: default-src 'self'; script-src 'sel
+report-only (8092): <style> insertado desde la consola -> regla aplicada: [solid rgb(255, 0, 0)]; violaciones registradas: ["style-src-elem/inline"]
+enforce (8090): <style> insertado desde la consola -> regla aplicada: [none rgb(232, 237, 245)]; violaciones registradas: ["style-src-elem/inline","desconocida/"]

@@ -1,0 +1,14 @@
+
+> portfolio-frontend@0.1.0 perf:budget
+> node scripts/check-bundle-budget.mjs
+
+# Presupuesto de JS del arranque público
+
+| Script | Tipo | gzip (KB) |
+|---|---|---|
+| /assets/index-BNGttn8K.js | módulo | 151.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **152.2** |
+
+Presupuesto: 155 KB.
+

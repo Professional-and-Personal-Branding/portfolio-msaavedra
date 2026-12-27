@@ -1,0 +1,11 @@
+# 8.3 alcance
+$ git diff --stat origin/main -- backend .railway
+(vacío = sin cambios)
+$ git status --short backend .railway
+
+Bases descartables borradas (DROP DATABASE portfolio_csp_check y portfolio_csp_example); la base portfolio del owner no se tocó (ningún comando se corrió contra ella).
+$ bases restantes:
+portfolio
+$ contenedores csp restantes:
+ninguno
+Procesos propios detenidos por PID (3310 y 3311); 3300 y 5173 no se tocaron.

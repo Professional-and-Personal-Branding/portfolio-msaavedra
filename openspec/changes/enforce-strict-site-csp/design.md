@@ -27,17 +27,17 @@ Ver `proposal.md`. Estado verificado el 2026-12-27 sobre `origin/main` (`2a72406
 ### D1 — Política final y activación
 
 ```
-default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ```
 
 | Directiva | Hoy | Después |
 |---|---|---|
-| `style-src` | `'self' 'unsafe-inline' https://fonts.googleapis.com` | `'self' 'sha256-441z…UJk='` |
+| `style-src` | `'self' 'unsafe-inline' https://fonts.googleapis.com` | `'self' 'sha256-441z…UJk=' 'sha256-47DE…FSU='` |
 | `font-src` | `'self' https://fonts.gstatic.com` | `'self'` |
 | las demás | — | sin cambios |
 
 - No se separan `style-src-elem` y `style-src-attr`: con `style-src 'self'` los atributos `style` del HTML parseado ya quedan bloqueados, y no hay ninguno.
-- El hash va en `style-src` y no se agrega `'unsafe-hashes'` (no hay atributos que autorizar).
+- Los hashes van en `style-src` y no se agrega `'unsafe-hashes'` (no hay atributos que autorizar).
 - **Activación directa** (decisión del owner): la cabecera sigue siendo `{$CSP_HEADER:Content-Security-Policy}`. El comentario del `Caddyfile` se reescribe con las razones nuevas (por qué no hay `'unsafe-inline'`, de dónde sale el hash y cómo se recalcula).
 
 Alternativa descartada: **pasar primero por `Report-Only` en producción.** El owner eligió activar directo; la cobertura de los checks (D7) y la vuelta atrás (D8) cubren el riesgo.
@@ -60,6 +60,8 @@ Alternativas descartadas:
 
 El texto es fijo y no depende de props: se autoriza con `'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk='`. `caddyfile.spec.ts` lee `node_modules/@radix-ui/react-select/dist/index.mjs`, extrae el `__html` de `SelectViewport`, calcula su SHA-256 y exige que sea el único hash de `style-src`. Una actualización de Radix que cambie el texto rompe el test antes del deploy.
 
+> **Hallazgo al implementar (segundo hash).** React 19 reasigna `innerHTML` al `<style>` de `SelectViewport` ya conectado en cada render (el objeto `dangerouslySetInnerHTML` es nuevo cada vez) y Chrome evalúa primero el vaciado: sin más, abrir cualquier select registra dos violaciones de `style-src-elem` con el hash de la cadena vacía (`sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=`), que el vigilante de D7 detectó en `admin-csp-recorrido`. Se autoriza también ese hash: solo permite un `<style>` vacío, que no aplica ninguna regla; no es `'unsafe-inline'`. `caddyfile.spec.ts` exige exactamente los dos hashes (el de Radix, derivado de `node_modules`, y el de la cadena vacía).
+
 Alternativa descartada: **nonce** (ver D2) o **no usar `SelectViewport`**: es la pieza que posiciona los ítems; reemplazar el `Select` es el candidato «Primitivas nativas» que el panel del re-look no eligió.
 
 ### D4 — Avisos propios en lugar de `sonner`
@@ -77,17 +79,19 @@ Alternativa descartada: **conservar `sonner` y autorizar su CSS por hash.** Es v
 
 ### D5 — Fuentes desde paquetes `@fontsource/*`
 
-Se instalan `@fontsource/poppins`, `@fontsource/playfair-display`, `@fontsource/jetbrains-mono`, `@fontsource/lora` y `@fontsource/merriweather` (versión 5.x vigente al implementar, con el rango `^` del proyecto).
+Se instalan `@fontsource/poppins`, `@fontsource/playfair-display`, `@fontsource/jetbrains-mono`, `@fontsource/lora` y `@fontsource/merriweather` (versión vigente al implementar, con el rango `^` del proyecto: 6.x; el API de `latin-<peso>.css` es el mismo que en 5.x).
 
 - **Por qué paquetes y no copiar woff2 al repo:** versión y licencia vienen juntas y se actualizan con `npm`, los archivos pasan por el pipeline de Vite (nombre con hash, caché inmutable que ya existe para `/assets/*`) y no hay que inventar nombres versionados como `inter-latin-v20.woff2`. Copiar 20 a 25 binarios al repo y mantenerlos a mano no aporta nada.
 - **Por qué estáticas y no `@fontsource-variable/*`:** Poppins no tiene versión variable y mezclar los dos formatos complica el cargador; con estáticas, el navegador baja solo los pesos que la página usa, igual que con Google.
 - **Subconjunto latino** (`latin-<peso>.css`): cubre el español completo (á, é, í, ó, ú, ñ, ü, ¿, ¡). Estilo normal, como hoy (Google no pedía itálicas).
-- **Pesos:** los de 400 a 800 que publique cada paquete (Lora llega a 700; si Merriweather no publica alguno intermedio, se omite). La lista queda en el código y un test la compara con los archivos del paquete.
+- **Pesos:** los de 400 a 800 que publique cada paquete. Efectivos al implementar (paquetes 6.x): Poppins, Playfair Display, JetBrains Mono y Merriweather 400, 500, 600, 700 y 800; Lora 400, 500, 600 y 700 (no publica 800). La lista queda en el código y un test la compara con los archivos del paquete.
 - **Licencias:** el `LICENSE` (OFL 1.1) de cada paquete se copia a `public/fonts/licenses/<familia>-OFL.txt`; un test exige que exista uno por familia y que su contenido sea igual al del paquete instalado.
 
 Alternativa descartada: **retirar las cinco familias** del customizador. El owner eligió alojarlas.
 
 ### D6 — Carga bajo demanda, sin bytes en el arranque
+
+> **Hallazgo al implementar (zod).** Zod 4 prueba si el entorno permite `new Function`; con una CSP sin `'unsafe-eval'`, esa prueba atrapada igual dispara un `securitypolicyviolation` (lo vio el vigilante de D7 en `/admin/login`, desde antes de este change). `src/shared/lib/zod-config.ts` fija `config({ jitless: true })` de `zod/mini` (la configuración es global y la comparten `zod` y `zod/mini`) y `main.tsx` lo importa primero.
 
 - Una hoja por familia en `src/themes/fonts/<familia>.css`, con un `@import` por peso del `latin-<peso>.css` del paquete; Vite la junta en un CSS con hash bajo `/assets/` y reescribe las `url()` de los woff2 a `/assets/…woff2` con hash.
 - `fonts.ts` mantiene `THEME_FONT_FAMILIES` (mismo orden) y cambia `ensureFontLoaded(family)`: si la familia es una de las cinco y no se pidió, llama a su cargador (`() => import('./fonts/<familia>.css')`). En el build, Vite resuelve ese `import()` agregando un `<link rel="stylesheet">` del propio origen al `head`; nunca un `<style>`. Si la importación falla, la familia queda libre para reintentar y la página sigue con el respaldo del stack.
@@ -147,7 +151,7 @@ Solo frontend, scripts, el paso de cabeceras del CI y documentación. Sin cambio
 
 ## Open Questions
 
-Ninguna bloquea la implementación.
+Ninguna bloquea la implementación. **Resueltas el 2026-12-27 con la opción recomendada (a) en las dos:** sin endpoint de reportes de CSP y el manual HTML sigue con Google Fonts (el contenedor `web` no lo sirve).
 
 1. **Endpoint de reportes de CSP** [no bloqueante]. Opciones: (a) nada, como hoy; (b) `report-to` hacia una ruta nueva de la API que solo registre en el log; (c) un servicio externo. Recomendación: (a) ahora y revisar después del deploy; (b) suma backend y una ruta pública que hay que limitar.
 2. **Google Fonts en el manual HTML** (`docs/manual/index.html`) [no bloqueante]. Opciones: (a) dejarlo; (b) alojar sus tres familias también. Recomendación: (a), el contenedor `web` no lo sirve y la spec del manual lo permite.

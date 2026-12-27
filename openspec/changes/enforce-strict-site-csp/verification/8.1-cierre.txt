@@ -1,0 +1,44 @@
+# 8.1 cierre (frontend)
+$ npm run lint
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+exit=0
+$ npx tsc -b
+exit=0
+$ npm test
+
+ RUN  v5.0.0 D:/projects/portfolio-msaavedra/wt-backoffice/frontend
+
+
+ Test Files  177 passed (177)
+      Tests  2274 passed (2274)
+   Start at  06:10:47
+   Duration  94.98s (tests 65%, environment 20%, import 9%, setup 4%, transform 2%)
+
+    Isolate  177 workers spawned · ~1.40s startup each (spawn + environment, per file)
+             at least ~9.37s faster with isolate: false — reuses workers across files instead of one per file
+
+
+$ npm run build
+dist/assets/BackofficeApp-OphAsZBD.js                         459.67 kB │ gzip: 129.66 kB
+dist/assets/index-DBH9Tx6L.js                                 489.78 kB │ gzip: 152.40 kB
+
+[32m✓ built in 497ms[39m
+
+$ npm run perf:budget
+| **Total** | | **151.8** |
+
+Presupuesto: 155 KB.
+
+Escaneo de dist/: sin hosts de Google ni fuentes incrustadas.
+
+
+$ npm run manual:check
+
+manual:check ok: 74 casos alineados, 87 imágenes (6.58 MB), index.html 572 KB, 285 ids.
+
+$ .railway: npm ci && typecheck && test
+
+# pass 15
+# fail 0

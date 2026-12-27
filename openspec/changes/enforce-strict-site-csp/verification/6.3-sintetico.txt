@@ -1,0 +1,18 @@
+# 6.3 caso sintético 1: perf:check contra un contenedor (8098) con un Caddyfile de prueba con font-src 'none' (Inter, del propio sitio, queda bloqueada)
+EXIT=1
+> portfolio-frontend@0.1.0 perf:check
+# perf:check · lighthouse@13.5.0 · mobile · pantalla emulación por defecto (412 px)
+## Fallas
+- /: Lighthouse registró 2 violación(es) de CSP en la consola: Loading the font 'http://localhost:8098/fonts/inter-latin-v20.woff2' violates the following Content Security Policy directive: "font-src 'none'". The action has
+- /tech-lead-dotnet: Lighthouse registró 2 violación(es) de CSP en la consola: Loading the font 'http://localhost:8098/fonts/inter-latin-v20.woff2' violates the following Content Security Policy directive: "font-src 'none'". The action has
+- /tech-lead-dotnet?lang=en&theme=modern-dark&layout=sidebar: Lighthouse registró 2 violación(es) de CSP en la consola: Loading the font 'http://localhost:8098/fonts/inter-latin-v20.woff2' violates the following Content Security Policy directive: "font-src 'none'". The action has
+- /admin/login: Lighthouse registró 2 violación(es) de CSP en la consola: Loading the font 'http://localhost:8098/fonts/inter-latin-v20.woff2' violates the following Content Security Policy directive: "font-src 'none'". The action has
+
+# 6.3 caso sintético 2: a11y:check (solo panel) contra un contenedor (8094) con un Caddyfile de prueba SIN el hash del <style> de Radix Select
+Base: http://localhost:8094 · 2026-12-27T10:09:28.070Z · 89 cargas (con panel, tema dark, solo el panel)
+Violaciones de CSP: 1.
+EXIT=1
+Violaciones de CSP: 1.
+- admin-csp-recorrido.desktop: style-src-elem bloqueó inline (evento)
+
+EXIT=1

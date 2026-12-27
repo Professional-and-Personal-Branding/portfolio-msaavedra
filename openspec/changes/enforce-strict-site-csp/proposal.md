@@ -19,8 +19,8 @@ Verificado contra `origin/main` (`2a72406`):
 ## What Changes
 
 - **Política final** (D1), en `frontend/Caddyfile`:
-  `default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
-  Cambian `style-src` (sin `'unsafe-inline'` ni Google, con un único hash) y `font-src` (solo `'self'`); el resto queda igual. Activación directa (`Content-Security-Policy`), con `CSP_HEADER` para pasar a solo-reporte sin rebuild.
+  `default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
+  Cambian `style-src` (sin `'unsafe-inline'` ni Google, con dos hashes: el del `<style>` de Radix Select y el de la cadena vacía, D3) y `font-src` (solo `'self'`); el resto queda igual. Activación directa (`Content-Security-Policy`), con `CSP_HEADER` para pasar a solo-reporte sin rebuild.
 - **Estilos de dependencias sin `<style>` en línea** (D2, D3):
   - `react-style-singleton` se reemplaza, con un alias de Vite, por un módulo propio con la misma API que aplica los estilos con **hojas construidas** (`CSSStyleSheet` + `document.adoptedStyleSheets`), que la CSP no bloquea. Cubre todo lo que usa `react-remove-scroll` sin tocar los componentes de Radix.
   - El `<style>` estático de Radix Select se autoriza por **hash**; `caddyfile.spec.ts` deriva el hash de la dependencia instalada y falla si deja de coincidir.

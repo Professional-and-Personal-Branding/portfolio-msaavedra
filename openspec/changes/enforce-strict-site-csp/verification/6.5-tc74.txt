@@ -1,0 +1,13 @@
+público /tech-lead-dotnet?lang=es (1280px): violaciones de CSP ninguna; peticiones a otros orígenes: 0
+público /tech-lead-dotnet?lang=en (375px): violaciones de CSP ninguna; peticiones a otros orígenes: 0
+público /?lang=es (1280px): violaciones de CSP ninguna; peticiones a otros orígenes: 0
+impresión (media print + PDF A4): violaciones de CSP ninguna; peticiones a otros orígenes: 0
+customizador font-sans = Poppins: cargada en el marco Móvil (document.fonts) = true; woff2 de familias alojadas pedidos hasta ahora = 5
+customizador font-sans = Playfair Display: cargada en el marco Móvil (document.fonts) = true; woff2 de familias alojadas pedidos hasta ahora = 10
+customizador font-sans = JetBrains Mono: cargada en el marco Móvil (document.fonts) = true; woff2 de familias alojadas pedidos hasta ahora = 15
+customizador font-sans = Lora: cargada en el marco Móvil (document.fonts) = true; woff2 de familias alojadas pedidos hasta ahora = 19
+customizador font-sans = Merriweather: cargada en el marco Móvil (document.fonts) = true; woff2 de familias alojadas pedidos hasta ahora = 24
+customizador font-heading = Playfair Display: cargada en el marco Móvil (document.fonts) = true; woff2 de familias alojadas pedidos hasta ahora = 24
+customizador + Móvil: violaciones de CSP ninguna; peticiones a otros orígenes: 0
+woff2 pedidos (todos del mismo origen): /fonts/inter-latin-v20.woff2, /fonts/inter-latin-v20.woff2, /fonts/inter-latin-v20.woff2, /assets/poppins-latin-400-normal-BHU5x17_.woff2, /assets/poppins-latin-500-normal-CuJcEvRp.woff2, /assets/poppins-latin-600-normal-KRtO1iji.woff2, /assets/poppins-latin-800-normal-C2rmcYdO.woff2, /assets/poppins-latin-700-normal-BUZVg9Jk.woff2, /assets/playfair-display-latin-400-normal-Bj6K-1dU.woff2, /assets/playfair-display-latin-500-normal-CzJybFrJ.woff2, /assets/playfair-display-latin-600-normal-7b82meI1.woff2, /assets/playfair-display-latin-800-normal-Dqpn6PY2.woff2, /assets/playfair-display-latin-700-normal-CdXx34PI.woff2, /assets/jetbrains-mono-latin-400-normal-CHSsXxVr.woff2, /assets/jetbrains-mono-latin-500-normal-CarSPyk1.woff2, /assets/jetbrains-mono-latin-600-normal-BFoAv4vP.woff2, /assets/jetbrains-mono-latin-800-normal-DGBzNf_o.woff2, /assets/jetbrains-mono-latin-700-normal-BMn-oLe7.woff2, /assets/lora-latin-400-normal-CAoh3mrp.woff2, /assets/lora-latin-500-normal-CAWstBeC.woff2, /assets/lora-latin-600-normal-X_UkEWI9.woff2, /assets/lora-latin-700-normal-DeIC4yzv.woff2, /assets/merriweather-latin-400-normal-DLke5fS_.woff2, /assets/merriweather-latin-500-normal-Cl7f9liz.woff2, /assets/merriweather-latin-600-normal-BXpe_9iq.woff2, /assets/merriweather-latin-800-normal-C8kezMFB.woff2, /assets/merriweather-latin-700-normal-Dw5YdMVV.woff2
+TOTAL de violaciones de CSP: 0

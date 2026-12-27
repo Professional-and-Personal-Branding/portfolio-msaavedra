@@ -17,7 +17,7 @@ Las respuestas que el contenedor `web` sirve desde la SPA (el HTML, con o sin fr
 
 #### Scenario: El test fija la política
 - **WHEN** corre `caddyfile.spec.ts`
-- **THEN** la política del `Caddyfile` es exactamente la de D1 del change `enforce-strict-site-csp` y su único hash es el SHA-256 del `<style>` de `SelectViewport` de la versión instalada de `@radix-ui/react-select`
+- **THEN** la política del `Caddyfile` es exactamente la de D1 del change `enforce-strict-site-csp` y sus únicos hashes son el SHA-256 del `<style>` de `SelectViewport` de la versión instalada de `@radix-ui/react-select` y el de la cadena vacía (D3)
 
 ### Requirement: La política no rompe lo que el sitio carga
 Con la política activa, el sitio público (con cualquier familia de `THEME_FONT_FAMILIES`), la impresión, el panel con sus diálogos, menús, selects y avisos, el constructor con su modo Móvil, el customizador y el JSON-LD del fragmento de head MUST funcionar sin violaciones de CSP en la consola. `script-src` y `style-src` MUST NOT incluir `'unsafe-inline'` ni `'unsafe-eval'`, y ninguna directiva SHALL nombrar otro origen.

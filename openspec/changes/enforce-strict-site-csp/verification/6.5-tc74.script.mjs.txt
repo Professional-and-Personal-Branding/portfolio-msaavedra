@@ -1,0 +1,71 @@
+import puppeteer from 'puppeteer-core';
+import { findChrome, chromeFlags } from './lib/web-quality.mjs';
+import { watchCsp, describeViolations } from './lib/csp-violations.mjs';
+const BASE = process.argv[2];
+const EMAIL = process.env.ADMIN_EMAIL;
+const PASSWORD = process.env.ADMIN_PASSWORD;
+const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: chromeFlags().filter((f) => f !== '--headless=new') });
+const out = [];
+const log = (line) => { out.push(line); console.log(line); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let total = 0;
+
+async function newPage(label, viewport) {
+  const page = await browser.newPage();
+  const csp = await watchCsp(page, label);
+  await page.setViewport(viewport);
+  const requests = [];
+  page.on('request', (r) => requests.push(r.url()));
+  return { page, csp, requests };
+}
+const third = (requests) => requests.filter((u) => !u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('about:') && !u.startsWith('blob:'));
+
+// 1 y 2: públicas, con peticiones a terceros
+for (const [path, vp] of [['/tech-lead-dotnet?lang=es', { width: 1280, height: 900 }], ['/tech-lead-dotnet?lang=en', { width: 375, height: 812, isMobile: true, hasTouch: true }], ['/?lang=es', { width: 1280, height: 900 }]]) {
+  const { page, csp, requests } = await newPage(path, vp);
+  await page.goto(BASE + path, { waitUntil: 'networkidle0' });
+  const v = describeViolations(csp.collect());
+  total += v.length;
+  log(`público ${path} (${vp.width}px): violaciones de CSP ${v.length === 0 ? 'ninguna' : v.join(' | ')}; peticiones a otros orígenes: ${third(requests).length}`);
+  await page.close();
+}
+// hoja imprimible
+{
+  const { page, csp, requests } = await newPage('print', { width: 1280, height: 900 });
+  await page.emulateMediaType('print');
+  await page.goto(`${BASE}/tech-lead-dotnet?lang=es`, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('[data-print-sheet]');
+  await page.pdf({ format: 'A4' });
+  const v = describeViolations(csp.collect()); total += v.length;
+  log(`impresión (media print + PDF A4): violaciones de CSP ${v.length === 0 ? 'ninguna' : v.join(' | ')}; peticiones a otros orígenes: ${third(requests).length}`);
+  await page.close();
+}
+// 3 y 4: customizador con cada familia, escritorio y Móvil
+{
+  const { page, csp, requests } = await newPage('admin', { width: 1350, height: 940 });
+  await page.goto(`${BASE}/admin/login`, { waitUntil: 'networkidle0' });
+  await page.evaluate((e, p) => fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, password: p }), credentials: 'same-origin' }), EMAIL, PASSWORD);
+  const list = await page.evaluate(async () => (await (await fetch('/api/admin/curated-profiles', { credentials: 'same-origin' })).json()));
+  const id = (Array.isArray(list) ? list : list.items)[0].id;
+  await page.goto(`${BASE}/admin/perfiles/${id}?tab=diseno&vista=movil`, { waitUntil: 'networkidle0' });
+  const center = (sel) => page.evaluate((s) => { const el = document.querySelector(s); el.scrollIntoView({ block: 'center', behavior: 'instant' }); const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, sel);
+  for (const [field, family] of [['font-sans', 'Poppins'], ['font-sans', 'Playfair Display'], ['font-sans', 'JetBrains Mono'], ['font-sans', 'Lora'], ['font-sans', 'Merriweather'], ['font-heading', 'Playfair Display']]) {
+    let p = await center(`#${field}`);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForSelector('[role="option"]');
+    p = await page.evaluate((f) => { const o = [...document.querySelectorAll('[role="option"]')].find((x) => x.textContent.trim() === f); const b = o.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, family);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
+    const loaded = await page.waitForFunction((f) => { const d = document.querySelector('iframe')?.contentDocument; return d && [...d.fonts].some((x) => x.family.replaceAll('"', '') === f && x.status === 'loaded'); }, { timeout: 8000 }, family).then(() => true).catch(() => false);
+    const woff = requests.filter((u) => u.includes('.woff2') && /(poppins|playfair|jetbrains|lora|merriweather)/.test(u)).length;
+    log(`customizador ${field} = ${family}: cargada en el marco Móvil (document.fonts) = ${loaded}; woff2 de familias alojadas pedidos hasta ahora = ${woff}`);
+  }
+  const v = describeViolations(csp.collect()); total += v.length;
+  log(`customizador + Móvil: violaciones de CSP ${v.length === 0 ? 'ninguna' : v.join(' | ')}; peticiones a otros orígenes: ${third(requests).length}${third(requests).length ? ' ' + JSON.stringify(third(requests)) : ''}`);
+  const fonts = requests.filter((u) => u.includes('.woff2')).map((u) => u.replace(BASE, ''));
+  log(`woff2 pedidos (todos del mismo origen): ${fonts.join(', ')}`);
+  await page.close();
+}
+log(`TOTAL de violaciones de CSP: ${total}`);
+await browser.close();
+process.exit(total === 0 ? 0 : 1);
