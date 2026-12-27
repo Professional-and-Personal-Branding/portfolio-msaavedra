@@ -78,7 +78,7 @@
 		# - script-src 'self' sin 'unsafe-inline': el build no deja scripts inline. El
 		#   JSON-LD es un data block (type="application/ld+json"): no se ejecuta y
 		#   script-src no se le aplica, así que no necesita hash ni nonce.
-		# - style-src 'self' más un único hash (change `enforce-strict-site-csp`, D1 a D3): sin
+		# - style-src 'self' más dos hashes (change `enforce-strict-site-csp`, D1 a D3): sin
 		#   'unsafe-inline'. El sitio no inserta ningún <style> propio: los avisos del panel son
 		#   componentes con clases, el bloqueo de desplazamiento de Radix usa hojas construidas
 		#   (`adoptedStyleSheets`, alias de `react-style-singleton`) y las fuentes de los temas son
@@ -86,13 +86,15 @@
 		#   Radix, autorizado por su hash SHA-256 en base64. Si Radix lo cambia, `caddyfile.spec.ts`
 		#   falla antes del deploy; para recalcularlo, tomar el `__html` de `SelectViewport` en
 		#   `node_modules/@radix-ui/react-select/dist/index.mjs`, aplicarle SHA-256 y pasarlo a base64.
+		#   El segundo hash es el de la cadena vacía: React 19 reasigna `innerHTML` a ese <style> ya
+		#   conectado en cada render y Chrome evalúa primero el vaciado; no autoriza ningún estilo.
 		# - font-src 'self': todas las familias (Inter, Poppins, Playfair Display, JetBrains Mono,
 		#   Lora y Merriweather) salen del propio sitio; no hay orígenes de terceros.
 		# - Sin upgrade-insecure-requests: Railway termina el TLS en el borde y, en
 		#   local por http, esa directiva rompería la carga de los propios assets.
 		# El nombre de la cabecera sale de CSP_HEADER: con
 		# `Content-Security-Policy-Report-Only` la política solo reporta, sin rebuild.
-		header {$CSP_HEADER:Content-Security-Policy} "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		header {$CSP_HEADER:Content-Security-Policy} "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	}
 
 	# Degradación: si la API no responde a tiempo o rechaza la conexión, el

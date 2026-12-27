@@ -31,7 +31,7 @@ describe('Caddyfile: Cache-Control por defecto', () => {
 // hash del <style> fijo de Radix Select recalculado desde `node_modules`.
 describe('Caddyfile: CSP estricta', () => {
   const POLICY =
-    "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    "default-src 'self'; script-src 'self'; style-src 'self' 'sha256-441zG27rExd4/il+NvIqyL8zFx5XmyNQtE381kSkUJk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
   const lineas = readFrontendFile('Caddyfile')
     .split('\n')
@@ -55,13 +55,17 @@ describe('Caddyfile: CSP estricta', () => {
     }
   });
 
-  it('el único hash es el SHA-256 del <style> de SelectViewport en node_modules', () => {
+  it('los hashes son el SHA-256 del <style> de SelectViewport en node_modules y el de la cadena vacía', () => {
     const fuente = readFrontendFile('node_modules/@radix-ui/react-select/dist/index.mjs');
     const html = /__html:\s*`([^`]*)`/.exec(fuente)?.[1];
     expect(html).toBeDefined();
     const hash = `'sha256-${createHash('sha256')
       .update(html as string, 'utf8')
       .digest('base64')}'`;
-    expect(politica.match(/'sha256-[^']+'/g)).toEqual([hash]);
+    // El de la cadena vacía existe porque React 19 vuelve a asignar `innerHTML` al <style> conectado en cada
+    // render de `SelectViewport` y Chrome evalúa el vaciado previo (D3 de `enforce-strict-site-csp`); no autoriza nada.
+    const vacio = `'sha256-${createHash('sha256').update('', 'utf8').digest('base64')}'`;
+    expect(vacio).toBe("'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='");
+    expect(politica.match(/'sha256-[^']+'/g)).toEqual([hash, vacio]);
   });
 });
