@@ -80,7 +80,32 @@ const EXAMPLE_TOKEN = 'ejemplo-token-2026';
 const L = '?lang=es';
 const MANIFEST = [
   // El dashboard va primero: las cargas públicas siguientes registran visitas.
-  { id: 'tc18-dashboard', ruta: '/admin', sesion: true, esperar: 'Por origen', recorte: { fullPage: true } },
+  // `calidad` 70: con la jerarquía nueva la página completa pasa de 150 KB con la calidad por defecto (change `restyle-admin-shell-and-components`).
+  { id: 'tc18-dashboard', ruta: '/admin', sesion: true, esperar: 'Por origen', recorte: { fullPage: true }, calidad: 70 },
+  // Panel con el tema claro (change `restyle-admin-shell-and-components`, TC-70): la cookie `admin_theme=light`
+  // se pone antes de cargar. Todas las demás capturas del panel salen con `admin_theme=dark`. Solo lectura.
+  {
+    id: 'tc70-panel-claro',
+    ruta: '/admin',
+    sesion: true,
+    temaPanel: 'light',
+    esperar: 'Por origen',
+    recorte: { altoMax: 800 },
+  },
+  // El customizador con un Texto ilegible y su insignia «Bajo» (TC-70, D8): el color se escribe en un borrador del
+  // cliente; no se pulsa Guardar, así que no se escribe nada.
+  {
+    id: 'tc70-contraste-customizador',
+    ruta: '/admin/perfiles/{id:ejemplo-backend}?tab=diseno',
+    sesion: true,
+    esperar: 'Tema base',
+    pasos: [
+      ['borrarYEscribir', '#color-text', '#0a0e1a'],
+      ['esperarTexto', 'Bajo'],
+      ['verSeccion', '#color-text'],
+      ['esperar', 500],
+    ],
+  },
   // El Dashboard a 375 px con «Por enlace» apilada: cada fila es un bloque con el rótulo de sus columnas (change
   // `relook-components`, TC-73). Solo lectura, antes de las cargas públicas.
   {
@@ -827,6 +852,15 @@ async function openPage(entry) {
     context = await browser.createBrowserContext();
   }
   const page = await context.newPage();
+  // Tema del panel (change `restyle-admin-shell-and-components`, D2): las capturas del panel salen siempre con la
+  // cookie `admin_theme=dark` (la de las rutas públicas no la lee) para que no dependan de `prefers-color-scheme`.
+  await page.setCookie({
+    name: 'admin_theme',
+    value: entry.temaPanel ?? 'dark',
+    url: `${base}/admin`,
+    path: '/admin',
+    sameSite: 'Strict',
+  });
   await page.setViewport(VIEWPORTS[entry.viewport ?? 'desktop']);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   page.setDefaultTimeout(15000);
@@ -1134,7 +1168,13 @@ async function settle(page) {
 
 async function runStep(page, step) {
   const [kind, a, b] = step;
-  if (kind === 'click') await page.locator(a).click();
+  if (kind === 'click') {
+    // Centra el elemento antes de pulsar: la barra de acciones del constructor es fija abajo y, con el elemento pegado
+    // al borde, el clic caería sobre ella.
+    const handle = await page.locator(a).waitHandle();
+    await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await handle.click();
+  }
   else if (kind === 'type') await page.locator(a).fill(b);
   else if (kind === 'borrarYEscribir') await page.locator(a).fill(b);
   else if (kind === 'tecla') await page.keyboard.press(a);
@@ -1227,7 +1267,7 @@ for (const entry of selected) {
     await page.screenshot({
       path: file,
       type: 'jpeg',
-      quality: JPEG_QUALITY,
+      quality: entry.calidad ?? JPEG_QUALITY,
       ...(clip ? { clip } : { fullPage }),
     });
     const size = statSync(file).size;

@@ -80,7 +80,7 @@
  * públicas y audita solo el login y el panel (la matriz de presets ya la cubren las otras piernas). Un valor
  * desconocido de cualquiera de las dos sale con 2 sin abrir páginas. Entradas nuevas: `admin-tema-claro` (fuerza la
  * cookie `light` y confirma `admin-light`), `admin-nav-colapsada` (cookie `admin_nav=icons`, solo escritorio: modo
- * íconos con tooltip al foco), `admin-customizador-contraste` (`?tab=diseno` con un Texto ilegible y su insignia
+ * íconos con tooltip al foco), `admin-customizador-contraste` (`?tab=diseno` con el Texto igual al Fondo y su insignia
  * «Bajo», cero escrituras) y `admin-postulaciones-movil` (solo móvil: la tabla apilada, sin desborde). En el viewport
  * móvil, todas las entradas del panel miden además cada botón, disparador de select y campo visible
  * (`[data-slot="button" | "select-trigger" | "input"]`): 44 px de alto (y de ancho, salvo los campos) o salen con 1;
@@ -1819,7 +1819,7 @@ ERROR_ENTRIES['admin-nav-colapsada'] = {
 };
 
 /**
- * Customizador con un color ilegible (D8): escribe `#1f2937` en **Texto** (un borrador del cliente: sin ninguna
+ * Customizador con un color ilegible (D8): escribe el valor de **Fondo** en **Texto** (un borrador del cliente: sin ninguna
  * escritura a /api/admin/, la vista previa viaja por POST pero solo lee) y espera la insignia «Bajo». Audita con
  * la insignia a la vista y comprueba que **Guardar** siga habilitado.
  */
@@ -1838,8 +1838,13 @@ ERROR_ENTRIES['admin-customizador-contraste'] = {
   async prepare(page) {
     if (!(await waitFor(page, () => document.querySelector('#color-text'))))
       return ['no apareció el campo «Texto» del customizador'];
-    await page.click('#color-text', { clickCount: 3 });
-    await page.type('#color-text', '#1f2937');
+    // El Texto toma el valor del Fondo (ilegible con cualquier tema del perfil).
+    const background = await page.$eval('#color-bg', (input) => input.value);
+    await page.click('#color-text');
+    await page.keyboard.down('Control');
+    await page.keyboard.press('KeyA');
+    await page.keyboard.up('Control');
+    await page.type('#color-text', background);
     const seen = await waitFor(page, () =>
       [...document.querySelectorAll('[data-slot="badge"]')].some(
         (b) => b.textContent?.trim() === 'Bajo',
