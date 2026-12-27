@@ -250,7 +250,7 @@ jobs:
           npm run admin:bootstrap
       # La API arranca como en Railway: `NODE_ENV=production` exige secretos fuertes y una
       # `FRONTEND_URL` https (el valor no se usa: el sitio y la API comparten origen vía Caddy).
-      - name: API · build y arranque en producción
+      - name: API · build y arranque (producción; desarrollo con IA fake en a11y-ai)
         working-directory: backend
         env:
           NODE_ENV: ${{ matrix.check == 'a11y-ai' && 'development' || 'production' }}
