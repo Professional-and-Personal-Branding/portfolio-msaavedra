@@ -1,0 +1,8 @@
+--- ANTHROPIC_API_KEY con valor
+FALLA: la pierna a11y-ai no admite ANTHROPIC_API_KEY ni AI_EVAL_API_KEY
+exit=1
+--- AI_EVAL_API_KEY con valor
+FALLA: la pierna a11y-ai no admite ANTHROPIC_API_KEY ni AI_EVAL_API_KEY
+exit=1
+--- sin claves
+exit=0

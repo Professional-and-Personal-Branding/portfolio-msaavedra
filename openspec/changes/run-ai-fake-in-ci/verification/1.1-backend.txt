@@ -1,0 +1,5 @@
+$ git grep -nE "it\.skip|describe\.skip|skipIf|runIf" backend
+(salida vacía; exit=1)
+ai-env.e2e-spec.ts
+ai-foundation.e2e-spec.ts
+translation-assist.e2e-spec.ts
