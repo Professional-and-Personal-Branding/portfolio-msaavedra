@@ -27,15 +27,37 @@ describe('altura mínima de los controles por token', () => {
     expect(screen.getByRole('button', { name: 'Menú' })).toHaveClass('min-w-(--t-control-h)');
   });
 
-  it('los tamaños chicos no cambian (los resuelve el change 16)', () => {
+  it.each([
+    ['sm', 'min-h-(--t-control-h-sm)'],
+    ['xs', 'min-h-(--t-control-h-xs)'],
+  ] as const)('Button %s usa la altura mínima compacta y no una fija', (size, minHeight) => {
+    render(<Button size={size}>Chico</Button>);
+    const button = screen.getByRole('button', { name: 'Chico' });
+    expect(button).toHaveClass(minHeight);
+    expect(button.className).not.toMatch(/(^|\s)(h|size)-\d+(\.\d+)?(\s|$)/);
+  });
+
+  it.each([
+    ['icon-sm', 'min-h-(--t-control-h-sm)', 'min-w-(--t-control-h-sm)'],
+    ['icon-xs', 'min-h-(--t-control-h-xs)', 'min-w-(--t-control-h-xs)'],
+  ] as const)('Button %s fija alto y ancho mínimos por token', (size, minHeight, minWidth) => {
+    render(<Button size={size} aria-label="Ícono" />);
+    const button = screen.getByRole('button', { name: 'Ícono' });
+    expect(button).toHaveClass(minHeight, minWidth);
+    expect(button.className).not.toMatch(/(^|\s)(h|size)-\d+(\.\d+)?(\s|$)/);
+  });
+
+  it('Select sm usa la altura mínima compacta y no h-8', () => {
     render(
-      <>
-        <Button size="sm">Chico</Button>
-        <Button size="icon-sm" aria-label="Ícono chico" />
-      </>,
+      <Select>
+        <SelectTrigger size="sm" aria-label="Filtro">
+          <SelectValue placeholder="Elegir" />
+        </SelectTrigger>
+      </Select>,
     );
-    expect(screen.getByRole('button', { name: 'Chico' })).toHaveClass('h-8');
-    expect(screen.getByRole('button', { name: 'Ícono chico' })).toHaveClass('size-8');
+    const trigger = screen.getByRole('combobox', { name: 'Filtro' });
+    expect(trigger.className).toContain('data-[size=sm]:min-h-(--t-control-h-sm)');
+    expect(trigger.className).not.toContain('data-[size=sm]:h-8');
   });
 
   it('Input usa la altura mínima del token y no h-9', () => {

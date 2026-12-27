@@ -338,7 +338,8 @@ export function ApplicationsPage() {
 
       {visible.length > 0 && (
         <div className="surface p-2">
-          <Table>
+          {/* D7 de `restyle-admin-shell-and-components`: apilada en el teléfono y sin `regionLabel`: sus filas tienen controles enfocables. */}
+          <Table caption="Postulaciones" captionHidden stackBelow>
             <TableHeader>
               <TableRow>
                 <TableHead>Empresa y puesto</TableHead>
@@ -356,7 +357,10 @@ export function ApplicationsPage() {
             <TableBody>
               {visible.map((application) => (
                 <TableRow key={application.id}>
-                  <TableCell className="max-w-64">
+                  <TableCell
+                    data-label="Empresa y puesto"
+                    className="max-w-64 @max-[36rem]:max-w-none @max-[36rem]:[&>div]:min-w-0"
+                  >
                     <p className="truncate font-semibold">
                       {application.jobUrl ? (
                         <a
@@ -373,26 +377,26 @@ export function ApplicationsPage() {
                     </p>
                     <p className="truncate text-xs text-text-muted">{application.role}</p>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Estado">
                     <StatusBadge
                       icon={STATUS_BADGE[application.status].icon}
                       tone={STATUS_BADGE[application.status].tone}
                       label={STATUS_LABELS[application.status]}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Seguimiento">
                     <FollowUpCell application={application} today={today} />
                   </TableCell>
-                  <TableCell>{application.portal ?? '—'}</TableCell>
-                  <TableCell>{application.profileSlug ?? '—'}</TableCell>
-                  <TableCell>
+                  <TableCell data-label="Portal">{application.portal ?? '—'}</TableCell>
+                  <TableCell data-label="Perfil">{application.profileSlug ?? '—'}</TableCell>
+                  <TableCell data-label="Enlace">
                     <OpenedCell application={application} />
                   </TableCell>
-                  <TableCell className="tabular-nums">
+                  <TableCell data-label="Postulada" className="tabular-nums">
                     {application.appliedAt ? formatDay(application.appliedAt) : '—'}
                   </TableCell>
                   <TableCell>
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-2 @max-[36rem]:w-full">
                       <IconButton
                         variant="outline"
                         size="icon-sm"

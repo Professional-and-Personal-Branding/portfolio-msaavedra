@@ -473,10 +473,12 @@ function ProfileEditor({ id, saved, initialDraft }: ProfileEditorProps) {
                           aria-pressed={active}
                           onClick={() => toggleIn('filterTags', tag)}
                           className={cn(
-                            'chip transition-colors',
-                            active && 'border-transparent bg-brand-gradient text-brand-foreground',
+                            'chip gap-1 transition-colors duration-150 motion-reduce:transition-none',
+                            // Activo sin degradado (D5): tinte, borde fuerte y un check, además de `aria-pressed`.
+                            active && 'border-border-strong bg-brand-tint text-brand-ink',
                           )}
                         >
+                          {active && <Check className="size-3" aria-hidden />}
                           {tag}
                         </button>
                       </li>

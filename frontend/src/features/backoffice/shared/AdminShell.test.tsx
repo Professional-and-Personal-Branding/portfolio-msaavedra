@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '@/app/router';
+import { adminCookie, resetAdminPreferences } from '@/test/admin-preferences';
 import { makeAdminExperience, makeCvConsistency, makeCvIssue } from '@/test/fixtures/admin';
 import { API, http, HttpResponse, server } from '@/test/msw';
 import { adminHandlers, anonymousHandlers } from '@/test/msw-admin';
@@ -9,11 +10,16 @@ import { renderWithProviders } from '@/test/render';
 import { renderWithRouter } from '@/test/render-with-router';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
+beforeEach(() => resetAdminPreferences());
+afterEach(() => {
+  server.resetHandlers();
+  resetAdminPreferences();
+  window.history.pushState({}, '', '/');
+});
 afterAll(() => server.close());
 
 describe('AdminShell', () => {
-  it('la navegación ofrece las ocho secciones, agrupadas por frecuencia de cambio', async () => {
+  it('la navegación ofrece las secciones agrupadas y Cuenta al final', async () => {
     // Sin hallazgos no hay contador: la lista de textos no depende de cuándo llega la revisión.
     server.use(
       http.get(`${API}/admin/consistency`, () =>
@@ -37,6 +43,7 @@ describe('AdminShell', () => {
       'Perfiles curados',
       'Postulaciones',
       'Revisión',
+      'Cuenta',
     ]);
     // D25 de `add-integrations-foundation`: Integraciones no suma un ítem a la barra.
     expect(within(nav!).queryByRole('link', { name: 'Integraciones' })).toBeNull();
@@ -102,11 +109,79 @@ describe('AdminShell — menú Cuenta', () => {
     await waitFor(() => expect(screen.getByRole('menu')).toBeVisible());
     await user.keyboard('{ArrowDown}');
     const focused = document.activeElement;
-    expect([first, screen.getByRole('menuitem', { name: 'Cerrar sesión' })]).toContain(focused);
+    expect([first, screen.getByRole('menuitemradio', { name: 'Sistema' })]).toContain(focused);
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     expect(trigger).toHaveFocus();
+  });
+});
+
+// restyle-admin-shell-and-components (D2): tema del panel con preferencia en cookie.
+describe('AdminShell — tema del panel', () => {
+  const shellTheme = () => document.querySelector('[data-theme]')!.getAttribute('data-theme');
+
+  it('sin cookie sigue al sistema: con matchMedia claro usa admin-light', async () => {
+    server.use(...adminHandlers);
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    // jsdom informa `matches: false` para `prefers-color-scheme: dark`.
+    expect(shellTheme()).toBe('admin-light');
+  });
+
+  it('Elegir Claro: «Claro» queda marcado, la cookie admin_theme=light existe y no se toca el almacenamiento web', async () => {
+    server.use(...adminHandlers);
+    const user = userEvent.setup();
+    const local = vi.spyOn(Storage.prototype, 'setItem');
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Oscuro' }));
+    await waitFor(() => expect(shellTheme()).toBe('admin-dark'));
+    expect(adminCookie('admin_theme')).toBe('dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Claro' }));
+    await waitFor(() => expect(shellTheme()).toBe('admin-light'));
+    expect(adminCookie('admin_theme')).toBe('light');
+
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    expect(await screen.findByRole('menuitemradio', { name: 'Claro' })).toBeChecked();
+    expect(screen.getByRole('menuitemradio', { name: 'Sistema' })).not.toBeChecked();
+
+    // Nunca localStorage ni sessionStorage (P6 y `CLAUDE.md`).
+    expect(local).not.toHaveBeenCalled();
+    local.mockRestore();
+  });
+
+  it('«Sistema» borra la cookie', async () => {
+    document.cookie = 'admin_theme=dark; Path=/admin';
+    server.use(...adminHandlers);
+    const user = userEvent.setup();
+    renderWithProviders(<AppRouter />, { route: '/admin' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    expect(shellTheme()).toBe('admin-dark');
+
+    await user.click(screen.getByRole('button', { name: 'Cuenta' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Sistema' }));
+    await waitFor(() => expect(adminCookie('admin_theme')).toBeNull());
+  });
+
+  it('la cookie existente fija el tema al abrir, también en el login', async () => {
+    document.cookie = 'admin_theme=dark; Path=/admin';
+    server.use(...anonymousHandlers);
+    renderWithProviders(<AppRouter />, { route: '/admin/login' });
+    await screen.findByRole('main');
+    expect(shellTheme()).toBe('admin-dark');
+  });
+
+  it('el tema del panel no cambia con el preset público de la URL', async () => {
+    server.use(...adminHandlers);
+    renderWithProviders(<AppRouter />, { route: '/admin?theme=elegant' });
+    await screen.findByRole('heading', { name: 'Dashboard' });
+    expect(shellTheme()).toBe('admin-light');
   });
 });
 
