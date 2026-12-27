@@ -1,0 +1,4 @@
+axe-core 4.13.0 (frontend/node_modules/axe-core/axe.js, regionMatcher en las líneas 24385 y 33362/34005):
+  check `region`: opción `regionMatcher` (selector CSS). Valor por defecto: 'dialog, [role=dialog], [role=alertdialog], svg'.
+  Se configura con axe.configure({checks:[{id:'region', options:{regionMatcher: '<defecto>, [data-radix-popper-content-wrapper]'}}]})
+  conservando el valor por defecto.
