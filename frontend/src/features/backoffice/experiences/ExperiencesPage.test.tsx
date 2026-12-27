@@ -17,7 +17,8 @@ afterAll(() => server.close());
 const openPage = async () => {
   renderWithProviders(<AppRouter />, { route: '/admin/experiencias' });
   await screen.findByRole('heading', { name: 'Experiencias' });
-  return screen.findAllByRole('listitem');
+  // Solo la página: la barra lateral del panel también tiene una lista.
+  return within(await screen.findByRole('main')).findAllByRole('listitem');
 };
 
 describe('ExperiencesPage', () => {

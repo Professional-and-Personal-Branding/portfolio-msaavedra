@@ -243,7 +243,7 @@ describe('ProfilesPage — búsqueda, filtro y agrupación', () => {
     await user.click(screen.getByRole('switch', { name: 'Agrupar por tipo de rol' }));
 
     expect(screen.getByTestId('location')).toHaveTextContent('/admin/perfiles?agrupar=rol');
-    const encabezados = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    const encabezados = within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(encabezados[0]).toBe('Sin tipo de rol · 1');
     expect(encabezados).toContain('Backend · 2');
     const grupo = screen.getByRole('region', { name: 'Backend · 2' });
@@ -254,7 +254,7 @@ describe('ProfilesPage — búsqueda, filtro y agrupación', () => {
     const user = userEvent.setup();
     await openList('/admin/perfiles?agrupar=rol');
     await user.type(screen.getByRole('searchbox', { name: 'Buscar perfiles' }), 'backend');
-    const encabezados = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    const encabezados = within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(encabezados).toEqual(['Backend · 2']);
   });
 
@@ -263,7 +263,7 @@ describe('ProfilesPage — búsqueda, filtro y agrupación', () => {
     await openList('/admin/perfiles?agrupar=rol');
     await user.click(screen.getByRole('switch', { name: 'Agrupar por tipo de rol' }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin\/perfiles$/);
-    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+    expect(within(screen.getByRole('main')).queryAllByRole('heading', { level: 2 })).toHaveLength(0);
   });
 
   it('Sin agrupar el orden es el de la API', async () => {
@@ -283,7 +283,7 @@ describe('ProfilesPage — búsqueda, filtro y agrupación', () => {
 
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin\/perfiles\?agrupar=rol$/);
     expect(screen.getByRole('searchbox', { name: 'Buscar perfiles' })).toHaveValue('');
-    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(1);
+    expect(within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(1);
     expect(slugs()).toHaveLength(8);
   });
 

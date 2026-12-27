@@ -176,7 +176,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               </Link>
 
               <div className="ml-auto flex shrink-0 items-center gap-2">
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="min-w-(--t-control-h-sm)">
                   <Link
                     to="/"
                     target="_blank"
@@ -191,7 +191,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 {/* Menú Cuenta (D9): quién está conectado, el tema del panel, la pantalla de la cuenta y Cerrar sesión. */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" aria-label="Cuenta" title="Cuenta">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-w-(--t-control-h-sm)"
+                      aria-label="Cuenta"
+                      title="Cuenta"
+                    >
                       <UserCog aria-hidden />
                       <span className={ACTION_LABEL}>Cuenta</span>
                     </Button>

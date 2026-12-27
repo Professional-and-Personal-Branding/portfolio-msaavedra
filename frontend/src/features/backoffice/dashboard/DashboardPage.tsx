@@ -238,7 +238,7 @@ export function DashboardPage() {
                           <Link
                             to={soloThis(row.profileId)}
                             aria-label={`Ver solo ${row.slug}`}
-                            className="text-xs text-text-dim hover:text-brand-ink"
+                            className="text-xs text-brand-ink underline-offset-2 hover:underline"
                           >
                             Solo este
                           </Link>
@@ -247,7 +247,7 @@ export function DashboardPage() {
                               to={profilePath(row.slug)}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs text-text-dim hover:text-brand-ink"
+                              className="text-xs text-brand-ink underline-offset-2 hover:underline"
                             >
                               ver
                             </Link>
