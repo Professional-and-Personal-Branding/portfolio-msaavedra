@@ -10,6 +10,7 @@ import {
 } from './contrast';
 import { tokensToCssVars } from './css-vars';
 import { THEME_PRESETS } from './presets';
+import { ADMIN_THEMES } from './presets/admin';
 import { paperTokens } from './presets/paper';
 import { DEFAULT_TOKENS, mergeTokens } from './tokens';
 
@@ -192,6 +193,24 @@ describe('borderStrong (relook-theme-tokens, D1 y D2)', () => {
   it('un color ilegible se devuelve tal cual', () => {
     expect(borderStrong('rojo', '#fff', ['#000'])).toBe('rojo');
   });
+});
+
+describe('temas del panel (restyle-admin-shell-and-components, D1)', () => {
+  for (const [name, tokens] of Object.entries(ADMIN_THEMES)) {
+    it(`${name}: AA de texto, foco y borde fuerte >= 3:1`, () => {
+      const vars = tokensToCssVars(tokens);
+      for (const surface of [...surfacesOf(tokens), vars['--t-surface-raised']]) {
+        expect(contrastRatio(vars['--t-accent-ink'], surface)).toBeGreaterThanOrEqual(AA_TEXT);
+        expect(contrastRatio(vars['--t-text-dim'], surface)).toBeGreaterThanOrEqual(AA_TEXT);
+        expect(contrastRatio(vars['--t-danger-ink'], surface)).toBeGreaterThanOrEqual(AA_TEXT);
+        expect(contrastRatio(vars['--t-success-ink'], surface)).toBeGreaterThanOrEqual(AA_TEXT);
+        expect(contrastRatio(vars['--t-ring'], surface)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+        expect(contrastRatio(vars['--t-border-strong'], surface)).toBeGreaterThanOrEqual(
+          AA_NON_TEXT,
+        );
+      }
+    });
+  }
 });
 
 describe('--t-border-strong y derivados nuevos: contraste por construcción', () => {

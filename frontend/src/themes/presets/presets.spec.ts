@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_SLUG, findPreset, THEME_PRESETS } from './index';
 import { themeTokensSchema } from '../tokens';
 import { PAPER_COLORS, paperTokens } from './paper';
+import { ADMIN_THEMES } from './admin';
 
 describe('THEME_PRESETS', () => {
   it('incluye los cinco presets del seed', () => {
@@ -48,5 +49,18 @@ describe('THEME_PRESETS', () => {
     expect(paper.colors.accent).toBe(base.colors.accent);
     expect(paper.typography).toEqual(base.typography);
     expect(themeTokensSchema.safeParse(paper).success).toBe(true);
+  });
+
+  it('los temas del panel no son presets conmutables y sus tokens son válidos', () => {
+    expect(findPreset('admin-light')).toBeUndefined();
+    expect(findPreset('admin-dark')).toBeUndefined();
+    expect(THEME_PRESETS.map((p) => p.slug)).not.toContain('admin-dark');
+    for (const [name, tokens] of Object.entries(ADMIN_THEMES)) {
+      expect(themeTokensSchema.safeParse(tokens).success, name).toBe(true);
+      expect(tokens.effects).toEqual({ animations: false, glassmorphism: false });
+      expect(tokens.layout.radius).toBe('12px');
+    }
+    expect(ADMIN_THEMES['admin-dark'].mode).toBe('dark');
+    expect(ADMIN_THEMES['admin-light'].mode).toBe('light');
   });
 });

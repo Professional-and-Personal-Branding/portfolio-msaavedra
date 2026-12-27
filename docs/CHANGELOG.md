@@ -1,5 +1,18 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`restyle-admin-shell-and-components`)
+
+Change 16 del backoffice (`docs/backoffice/PROPUESTA-BACKOFFICE.md`): el panel aplica lo hecho en las fases F1 a F3 del re-look y deja de usar el tema del perfil que se edita. **Solo frontend** (más el script `a11y:check` y el job `web-quality` del CI): sin cambios en el backend, la base ni `openapi.json`.
+
+- **Tema propio del panel.** `admin-light` y `admin-dark` viven en código (`themes/presets/admin.ts`, fuera de `THEME_PRESETS`); `ThemeProvider` acepta `tokens` y `name`. La preferencia es la cookie `admin_theme` (`light` o `dark`; «Sistema» la borra y sigue a `prefers-color-scheme`), con `Path=/admin`, `SameSite=Strict` y un año; nunca `localStorage`. El menú **Cuenta** suma el grupo **Tema del panel**.
+- **Barra lateral agrupada.** Contenido, Distribución, Calidad y Sistema, con el Dashboard suelto; **Integraciones** sigue sin ítem (D25) y **Cuenta** pasa a Sistema. Se contrae a íconos con tooltip al foco (cookie `admin_nav`, mismas reglas que `admin_theme`); en móvil abre como panel lateral. El enlace activo lleva borde izquierdo de 3 px y tinte, y el borde sobrevive a los colores forzados.
+- **Controles táctiles.** `--t-control-h-sm` y `--t-control-h-xs` (2rem y 1,5rem; 2,75rem con `pointer: coarse`) para `Button` y `Select`; `a11y:check` mide 44 px en el panel en móvil. Sin degradados como estado (`text-gradient` retirado) y movimiento del panel acotado a 150 ms con `motion-reduce` (test estático).
+- **Dashboard con jerarquía.** Región **Avisos** y **Para hacer hoy**, tres cifras clave (con **Visitas atribuidas**), **Por enlace** y **Por portal**, serie por día o por semana ISO con más de 45 días, **Por perfil** con barras proporcionales y **Detalle** (origen, idioma y tipo) en lugar de pestañas.
+- **Postulaciones apilable.** `caption` oculto y `stackBelow` con el rótulo de cada dato; sin `regionLabel`.
+- **Customizador.** Insignias de contraste en vivo (**AA**, **Bajo**, **Se ajusta en texto**, **Decorativo**), fuentes tomadas del tema, radio en rem y etiquetas únicas por color.
+- **CI.** `web-quality` suma la pierna `a11y-admin-light` (datos de ejemplo, tema claro, solo el panel) y fija `A11Y_CHECK_PANEL_THEME=dark` en `a11y` y `a11y-example`. El check nuevo no está entre los *required checks* de `main` hasta que el owner lo decida.
+- **Manual.** TC-70 nuevo, §1, B1, B2, B11, B14 y B15 al día, capturas del panel regeneradas con `admin_theme=dark` y `tc70-panel-claro` y `tc70-contraste-customizador` nuevas.
+
 ## Update — Diciembre 2026 (`relook-components`)
 
 Fase F3 del re-look visual (`docs/relook/PROPUESTA-RELOOK.md`): los estados dejan de depender del color, el hero y las cifras pierden el degradado y las tablas del panel se leen en el teléfono. **Solo frontend**: sin cambios en el backend, la base, `Theme.tokens`, `openapi.json`, la CSP ni el CI; sin dependencias.

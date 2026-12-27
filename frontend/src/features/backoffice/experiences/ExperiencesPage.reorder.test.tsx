@@ -63,7 +63,8 @@ function stateful(initial: AdminExperience[]) {
 const openPage = async (route = '/admin/experiencias') => {
   renderWithProviders(<AppRouter />, { route });
   await screen.findByRole('heading', { name: 'Experiencias' });
-  return screen.findAllByRole('listitem');
+  // Solo la página: la barra lateral del panel también tiene una lista.
+  return within(await screen.findByRole('main')).findAllByRole('listitem');
 };
 
 const statusText = () =>
@@ -72,7 +73,7 @@ const statusText = () =>
     .map((node) => node.textContent)
     .join(' | ');
 const companies = () =>
-  screen
+  within(screen.getByRole('main'))
     .getAllByRole('listitem')
     .map((item) => item.textContent?.match(/(\w+) Demo|Acme Corp|Globex|Initech/)?.[0]);
 

@@ -12,6 +12,13 @@ const GOOGLE_FONTS = new Set([
 ]);
 const loaded = new Set<string>();
 
+/**
+ * Familias que ofrece el customizador del panel (D8 de `restyle-admin-shell-and-components`):
+ * `Inter` (propia), las de Google que `ensureFontLoaded` sabe cargar y `Georgia` (del sistema).
+ * Una sola lista para que el selector y el cargador no se desalineen.
+ */
+export const THEME_FONT_FAMILIES: readonly string[] = ['Inter', ...GOOGLE_FONTS, 'Georgia'];
+
 /** Inyecta una vez el `<link>` de Google Fonts para la familia (con `display=swap`). */
 export function ensureFontLoaded(family: string): void {
   const name = family.trim();

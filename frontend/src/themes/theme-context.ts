@@ -2,7 +2,7 @@ import { createContext } from 'react';
 import type { ThemePreset } from './presets';
 import type { ThemeTokens } from './tokens';
 
-export type ThemeSource = 'preset' | 'profile' | 'default';
+export type ThemeSource = 'preset' | 'profile' | 'default' | 'explicit';
 
 export interface ThemeContextValue {
   /** Tokens efectivos (siempre completos). */

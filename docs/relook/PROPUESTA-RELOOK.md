@@ -237,6 +237,8 @@ El primero se mide en F4.
 2. **F0 (CSP estricta):** va como change aparte, después; no entra al re-look.
 3. **F5 (view transitions), política de navegadores y momento (preguntas 3, 4 y 5):** siguen abiertas. La F4, la F5 y la F6 no entran todavía.
 
+**Estado (2026-12-27):** el change 16 del backoffice (`restyle-admin-shell-and-components`) aplicó al panel lo hecho en las fases F1 a F3: los tokens propios `admin-light` y `admin-dark`, los controles `--t-control-h-sm` y `-xs`, los estados sin color ni degradado y la tabla apilable. Las preguntas 1 y 2 están respondidas más arriba; las preguntas 3 a 5 siguen abiertas.
+
 ## Lo que tenés que decidir
 
 1. **¿Aprobás la dirección?** shadcn/ui re-tematizado, con la F6 tomada del plan B. ¿O preferís ver antes una vista previa estática (HTML con los tokens aplicados al perfil público, con datos ficticios)?

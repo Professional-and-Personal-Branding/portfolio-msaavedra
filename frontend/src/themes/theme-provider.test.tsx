@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MotionSection } from './motion-section';
 import { ThemeProvider } from './theme-provider';
+import { ADMIN_THEMES } from './presets/admin';
 import { useTheme } from './use-theme';
 
 function Probe() {
@@ -117,6 +118,44 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     );
     expect(container.querySelector('section')).toHaveAttribute('data-motion', 'on');
+  });
+
+  describe('tokens explícitos (tema del panel)', () => {
+    it('tienen prioridad sobre el preset y el perfil, y data-theme lleva el nombre', () => {
+      const { container } = render(
+        <ThemeProvider
+          tokens={ADMIN_THEMES['admin-light']}
+          name="admin-light"
+          presetSlug="elegant"
+          profileTokens={{ colors: { accent: '#ff0000' } }}
+        >
+          <Probe />
+        </ThemeProvider>,
+      );
+      const root = rootOf(container);
+      expect(root).toHaveAttribute('data-theme', 'admin-light');
+      expect(root).toHaveAttribute('data-mode', 'light');
+      expect(root).not.toHaveClass('dark');
+      expect(root.style.getPropertyValue('--t-bg')).toBe('#f8fafc');
+      expect(screen.getByTestId('probe')).toHaveTextContent('#0284c7|explicit|-|false');
+    });
+
+    it('cambia de admin-light a admin-dark sin remontar el árbol', () => {
+      const { container, rerender } = render(
+        <ThemeProvider tokens={ADMIN_THEMES['admin-light']} name="admin-light">
+          <Probe />
+        </ThemeProvider>,
+      );
+      const probe = screen.getByTestId('probe');
+      rerender(
+        <ThemeProvider tokens={ADMIN_THEMES['admin-dark']} name="admin-dark">
+          <Probe />
+        </ThemeProvider>,
+      );
+      expect(rootOf(container)).toHaveAttribute('data-theme', 'admin-dark');
+      expect(rootOf(container)).toHaveClass('dark');
+      expect(screen.getByTestId('probe')).toBe(probe);
+    });
   });
 
   describe('color-scheme del documento (relook-theme-tokens, D5)', () => {

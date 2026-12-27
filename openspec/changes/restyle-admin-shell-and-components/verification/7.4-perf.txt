@@ -1,0 +1,44 @@
+
+> portfolio-frontend@0.1.0 perf:check
+> node scripts/check-lighthouse.mjs http://localhost:8411
+
+home.mobile-run1: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+home.mobile-run2: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+home.mobile-run3: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+home.mobile-run4: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+home.mobile-run5: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+profile.mobile-run1: Performance 96 · Accessibility 100 · Best Practices 100 · SEO 100
+profile.mobile-run2: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+profile.mobile-run3: Performance 96 · Accessibility 100 · Best Practices 100 · SEO 100
+profile.mobile-run4: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+profile.mobile-run5: Performance 95 · Accessibility 100 · Best Practices 100 · SEO 100
+profile-en-dark-sidebar.mobile-run1: Performance 96 · Accessibility 100 · Best Practices 100 · SEO 100
+profile-en-dark-sidebar.mobile-run2: Performance 96 · Accessibility 100 · Best Practices 100 · SEO 100
+profile-en-dark-sidebar.mobile-run3: Performance 96 · Accessibility 100 · Best Practices 100 · SEO 100
+profile-en-dark-sidebar.mobile-run4: Performance 96 · Accessibility 100 · Best Practices 100 · SEO 100
+profile-en-dark-sidebar.mobile-run5: Performance 96 · Accessibility 100 · Best Practices 100 · SEO 100
+admin-login.mobile-run1: Performance 87 · Accessibility 100 · Best Practices 92 · SEO 66
+
+# perf:check · lighthouse@13.5.0 · mobile · pantalla emulación por defecto (412 px)
+
+Base: http://localhost:8411 · 2026-12-27T05:53:42.322Z · 5 corrida(s) por página pública · umbral Performance 85, resto 90 · tope de CLS 0.1
+
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 198 |
+| /tech-lead-dotnet | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 192 |
+| /tech-lead-dotnet?lang=en&theme=modern-dark&layout=sidebar | 5 | 96 | 100 | 100 | 100 | 2.4 s | 0 ms | 0.002 | 192 |
+| /admin/login (SEO y Perf informativos) | 1 | 87 | 100 | 92 | 66 | 3.6 s | 0 ms | 0.000 | 330 |
+
+Performance por corrida: home [95, 95, 95, 95, 95] · profile [96, 95, 96, 95, 95] · profile-en-dark-sidebar [96, 96, 96, 96, 96] · admin-login [87]
+
+Todas las medianas cumplen el umbral.
+
+exit=0
+## perf:budget
+| /assets/index-BNGttn8K.js | módulo | 151.0 |
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **152.2** |
+
+Presupuesto: 155 KB.
+

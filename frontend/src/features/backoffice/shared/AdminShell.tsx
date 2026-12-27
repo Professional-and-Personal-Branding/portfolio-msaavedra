@@ -1,27 +1,14 @@
-import {
-  Briefcase,
-  ExternalLink,
-  FolderGit2,
-  GraduationCap,
-  IdCard,
-  LayoutDashboard,
-  ListChecks,
-  LogOut,
-  Menu,
-  Palette,
-  Sparkles,
-  UserCog,
-  Wrench,
-} from 'lucide-react';
+import { ExternalLink, LogOut, Menu, UserCog } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link, NavLink, useLocation } from 'react-router';
-import { Badge } from '@/shared/components/ui/badge';
+import { Link, useLocation } from 'react-router';
 import { Button } from '@/shared/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
@@ -35,9 +22,9 @@ import {
 } from '@/shared/components/ui/sheet';
 import { MAIN_CONTENT_ID, SkipLink } from '@/shared/components/skip-link';
 import { Toaster } from '@/shared/components/ui/sonner';
+import { cn } from '@/shared/lib/utils';
 import { translate } from '@/shared/i18n/messages';
 import { applyDocumentMeta, restoreDocumentMeta } from '@/shared/lib/document-meta';
-import { cn } from '@/shared/lib/utils';
 import { ThemeProvider } from '@/themes/theme-provider';
 import { SessionExpiryNotice } from '../auth/SessionExpiryNotice';
 import { useLogout, useSession } from '../auth/use-session';
@@ -45,27 +32,19 @@ import { ActionBarInsetProvider } from './action-bar-inset';
 import { useActionBarInset } from './use-action-bar-inset';
 import { SaveShortcutProvider } from './save-shortcut';
 import { IconButton } from './IconButton';
-import { reviewBadge, type ReviewBadge } from './review-badge';
+import { reviewBadge } from './review-badge';
+import { useAdminTheme, type AdminThemePreference } from './admin-theme';
+import { useAdminNavCollapsed } from './admin-nav-state';
+import { AdminNavTree, CollapseNavButton } from './AdminNav';
 import { useReviewBadge } from './use-admin-api';
 
-const NAV = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/portada', label: 'Portada', icon: IdCard, end: false },
-  { to: '/admin/experiencias', label: 'Experiencias', icon: Wrench, end: false },
-  { to: '/admin/skills', label: 'Skills', icon: Sparkles, end: false },
-  { to: '/admin/formacion', label: 'Formación', icon: GraduationCap, end: false },
-  { to: '/admin/proyectos', label: 'Proyectos', icon: FolderGit2, end: false },
-  { to: '/admin/perfiles', label: 'Perfiles curados', icon: Palette, end: false },
-  { to: '/admin/postulaciones', label: 'Postulaciones', icon: Briefcase, end: false },
-  { to: '/admin/revision', label: 'Revisión', icon: ListChecks, end: false },
-] as const;
-
-/** Texto de las acciones del header: visible desde `sm` y oculto desde `lg` (solo ícono: la barra necesita el ancho). */
-const ACTION_LABEL = 'hidden sm:inline lg:hidden';
+/** Texto de las acciones del header: visible desde `sm`; con la barra lateral ya no hace falta ocultarlo. */
+const ACTION_LABEL = 'hidden sm:inline';
 
 /**
- * Marco del backoffice. Fija el preset `modern-dark` para que el panel tenga
- * una apariencia estable, independiente del tema que se esté editando en el
+ * Marco del backoffice. Usa su propio tema (`admin-light` o `admin-dark`, D1 y D2 de
+ * `restyle-admin-shell-and-components`): sigue a `prefers-color-scheme` o a la cookie
+ * `admin_theme`, y es independiente de los presets públicos y del tema que se esté editando en el
  * customizador (decisión D4).
  */
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -81,8 +60,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return () => restoreDocumentMeta();
   }, []);
 
+  const theme = useAdminTheme();
+
   return (
-    <ThemeProvider documentColorScheme presetSlug="modern-dark">
+    <ThemeProvider documentColorScheme tokens={theme.tokens} name={theme.name}>
       {/* `--admin-action-bar-h` (4 rem) es el alto de `StickyActionBar`: una constante de diseño del panel, no un token del tema. */}
       <div className="contents" style={{ '--admin-action-bar-h': '4rem' } as CSSProperties}>
         <ActionBarInsetProvider>
@@ -110,10 +91,23 @@ function ShellToaster() {
   );
 }
 
+/** Etiquetas del conmutador «Tema del panel» (D2). */
+const THEME_OPTIONS: ReadonlyArray<{ value: AdminThemePreference; label: string }> = [
+  { value: 'system', label: 'Sistema' },
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Oscuro' },
+];
+
+function isThemePreference(value: string): value is AdminThemePreference {
+  return THEME_OPTIONS.some((option) => option.value === value);
+}
+
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { data: admin } = useSession();
   const { logout, isPending } = useLogout();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useAdminNavCollapsed();
+  const theme = useAdminTheme();
   const location = useLocation();
   // Errores más avisos del reporte de Revisión; si la consulta falla no hay contador ni aviso.
   const review = useReviewBadge().data;
@@ -122,147 +116,144 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <SkipLink label={translate('es', 'a11y.skipToContent')} />
-      <header className="sticky top-0 z-40 border-b border-border glass">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3">
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger asChild>
-              <IconButton variant="outline" size="icon-sm" className="xl:hidden" label="Abrir menú">
-                <Menu aria-hidden />
-              </IconButton>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72">
-              <SheetHeader>
-                <SheetTitle>Backoffice</SheetTitle>
-                <SheetDescription>Administración del portafolio</SheetDescription>
-              </SheetHeader>
-              <nav aria-label="Secciones" className="flex flex-col gap-1 px-4 pb-6">
-                <NavLinks badge={badge} onNavigate={() => setMenuOpen(false)} />
-              </nav>
-            </SheetContent>
-          </Sheet>
-
-          <Link to="/admin" className="font-heading text-sm font-bold tracking-tight">
-            Backoffice
-          </Link>
-
-          {/* La barra completa solo cabe desde `xl`; por debajo, el menú lateral. */}
-          <nav
-            aria-label="Secciones"
-            className="ml-4 hidden min-w-0 items-center gap-0.5 overflow-x-auto xl:flex"
-          >
-            <NavLinks badge={badge} />
-          </nav>
-
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            {/* Desde `lg` la navegación ocupa el ancho: las acciones van solo con ícono (con `title`). */}
-            <Button asChild variant="outline" size="sm">
-              <Link
-                to="/"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Ver portafolio"
-                title="Ver portafolio"
-              >
-                <ExternalLink aria-hidden />
-                <span className={ACTION_LABEL}>Ver portafolio</span>
-              </Link>
-            </Button>
-            {/* Menú Cuenta (D9): quién está conectado, la pantalla de la cuenta y Cerrar sesión. */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" aria-label="Cuenta" title="Cuenta">
-                  <UserCog aria-hidden />
-                  <span className={ACTION_LABEL}>Cuenta</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-56">
-                {admin && (
-                  <DropdownMenuLabel className="flex flex-col font-normal">
-                    <span className="font-semibold text-text">{admin.name}</span>
-                    <span className="text-xs text-text-muted">{admin.email}</span>
-                  </DropdownMenuLabel>
-                )}
-                <DropdownMenuItem asChild>
-                  <Link to="/admin/cuenta">
-                    <UserCog aria-hidden />
-                    Cuenta y contraseña
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem disabled={isPending} onSelect={() => void logout()}>
-                  <LogOut aria-hidden />
-                  Cerrar sesión
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </header>
-
-      <SessionExpiryNotice />
-
-      <main
-        id={MAIN_CONTENT_ID}
-        tabIndex={-1}
-        key={location.pathname}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none"
-      >
-        {children}
-      </main>
-    </>
-  );
-}
-
-/** Tono del contador de Revisión: texto en el color `*-ink` del tema (contraste AA ya validado). */
-const BADGE_TONE: Readonly<Record<ReviewBadge['tone'], string>> = {
-  danger: 'text-danger-ink',
-  'brand-2': 'text-brand-2-ink',
-};
-
-/**
- * Contador de pendientes junto a **Revisión**: el número va oculto a los lectores de pantalla y un
- * texto oculto completa el nombre del enlace («Revisión, 2 errores y 3 avisos»).
- */
-function ReviewCounter({ badge }: { badge: ReviewBadge }) {
-  return (
-    <>
-      <Badge
-        variant="outline"
-        aria-hidden="true"
-        data-testid="review-badge"
-        className={cn('px-1.5 py-0', BADGE_TONE[badge.tone])}
-      >
-        {badge.count}
-      </Badge>
-      <span className="sr-only">{badge.description}</span>
-    </>
-  );
-}
-
-function NavLinks({ badge, onNavigate }: { badge: ReviewBadge | null; onNavigate?: () => void }) {
-  return (
-    <>
-      {NAV.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.end}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            cn(
-              // En la barra horizontal (`xl`) el padding baja a 6 px para que entren nueve secciones.
-              'flex items-center gap-2 rounded-theme-sm px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors xl:px-1.5',
-              isActive
-                ? 'bg-brand/15 text-brand-ink'
-                : 'text-text-muted hover:bg-bg-soft hover:text-text',
-            )
-          }
+      <div className="flex min-h-screen flex-1">
+        {/* Barra lateral desde `lg` (D3); por debajo, el mismo árbol en el menú lateral. */}
+        <aside
+          className={cn(
+            'sticky top-0 hidden h-screen shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-bg-soft py-4 lg:flex',
+            collapsed ? 'w-16 items-center px-2' : 'w-60 px-3',
+          )}
         >
-          <item.icon className="size-4" aria-hidden />
-          {item.label}
-          {item.to === '/admin/revision' && badge && <ReviewCounter badge={badge} />}
-        </NavLink>
-      ))}
+          <div
+            className={cn(
+              'flex items-center',
+              collapsed ? 'flex-col gap-2' : 'justify-between pl-3',
+            )}
+          >
+            <Link
+              to="/admin"
+              className={cn(
+                'font-heading text-sm font-bold tracking-tight',
+                collapsed && 'sr-only',
+              )}
+            >
+              Backoffice
+            </Link>
+            <CollapseNavButton collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+          </div>
+          <nav aria-label="Secciones" id="admin-sidebar-nav" className="w-full">
+            <AdminNavTree badge={badge} compact={collapsed} />
+          </nav>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-40 border-b border-border glass">
+            <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3">
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <IconButton
+                    variant="outline"
+                    size="icon-sm"
+                    className="lg:hidden"
+                    label="Abrir menú"
+                  >
+                    <Menu aria-hidden />
+                  </IconButton>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-72 overflow-y-auto">
+                  <SheetHeader>
+                    <SheetTitle>Backoffice</SheetTitle>
+                    <SheetDescription>Administración del portafolio</SheetDescription>
+                  </SheetHeader>
+                  <nav aria-label="Secciones" className="px-4 pb-6">
+                    <AdminNavTree badge={badge} onNavigate={() => setMenuOpen(false)} />
+                  </nav>
+                </SheetContent>
+              </Sheet>
+
+              <Link to="/admin" className="font-heading text-sm font-bold tracking-tight lg:hidden">
+                Backoffice
+              </Link>
+
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                <Button asChild variant="outline" size="sm" className="min-w-(--t-control-h-sm)">
+                  <Link
+                    to="/"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Ver portafolio"
+                    title="Ver portafolio"
+                  >
+                    <ExternalLink aria-hidden />
+                    <span className={ACTION_LABEL}>Ver portafolio</span>
+                  </Link>
+                </Button>
+                {/* Menú Cuenta (D9): quién está conectado, el tema del panel, la pantalla de la cuenta y Cerrar sesión. */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-w-(--t-control-h-sm)"
+                      aria-label="Cuenta"
+                      title="Cuenta"
+                    >
+                      <UserCog aria-hidden />
+                      <span className={ACTION_LABEL}>Cuenta</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-56">
+                    {admin && (
+                      <DropdownMenuLabel className="flex flex-col font-normal">
+                        <span className="font-semibold text-text">{admin.name}</span>
+                        <span className="text-xs text-text-muted">{admin.email}</span>
+                      </DropdownMenuLabel>
+                    )}
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin/cuenta">
+                        <UserCog aria-hidden />
+                        Cuenta y contraseña
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-xs font-semibold text-text-dim">
+                      Tema del panel
+                    </DropdownMenuLabel>
+                    <DropdownMenuRadioGroup
+                      value={theme.preference}
+                      onValueChange={(value) => {
+                        if (isThemePreference(value)) theme.setPreference(value);
+                      }}
+                    >
+                      {THEME_OPTIONS.map((option) => (
+                        <DropdownMenuRadioItem key={option.value} value={option.value}>
+                          {option.label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem disabled={isPending} onSelect={() => void logout()}>
+                      <LogOut aria-hidden />
+                      Cerrar sesión
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          </header>
+
+          <SessionExpiryNotice />
+
+          <main
+            id={MAIN_CONTENT_ID}
+            tabIndex={-1}
+            key={location.pathname}
+            className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none"
+          >
+            {children}
+          </main>
+        </div>
+      </div>
     </>
   );
 }

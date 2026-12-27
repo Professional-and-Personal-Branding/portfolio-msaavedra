@@ -3,7 +3,7 @@ import { cn } from '@/shared/lib/utils';
 import { tokensToCssVars } from './css-vars';
 import { ensureFontLoaded } from './fonts';
 import { findPreset } from './presets';
-import { parseThemeTokens } from './tokens';
+import { parseThemeTokens, type ThemeTokens } from './tokens';
 import { usePrefersReducedMotion } from './use-prefers-reduced-motion';
 
 import { ThemeContext, type ThemeContextValue } from './theme-context';
@@ -13,6 +13,13 @@ export interface ThemeProviderProps {
   profileTokens?: unknown;
   /** Slug del preset elegido (`?theme=`); un slug desconocido se ignora. */
   presetSlug?: string | null;
+  /**
+   * Tokens completos que se aplican tal cual, con prioridad sobre `presetSlug` y `profileTokens`
+   * (el panel pasa `ADMIN_THEMES`, que no son presets públicos).
+   */
+  tokens?: ThemeTokens;
+  /** Valor de `data-theme` cuando se pasan `tokens` (por ejemplo `admin-dark`). */
+  name?: string;
   className?: string;
   /**
    * Fija también `color-scheme` en `<html>` según el modo del tema (barra de desplazamiento y
@@ -26,11 +33,13 @@ export interface ThemeProviderProps {
 /**
  * Convierte tokens en CSS variables sobre el contenedor raíz (no sobre
  * `document.documentElement`, para que varios previews convivan en Fase 5).
- * Precedencia: preset elegido > tema del perfil > `modern-dark`.
+ * Precedencia: `tokens` explícitos > preset elegido > tema del perfil > `modern-dark`.
  */
 export function ThemeProvider({
   profileTokens,
   presetSlug,
+  tokens: explicitTokens,
+  name,
   className,
   documentColorScheme = false,
   children,
@@ -38,6 +47,9 @@ export function ThemeProvider({
   const reducedMotion = usePrefersReducedMotion();
 
   const { tokens, preset, source } = useMemo(() => {
+    if (explicitTokens) {
+      return { tokens: explicitTokens, preset: null, source: 'explicit' as const };
+    }
     const chosen = findPreset(presetSlug) ?? null;
     if (chosen) return { tokens: chosen.tokens, preset: chosen, source: 'preset' as const };
     const hasProfileTokens = profileTokens !== null && profileTokens !== undefined;
@@ -46,7 +58,7 @@ export function ThemeProvider({
       preset: null,
       source: hasProfileTokens ? ('profile' as const) : ('default' as const),
     };
-  }, [presetSlug, profileTokens]);
+  }, [explicitTokens, presetSlug, profileTokens]);
 
   const cssVars = useMemo(() => tokensToCssVars(tokens), [tokens]);
 
@@ -80,7 +92,7 @@ export function ThemeProvider({
   return (
     <ThemeContext.Provider value={value}>
       <div
-        data-theme={preset?.slug ?? source}
+        data-theme={name ?? preset?.slug ?? source}
         data-mode={tokens.mode}
         className={cn(
           'min-h-screen bg-bg font-sans text-text print:min-h-0 print:bg-transparent',

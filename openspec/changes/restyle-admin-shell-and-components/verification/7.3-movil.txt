@@ -1,0 +1,50 @@
+Medición táctil del panel a 375 x 812 (a11y:check con A11Y_CHECK_PANEL_THEME=dark, datos de ejemplo, imagen de producción).
+Fuente: reports/dark/axe.json de la corrida de 7.2-a11y-ejemplo-oscuro.txt; "medidos" = botones, disparadores de select e inputs visibles; problemas = los que bajan de 44 px.
+
+admin-login                              medidos=3   problemas=0 
+admin-login-error                        medidos=3   problemas=0 
+admin                                    medidos=3   problemas=0 
+admin-dashboard-tablas                   medidos=3   problemas=0 
+admin-pestanas-colores-forzados          medidos=17  problemas=0 
+admin-dashboard-perfil                   medidos=4   problemas=0 
+admin-portada                            medidos=14  problemas=0 
+admin-experiencias                       medidos=4   problemas=0 
+admin-experiencias-error                 medidos=18  problemas=0 
+admin-tags-combobox                      medidos=4   problemas=0 
+admin-confirm-destructive                medidos=4   problemas=0 
+admin-skills                             medidos=7   problemas=0 
+admin-skills-error                       medidos=11  problemas=0 
+admin-skills-sin-resultados              medidos=4   problemas=0 
+admin-404                                medidos=2   problemas=0 
+admin-formacion                          medidos=3   problemas=0 
+admin-mover-item                         medidos=5   problemas=0 
+admin-proyectos                          medidos=4   problemas=0 
+admin-borrar-con-impacto                 medidos=4   problemas=0 
+admin-cuenta                             medidos=5   problemas=0 
+admin-tema-claro                         medidos=3   problemas=0 
+admin-sesion-por-vencer                  medidos=10  problemas=0 
+admin-perfiles                           medidos=5   problemas=0 
+admin-menu-mas                           medidos=5   problemas=0 
+admin-perfiles-agrupados                 medidos=5   problemas=0 
+admin-icon-tooltip                       medidos=5   problemas=0 
+admin-postulaciones                      medidos=7   problemas=0 
+admin-postulaciones-error                medidos=18  problemas=0 
+admin-postulaciones-movil                medidos=7   problemas=0 
+admin-postulaciones-seguimiento          medidos=7   problemas=0 
+admin-version-enviada                    medidos=22  problemas=0 
+admin-registrar-postulacion              medidos=15  problemas=0 
+admin-desde-vacante                      medidos=4   problemas=0 
+admin-desde-vacante-analisis             medidos=8   problemas=0 
+admin-desde-vacante-error                medidos=4   problemas=0 
+admin-revision                           medidos=6   problemas=0 
+admin-integraciones                      medidos=1   problemas=0 
+admin-integraciones-error                medidos=1   problemas=0 
+admin-builder                            medidos=8   problemas=0 
+admin-builder-diseno                     medidos=17  problemas=0 
+admin-customizador-contraste             medidos=18  problemas=0 
+admin-builder-salud                      medidos=12  problemas=0 
+admin-builder-actividad                  medidos=13  problemas=0 
+admin-builder-movil                      medidos=2   problemas=0 
+admin-builder-impresion                  medidos=2   problemas=0 
+
+Total de controles medidos en las entradas del panel: 327

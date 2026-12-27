@@ -1,0 +1,24 @@
+## git diff --stat c239b73 -- backend frontend/package.json frontend/Caddyfile (base de la rama: ultimo commit de relook-components)
+(vacio = sin cambios)
+
+## git diff --stat c239b73 -- .github
+ .github/workflows/ci.yml | 15 ++++++++++-----
+ 1 file changed, 10 insertions(+), 5 deletions(-)
+-      # (fix-admin-contrast, D5). Corren en paralelo, cada una con su propio Postgres: unos 9 min
+-      # de runner más por corrida y ningún minuto de tiempo de pared.
++      # (fix-admin-contrast, D5); `a11y-admin-light` audita solo el panel con el tema claro sobre
++      # los datos de ejemplo (restyle-admin-shell-and-components, D9), porque las otras dos usan el
++      # oscuro. Corren en paralelo, cada una con su propio Postgres: unos 9 min de runner más por
++      # corrida y ningún minuto de tiempo de pared.
+-        check: [a11y, a11y-example, lighthouse]
++        check: [a11y, a11y-example, a11y-admin-light, lighthouse]
+-          if [ "${{ matrix.check }}" = "a11y-example" ]; then
++          if [ "${{ matrix.check }}" = "a11y-example" ] || [ "${{ matrix.check }}" = "a11y-admin-light" ]; then
+-          A11Y_CHECK_PROFILE: ${{ matrix.check == 'a11y-example' && 'ejemplo-backend' || 'tech-lead-dotnet' }}
++          A11Y_CHECK_PROFILE: ${{ matrix.check == 'a11y' && 'tech-lead-dotnet' || 'ejemplo-backend' }}
++          # Variante del tema del panel: oscuro en las dos piernas completas y claro en la del panel solo.
++          A11Y_CHECK_PANEL_THEME: ${{ matrix.check == 'a11y-admin-light' && 'light' || 'dark' }}
++          A11Y_CHECK_SCOPE: ${{ matrix.check == 'a11y-admin-light' && 'admin' || '' }}
+
+## Bases
+portfolio (owner): sin escrituras; todas las corridas usaron portfolio_admin_restyle_check, portfolio_admin_restyle_seed y portfolio_admin_restyle_capture, descartables (se borran al cerrar).

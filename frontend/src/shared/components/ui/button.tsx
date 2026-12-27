@@ -18,12 +18,13 @@ const buttonVariants = cva(
       },
       size: {
         default: 'min-h-(--t-control-h) px-4 py-2 has-[>svg]:px-3',
-        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: 'h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5',
+        xs: "min-h-(--t-control-h-xs) gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: 'min-h-(--t-control-h-sm) gap-1.5 rounded-md px-3 has-[>svg]:px-2.5',
         lg: 'min-h-(--t-control-h) rounded-md px-6 has-[>svg]:px-4',
         icon: 'min-h-(--t-control-h) min-w-(--t-control-h)',
-        'icon-xs': "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-8',
+        'icon-xs':
+          "min-h-(--t-control-h-xs) min-w-(--t-control-h-xs) rounded-md [&_svg:not([class*='size-'])]:size-3",
+        'icon-sm': 'min-h-(--t-control-h-sm) min-w-(--t-control-h-sm)',
         'icon-lg': 'size-10',
       },
     },

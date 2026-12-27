@@ -113,4 +113,20 @@ describe('ProfileBuilderPage — Tags de filtrado con evidencia', () => {
     expect(screen.getByText('Tags disponibles en los datos')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'kafka', pressed: true })).toBeInTheDocument();
   });
+
+  it('Tag activo sin degradado: aria-pressed, ícono de check, tinte y borde fuerte', async () => {
+    server.use(...adminHandlers);
+    const user = userEvent.setup();
+    await openSelection(user);
+
+    const inactive = screen.getByRole('button', { name: 'java', pressed: false });
+    expect(inactive.querySelector('svg')).toBeNull();
+
+    await user.click(inactive);
+    const active = screen.getByRole('button', { name: 'java', pressed: true });
+    expect(active).toHaveAttribute('aria-pressed', 'true');
+    expect(active.querySelector('svg')).not.toBeNull();
+    expect(active).toHaveClass('bg-brand-tint', 'border-border-strong');
+    expect(active.className).not.toContain('gradient');
+  });
 });

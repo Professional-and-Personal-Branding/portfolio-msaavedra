@@ -1,0 +1,30 @@
+## npm run lint
+
+> portfolio-frontend@0.1.0 lint
+> eslint .
+
+## npm run typecheck
+> portfolio-frontend@0.1.0 typecheck
+> tsc -b
+
+## npm test
+ Test Files  172 passed (172)
+      Tests  2238 passed (2238)
+   Start at  01:57:26
+## npm run build
+dist/assets/index-BNGttn8K.js               489.49 kB │ gzip: 152.81 kB
+dist/assets/BackofficeApp-CG7QOhyR.js       491.30 kB │ gzip: 138.14 kB
+
+[32m✓ built in 390ms[39m
+## npm run perf:budget
+| /profile-prefetch.js | clásico | 1.2 |
+| **Total** | | **152.2** |
+
+Presupuesto: 155 KB.
+
+## npm run manual:check
+
+manual:check ok: 73 casos alineados, 87 imágenes (6.58 MB), index.html 562 KB, 284 ids.
+## backend: npm run openapi:export + git diff
+OpenAPI exportado a openapi.json: 79 rutas, 149 schemas
+openapi.json sin diferencias

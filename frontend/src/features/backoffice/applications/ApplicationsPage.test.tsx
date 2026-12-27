@@ -615,3 +615,54 @@ describe('ApplicationsPage — búsqueda y estado', () => {
     expect(url).toMatch(/\/api\/admin\/applications\/export$/);
   });
 });
+
+// restyle-admin-shell-and-components (D7): la tabla se apila en el teléfono y no es una región.
+describe('ApplicationsPage — tabla apilable', () => {
+  const FIVE = ['Acme', 'Globex', 'Initech', 'Umbrella', 'Hooli'].map((company, index) =>
+    makeApplication({ id: `app-${index}`, company }),
+  );
+
+  it('tiene un caption «Postulaciones», roles de tabla explícitos y rótulos por celda', async () => {
+    await openPage(FIVE);
+    const table = await screen.findByRole('table', { name: 'Postulaciones' });
+    expect(table).toHaveAttribute('data-stack-below');
+
+    const row = within(table).getByRole('cell', { name: /Acme/ }).closest('tr') as HTMLElement;
+    expect(row).toHaveAttribute('role', 'row');
+    const labels = within(row)
+      .getAllByRole('cell')
+      .map((cell) => cell.getAttribute('data-label'));
+    expect(labels).toEqual([
+      'Empresa y puesto',
+      'Estado',
+      'Seguimiento',
+      'Portal',
+      'Perfil',
+      'Enlace',
+      'Postulada',
+      null,
+    ]);
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(8);
+  });
+
+  it('el contenedor de la tabla no es una región ni tiene tabIndex (las filas tienen controles)', async () => {
+    await openPage(FIVE);
+    const table = await screen.findByRole('table', { name: 'Postulaciones' });
+    const container = table.closest('[data-slot="table-container"]')!;
+    expect(container).not.toHaveAttribute('role');
+    expect(container).not.toHaveAttribute('tabindex');
+    expect(container).toHaveClass('@container');
+    expect(screen.queryByRole('region', { name: 'Postulaciones' })).toBeNull();
+  });
+
+  it('el menú de cada fila sigue alcanzable con Tab', async () => {
+    const user = userEvent.setup();
+    await openPage(FIVE);
+    const table = await screen.findByRole('table', { name: 'Postulaciones' });
+    const more = within(table).getByRole('button', { name: 'Seguimiento de Acme' });
+    more.focus();
+    expect(more).toHaveFocus();
+    await user.tab();
+    expect(more).not.toHaveFocus();
+  });
+});
