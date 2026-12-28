@@ -1,0 +1,11 @@
+Paso 1 — /ejemplo-backend, Chrome 159, sin tocar el desplazamiento:
+  al cargar: {"modos":{"scroll":9},"ocultas":8}
+  una sección a medida que entra (opacidad al asomar, a +300 px y a +600 px): {"id":"projects","asomando":0,"entrando":1,"entrada":1}
+  tras bajar hasta el pie: {"modos":{"scroll":9},"ocultas":0} · translate de la primera: 0px
+  color final de un .text-text-dim: rgb(136, 150, 170)
+Paso 2 — prefers-reduced-motion: reduce: {"modos":{"off":9},"ocultas":0} · animationName: none
+Paso 3 — ?theme=minimal: {"modos":{"off":9},"ocultas":0} · animationName: none
+Paso 4 — emulación de impresión, sin haber desplazado: {"modos":{"scroll":9},"ocultas":0} · animationName: none · translate: none
+Paso 6 — login por fetch: 200
+  vista previa de escritorio al abrir: {"modos":{"scroll":9},"ocultas":9} (9 secciones)
+  tras desplazar el lienzo: {"contenedor":"DIV","ocultasAlFinal":0,"total":9}

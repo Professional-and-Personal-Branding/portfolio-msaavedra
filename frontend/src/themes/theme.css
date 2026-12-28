@@ -28,6 +28,9 @@
  * Nunca se escriben colores literales fuera de `presets/`.
  */
 @theme inline {
+  /* Curvas de movimiento (D3 de `relook-motion`): utilidades `ease-theme-out` y `ease-theme-in-out`. */
+  --ease-theme-out: var(--t-ease-out);
+  --ease-theme-in-out: var(--t-ease-in-out);
   --color-bg: var(--t-bg);
   --color-bg-soft: var(--t-bg-soft);
   --color-card: var(--t-card);
@@ -161,6 +164,22 @@
   --t-radius-md: calc(var(--t-radius) * 0.75);
 }
 
+/*
+ * Tokens de movimiento (D3 de `relook-motion`). Se declaran en `[data-theme]` por la misma razón
+ * que la escala: `--t-motion` llega por `style` al contenedor y `var()` se resuelve donde se
+ * declara la propiedad. `--t-dur-fast` no escala: es la respuesta a una interacción, no un
+ * adorno. `entrance-animation.ts` repite `--t-dur-slow` y `--t-ease-out` como números (Motion no
+ * lee variables CSS) y `theme-css.spec.ts` comprueba que coincidan.
+ */
+:root,
+[data-theme] {
+  --t-dur-fast: 120ms;
+  --t-dur-base: calc(200ms * var(--t-motion));
+  --t-dur-slow: calc(450ms * var(--t-motion));
+  --t-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 @media screen {
   :root,
   [data-theme] {
@@ -237,7 +256,7 @@
  * del contenido, y un `surface` con `w-fit` colapsaría.
  */
 @utility surface-card {
-  transition: border-color 150ms;
+  transition: border-color var(--t-dur-fast) var(--t-ease-out);
   &:hover,
   &:has(a:focus-visible) {
     border-color: var(--t-border-strong);
@@ -306,6 +325,34 @@
 }
 
 /*
+ * Entrada scroll-driven (D1 y D2 de `relook-motion`). Donde el navegador soporta
+ * `animation-timeline: view()`, `MotionSection` pone `data-motion='scroll'` y la entrada es solo
+ * CSS. No hay regla estática que oculte la sección: `from` es el estado oculto y `to` el final
+ * explícito (O-1 del re-look), y `both` los aplica antes y después del rango. Si la línea de
+ * tiempo no se resuelve, la sección se ve. La duración queda en `auto` (la manda el desplazamiento).
+ */
+@keyframes t-enter {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-motion='scroll'] {
+      animation: t-enter var(--t-ease-out) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+/*
  * Impresión (spec `printable-curated-profile`, decisiones D1, D5 y D7). Al imprimir solo se ve
  * la hoja `[data-print-sheet]`; el layout de pantalla lleva `print:hidden`. Los colores de la
  * hoja salen de `themes/presets/paper.ts`, no de acá.
@@ -322,9 +369,12 @@
   }
 
   /* Imprimir no dispara el IntersectionObserver de `whileInView`: sin esto, lo que no se llegó a ver sale en blanco. */
-  [data-motion='on'] {
+  [data-motion='on'],
+  [data-motion='scroll'] {
     opacity: 1 !important;
     transform: none !important;
+    translate: none !important;
+    animation: none !important;
   }
 }
 

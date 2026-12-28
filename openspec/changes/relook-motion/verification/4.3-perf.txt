@@ -1,0 +1,16 @@
+# 4.3 — perf:check, 5 corridas por página, Lighthouse 13.5.0 mobile (412 px), Chrome 159 de Windows, imagen de frontend/Dockerfile + API de la rama + base descartable con seed:example (PERF_CHECK_PROFILE=ejemplo-backend, PERF_CHECK_MIN_PERFORMANCE=85). Es la línea base de la F5.
+# La primera corrida con el perfil por defecto (tech-lead-dotnet) midió el 404 de la base de ejemplo (SEO 66, CLS 0,096): inválida, se repitió con ejemplo-backend.
+# perf:check · lighthouse@13.5.0 · mobile · pantalla emulación por defecto (412 px)
+
+Base: http://localhost:4341 · 2026-12-28T05:26:00.427Z · 5 corrida(s) por página pública · umbral Performance 85, resto 90 · tope de CLS 0.1
+
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 197 |
+| /ejemplo-backend | 5 | 95 | 96 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 191 |
+| /ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 191 |
+| /admin/login (SEO y Perf informativos) | 1 | 87 | 100 | 96 | 66 | 3.6 s | 0 ms | 0.000 | 322 |
+
+Performance por corrida: home [95, 95, 95, 95, 95] · profile [95, 95, 95, 95, 95] · profile-en-dark-sidebar [95, 96, 96, 95, 95] · admin-login [87]
+
+Todas las medianas cumplen el umbral.

@@ -99,4 +99,91 @@ describe('theme.css (D8 de relook-theme-tokens)', () => {
       expect(CSS).toMatch(/--radius-md:\s*var\(--t-radius-md\)/);
     });
   });
+
+  describe('movimiento (D2 y D3 de relook-motion)', () => {
+    /** Bloque con llaves balanceadas que sigue a `header` (el primero que aparezca). */
+    function blockAfter(css: string, header: string): string {
+      const start = css.indexOf(header);
+      if (start < 0) throw new Error(`sin ${header}`);
+      const open = css.indexOf('{', start);
+      let depth = 1;
+      let index = open + 1;
+      while (depth > 0 && index < css.length) {
+        if (css[index] === '{') depth += 1;
+        if (css[index] === '}') depth -= 1;
+        index += 1;
+      }
+      return css.slice(open + 1, index - 1);
+    }
+
+    /** Todo el CSS salvo el interior de `@keyframes t-enter` y del `@supports` de la entrada. */
+    function outsideScrollBlocks(css: string): string {
+      return [
+        blockAfter(css, '@keyframes t-enter'),
+        blockAfter(css, '@supports (animation-timeline: view())'),
+      ].reduce((rest, block) => rest.replace(block, ''), css);
+    }
+
+    it('Tokens en el contenedor del tema', () => {
+      const tokens = /:root,\s*\[data-theme\] \{[^}]*--t-dur-fast:[^}]*\}/.exec(CSS)?.[0] ?? '';
+      expect(tokens).toMatch(/--t-dur-fast:\s*120ms/);
+      expect(tokens).toMatch(/--t-dur-base:\s*calc\(200ms \* var\(--t-motion\)\)/);
+      expect(tokens).toMatch(/--t-dur-slow:\s*calc\(450ms \* var\(--t-motion\)\)/);
+      expect(tokens).toMatch(/--t-ease-out:\s*cubic-bezier\(0\.2, 0\.8, 0\.2, 1\)/);
+      expect(tokens).toMatch(/--t-ease-in-out:\s*cubic-bezier\(0\.4, 0, 0\.2, 1\)/);
+    });
+
+    it('Curvas como utilidades', () => {
+      const block = themeInlineBlock(CSS);
+      expect(block).toMatch(/--ease-theme-out:\s*var\(--t-ease-out\)/);
+      expect(block).toMatch(/--ease-theme-in-out:\s*var\(--t-ease-in-out\)/);
+    });
+
+    it('surface-card usa los tokens en la transición', () => {
+      const card = blockAfter(CSS, '@utility surface-card');
+      expect(card).toMatch(/transition:\s*border-color var\(--t-dur-fast\) var\(--t-ease-out\)/);
+    });
+
+    it('Keyframe con final explícito', () => {
+      const keyframes = blockAfter(CSS, '@keyframes t-enter');
+      expect(blockAfter(keyframes, 'from')).toMatch(/opacity:\s*0/);
+      const to = blockAfter(keyframes, 'to');
+      expect(to).toMatch(/opacity:\s*1/);
+      expect(to).toMatch(/translate:\s*none/);
+
+      const supports = blockAfter(CSS, '@supports (animation-timeline: view())');
+      const media = blockAfter(
+        supports,
+        '@media screen and (prefers-reduced-motion: no-preference)',
+      );
+      expect(media).toMatch(/\[data-motion='scroll'\]\s*\{/);
+      expect(media).toMatch(/animation-timeline:\s*view\(\)/);
+      expect(media).toMatch(/animation-range:\s*entry 0% entry 40%/);
+      expect(media).toMatch(/animation:\s*t-enter var\(--t-ease-out\) both/);
+
+      // Ninguna regla estática oculta `scroll`: fuera del keyframe, del @supports y de impresión no aparece.
+      const rest = outsideScrollBlocks(CSS)
+        .replace(blockAfter(CSS, '@media print'), '')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
+      expect(rest).not.toMatch(/data-motion='scroll'/);
+    });
+
+    it('Impresión: scroll y on quedan visibles, sin desplazamiento ni animación', () => {
+      const print = blockAfter(CSS, '@media print');
+      const rule =
+        /\[data-motion='on'\],\s*\[data-motion='scroll'\]\s*\{([^}]*)\}/.exec(print)?.[1] ?? '';
+      expect(rule).toMatch(/opacity:\s*1 !important/);
+      expect(rule).toMatch(/transform:\s*none !important/);
+      expect(rule).toMatch(/translate:\s*none !important/);
+      expect(rule).toMatch(/animation:\s*none !important/);
+    });
+
+    it('Motion alineado al token', async () => {
+      const { ENTRANCE_DURATION, ENTRANCE_EASE } = await import('./entrance-animation');
+      const slow = /--t-dur-slow:\s*calc\((\d+)ms \* var\(--t-motion\)\)/.exec(CSS);
+      expect(ENTRANCE_DURATION).toBeCloseTo(Number(slow?.[1]) / 1000, 5);
+      const ease = /--t-ease-out:\s*cubic-bezier\(([^)]+)\)/.exec(CSS);
+      expect(ENTRANCE_EASE).toEqual((ease?.[1] ?? '').split(',').map(Number));
+    });
+  });
 });

@@ -1,0 +1,4 @@
+# 3.1 — chunks (npm run build, rama feat/relook-motion; gzip nivel por defecto, 1 KB = 1000 bytes)
+entrance-animation-zEmeKNv7.js raw=8325 B gzip=3326 B
+index-2SuAtMYj.js raw=489995 B gzip=150485 B
+El chunk de entrance-animation es uno solo (motion y motion/mini van dentro; su única importación es el chunk de arranque index-*.js). Ahorro con soporte de animation-timeline: ~3,3 KB gzip (3326 B) y una petición menos.
