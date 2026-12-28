@@ -244,6 +244,13 @@ async function settle(page) {
       await new Promise((resolve) => setTimeout(resolve, 120));
     }
     window.scrollTo(0, 0);
+    // Entrada scroll-driven (`data-motion='scroll'`, change `relook-motion`): vuelta al tope, las
+    // secciones de más abajo quedan antes de su rango, o sea transparentes, y axe mediría el
+    // contraste a mitad del fundido. Se audita el estado final: se apaga la animación por CSSOM,
+    // que la CSP permite (un `<style>` o un `style=` en el HTML no).
+    for (const section of document.querySelectorAll("[data-motion='scroll']")) {
+      section.style.setProperty('animation', 'none');
+    }
   });
   await new Promise((resolve) => setTimeout(resolve, 900));
 }

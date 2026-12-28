@@ -1,0 +1,22 @@
+# 3.2 — peticiones de JS en Chrome 159 (puppeteer-core) contra la imagen de frontend/Dockerfile, /ejemplo-backend (base descartable de ejemplo; /tech-lead-dotnet no existe ahí), bajando hasta el pie
+== Chrome con soporte (animation-timeline: view())
+  secciones: {"modes":{"scroll":9},"hidden":0,"total":9}
+  peticiones JS:
+    /profile-prefetch.js
+    /assets/index-2SuAtMYj.js
+    /assets/Repositories-8hz8dUWE.js
+    /assets/star-C06KZROl.js
+    /assets/ThemeSwitcher-D78RckJd.js
+    /assets/dropdown-menu-Bk34WB2J.js
+  chunk entrance-animation pedido: 0
+== CSS.supports forzado a falso
+  secciones: {"modes":{"on":9},"hidden":0,"total":9}
+  peticiones JS:
+    /profile-prefetch.js
+    /assets/index-2SuAtMYj.js
+    /assets/Repositories-8hz8dUWE.js
+    /assets/star-C06KZROl.js
+    /assets/entrance-animation-zEmeKNv7.js
+    /assets/ThemeSwitcher-D78RckJd.js
+    /assets/dropdown-menu-Bk34WB2J.js
+  chunk entrance-animation pedido: 1

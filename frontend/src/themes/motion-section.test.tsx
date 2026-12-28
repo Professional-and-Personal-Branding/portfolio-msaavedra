@@ -115,6 +115,33 @@ describe('MotionSection — animación de entrada sin remontar (D7)', () => {
   });
 });
 
+describe('MotionSection — entrada con CSS donde hay soporte (D1 de relook-motion)', () => {
+  it('con animation-timeline: view() soportado, data-motion="scroll" y no se pide el módulo', async () => {
+    const supports = vi.fn((condition: string) => condition === 'animation-timeline: view()');
+    vi.stubGlobal('CSS', { supports });
+    const { container } = renderExperience();
+
+    expect(container.querySelector('#experience')).toHaveAttribute('data-motion', 'scroll');
+    await act(() => Promise.resolve());
+    expect(animateOnEnter).not.toHaveBeenCalled();
+    expect(supports).toHaveBeenCalledWith('animation-timeline: view()');
+  });
+
+  it('con soporte pero las animaciones apagadas, data-motion="off"', () => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    const { container } = renderExperience('minimal');
+    expect(container.querySelector('#experience')).toHaveAttribute('data-motion', 'off');
+  });
+
+  it('sin soporte (supports falso), data-motion="on" y se pide el módulo', async () => {
+    vi.stubGlobal('CSS', { supports: () => false });
+    const { container } = renderExperience();
+
+    expect(container.querySelector('#experience')).toHaveAttribute('data-motion', 'on');
+    await vi.waitFor(() => expect(animateOnEnter).toHaveBeenCalledTimes(1));
+  });
+});
+
 describe('MotionSection — content-visibility (D2)', () => {
   it('las secciones animadas se omiten fuera de pantalla y el hero no', () => {
     const data = makeCuratedProfile();

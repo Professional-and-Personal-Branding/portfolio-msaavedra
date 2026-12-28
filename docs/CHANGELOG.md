@@ -1,5 +1,16 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`relook-motion`)
+
+F4 del re-look: la entrada de las secciones pasa a CSS donde el navegador lo permite y el movimiento gana tokens. **Solo frontend** (más `check-a11y.mjs`, `MANUAL.md` y `PROPUESTA-RELOOK.md`): sin cambios en el backend, la base, `openapi.json`, la CSP ni el CI.
+
+- **Entrada scroll-driven.** `MotionSection` decide `data-motion` al renderizar: `off` (animaciones apagadas), `scroll` (el navegador soporta `animation-timeline: view()`: entrada solo CSS con `@keyframes t-enter` de `from` a `to` explícitos, `animation-range: entry 0% entry 40%` y sin regla estática que oculte la sección) u `on` (sin soporte: Motion en diferido, como hasta ahora). En Chrome el chunk `entrance-animation` (3,3 KB gzip) ya no se descarga.
+- **Tokens de movimiento.** `--t-dur-fast`, `--t-dur-base`, `--t-dur-slow`, `--t-ease-out` y `--t-ease-in-out` en `:root, [data-theme]`, y las utilidades `ease-theme-out` y `ease-theme-in-out`. `surface-card` y la rama `on` los usan; la rama `on` pasa de 550 a 450 ms, con un test que ata la constante de JS al token.
+- **Impresión y movimiento reducido.** `@media print` deja `scroll` y `on` con opacidad 1 y sin animación; el bloque animado está dentro de `@media screen` y `prefers-reduced-motion: no-preference`.
+- **`a11y:check`.** Apaga la entrada scroll-driven (por CSSOM, que la CSP admite) después del recorrido, para medir el contraste del estado final y no el de una sección a mitad del fundido.
+- **Primer commit aparte.** `content-visibility` detrás de `supports-[…]:` (el mismo cambio que `adopt-browser-support-policy`, para que las dos ramas no choquen).
+- **Manual.** TC-75, sin capturas. Medido: `perf:check` (5 corridas, base de ejemplo, mobile) con Performance 95, LCP 2,7 s y CLS 0,002 en las tres páginas públicas.
+
 ## Update — Diciembre 2026 (`fix-radix-popper-region`)
 
 `a11y:check` deja de informar `region` sobre los menús y tooltips de Radix y pasa a bloquear cualquier contenido suelto fuera de landmarks. **Solo el script de calidad**: sin cambios en `frontend/src`, el backend, la base, `openapi.json` ni `.railway/`.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
-import { ENTERED_ATTRIBUTE } from './motion-attributes';
+import { ENTERED_ATTRIBUTE, supportsScrollDrivenEntrance } from './motion-attributes';
 import { useTheme } from './use-theme';
 
 interface MotionSectionProps extends Omit<ComponentProps<'section'>, 'children'> {
@@ -22,18 +22,23 @@ const OFFSCREEN_SKIP =
  * `<section>` con animación de entrada solo si el tema la habilita y el
  * visitante no pidió `prefers-reduced-motion` (spec `runtime-theming`).
  *
- * Es siempre la misma `<section>` (D7 de `improve-mobile-performance`): la librería de animación
- * llega en diferido (`entrance-animation`) y anima el nodo existente, sin `Suspense` ni remontaje.
- * Con animaciones activas la sección espera oculta (CSS) hasta entrar en pantalla; si el módulo
- * no carga, queda visible.
+ * Es siempre la misma `<section>` (D7 de `improve-mobile-performance`) y `data-motion` se decide
+ * al renderizar (D1 de `relook-motion`):
+ * - `off`: animaciones apagadas (tema o `prefers-reduced-motion`); nada se anima ni se importa.
+ * - `scroll`: el navegador soporta `animation-timeline: view()`; la entrada es solo CSS
+ *   (`theme.css`) y `entrance-animation` (y con él `motion`) no se descarga.
+ * - `on`: sin soporte; la librería llega en diferido (`entrance-animation`) y anima el nodo
+ *   existente, sin `Suspense` ni remontaje. La sección espera oculta (CSS) hasta entrar en
+ *   pantalla; si el módulo no carga, queda visible.
  */
 export function MotionSection({ children, delay = 0, className, ...props }: MotionSectionProps) {
   const { animationsEnabled } = useTheme();
   const ref = useRef<HTMLElement>(null);
+  const motion = !animationsEnabled ? 'off' : supportsScrollDrivenEntrance() ? 'scroll' : 'on';
 
   useEffect(() => {
     const element = ref.current;
-    if (!animationsEnabled || !element || element.hasAttribute(ENTERED_ATTRIBUTE)) return;
+    if (motion !== 'on' || !element || element.hasAttribute(ENTERED_ATTRIBUTE)) return;
     let cancelled = false;
     let stop: (() => void) | undefined;
     import('./entrance-animation')
@@ -46,15 +51,10 @@ export function MotionSection({ children, delay = 0, className, ...props }: Moti
       cancelled = true;
       stop?.();
     };
-  }, [animationsEnabled, delay]);
+  }, [motion, delay]);
 
   return (
-    <section
-      ref={ref}
-      data-motion={animationsEnabled ? 'on' : 'off'}
-      className={cn(OFFSCREEN_SKIP, className)}
-      {...props}
-    >
+    <section ref={ref} data-motion={motion} className={cn(OFFSCREEN_SKIP, className)} {...props}>
       {children}
     </section>
   );

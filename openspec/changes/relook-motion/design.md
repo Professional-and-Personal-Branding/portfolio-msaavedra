@@ -175,3 +175,12 @@ Ninguna bloqueante.
   - 450 ms en la rama `on` (D3);
   - TC-75 sin capturas (D6).
 - **Supuesto:** que `animation-timeline` siga en la lista de Newly available del check de `adopt-browser-support-policy`. Si la tarea 2.1 de ese change la reclasifica como Limited, el `@supports` igual se mantiene: la rama `on` es su respaldo.
+
+## Notas de implementación (2026-12-28)
+
+- **`a11y:check` apaga la entrada scroll-driven (tarea 4.2).** El diseño preveía que el script desplazara «hasta pasar el rango», pero tras volver al tope las secciones de más abajo quedan antes de su rango (transparentes) y axe daba 3 a 10 `color-contrast` por página. `settle()` pone `animation: none` por CSSOM (la CSP lo admite; un `<style>` o `style=` en el HTML no) y se audita el estado final. Con eso: 124 cargas, 0 `serious`/`critical`, «Violaciones de CSP: ninguna».
+- **Lighthouse mide un instante a mitad del fundido.** En `/ejemplo-backend` a 412 px, `perf:check` informa Accessibility 96 (mediana) por un `color-contrast` de 4,42 en un `text-text-dim` (`#768296` sobre `#141b2b`): es el color mezclado de una sección que asoma en el pliegue; el color final es `rgb(136, 150, 170)`. Lo pide la propiedad del mecanismo (la opacidad sigue al desplazamiento) y el umbral de A11y (90) pasa. Si molesta, se acorta el rango `entry 0% entry 40%` (valor de diseño, D2) o se arranca desde una opacidad mayor.
+- **Medición con la base de ejemplo.** `/tech-lead-dotnet` no existe en `seed:example`: la medición de red, `perf:check` y TC-75 usan `/ejemplo-backend` (`PERF_CHECK_PROFILE`, `A11Y_CHECK_PROFILE`). Chrome es el de Windows (159) y la imagen de `frontend/Dockerfile` corre en Docker Desktop con `API_ORIGIN` apuntando al host.
+- **Paso 5 de TC-75 emulado.** No había Firefox instalado: la rama `on` se ejercitó forzando `CSS.supports('animation-timeline…')` a falso con `evaluateOnNewDocument`.
+- **El minificador de CSS fusiona** `transform: none` y `translate: none` de la regla de impresión en `transform: translate(0)`; con `animation: none` y sin `translate` estático, el resultado es equivalente.
+- **`animation-range`** sale minificado como `entry entry 40%` (equivale a `entry 0% entry 40%`).

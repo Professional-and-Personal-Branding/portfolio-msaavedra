@@ -181,7 +181,7 @@ Cada fase deja la app funcionando, con las pruebas y los gates en verde. Se har�
 | F1 Tokens (2 días) — **hecha** (`relook-theme-tokens`, 2026-12-26) | `border-strong` con respaldo, `success` y `danger` emitidos, tintes dentro de `inkSurfaces` y `color-scheme` según el modo | `contrast.spec` exige 3:1 o más en todos los presets, `paper` y overrides; `a11y:check` en verde |
 | F2 Tipografía y controles (2 a 3 días) — **hecha** (`relook-typography-and-controls`, 2026-12-26) | Escala fluida solo en pantalla, fuera los px y `h-9`, y pruebas por rol | `print:check` A4 y Letter, más `perf:check` (CLS y LCP a 375 px) |
 | F3 Componentes (3 a 4 días) — **hecha** (`relook-components`, 2026-12-26) | Badge, menú activo, tabs, card como contenedor, tabla responsive y hero sin degradado | `a11y:check` con tablas con filas y formularios con errores |
-| F4 Movimiento (1 a 2 días) | Scroll-driven con `to` explícito y `motion` solo como alternativa | `motion-section` y `entrance-animation` cubren las dos ramas; `perf:budget` en verde |
+| F4 Movimiento (1 a 2 días) — **hecha** (`relook-motion`, 2026-12-28) | Scroll-driven con `to` explícito y `motion` solo como alternativa | `motion-section` y `entrance-animation` cubren las dos ramas; `perf:budget` en verde |
 | F5 View transitions (2 a 3 días, opcional) | Loader o espera de datos, `Link viewTransition`, foco al h1 y nada en `reduce` ni en impresión | `perf:check` con mediana de 85 o más, sin regresión del LCP |
 | F6 (después, del plan B) | Modo «Semillas» en el customizador: deriva en OKLCH en el editor y guarda hex en `themeOverrides`. Contraste en vivo | Sin cambio de esquema; `theme-draft.spec` y `contrast.spec` en verde |
 
@@ -226,10 +226,10 @@ Además, su premisa de que había un desvío entre sRGB y oklab en los tintes qu
 | Limited | Solo como mejora que no rompe nada si falta | `text-wrap: pretty`, `meta text-scale`, anchor positioning, select personalizable |
 
 **Supuestos sin verificar:**
-- el ahorro real del chunk de `motion` en navegadores con scroll-driven;
+- el ahorro real del chunk de `motion` en navegadores con scroll-driven: **medido en F4** (28 de diciembre de 2026, build de la rama contra la imagen de `frontend/Dockerfile`, Chrome 159 bajando hasta el pie de `/ejemplo-backend`): `motion` y `motion/mini` viajan en un solo chunk, `entrance-animation`, de 3,3 KB gzip (3326 bytes, 8,3 KB sin comprimir). Con soporte de `animation-timeline: view()` no se pide: 0 peticiones, contra 1 con la detección forzada a falso; el estimado de «unos 3 KB» se confirma. El ahorro es de esa petición y esos bytes en Chrome y en los navegadores con la propiedad; Firefox y los demás siguen en la rama `on` (`change relook-motion`, `verification/3.1-chunks.txt` y `3.2-red.txt`);
 - el efecto en el CLS de los 44 px en la barra a 375 px: **medido en F2** (26 de diciembre de 2026, `perf:check` a 375 × 812 px contra la base de ejemplo, mediana de 5 corridas): CLS 0,001 antes y 0,002 después en el perfil, LCP de 2,7 s sin cambios y Performance 95 en los dos; el menú provisional y el real comparten componente, así que la barra no se mueve al llegar el chunk.
 
-El primero se mide en F4.
+El primero se midió en F4 y el segundo en F2.
 
 ## Decisiones del owner (2026-12-26)
 

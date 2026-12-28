@@ -51,7 +51,7 @@ describe('animateOnEnter', () => {
     expect(animateMock).toHaveBeenCalledWith(
       element,
       { opacity: [0, 1], transform: ['translateY(20px)', 'translateY(0px)'] },
-      { duration: 0.55, ease: 'easeOut', delay: 0.2 },
+      { duration: 0.45, ease: [0.2, 0.8, 0.2, 1], delay: 0.2 },
     );
     // Deja de observar apenas arranca: no se anima otra vez al volver a entrar.
     expect(stop).toHaveBeenCalledTimes(1);
