@@ -1,5 +1,17 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`relook-view-transitions`)
+
+F5 del re-look: el cambio de perfil desde el menú o desde el nombre de la barra se hace con una view transition, con el perfil nuevo ya cargado, y el foco va al título. **Solo frontend** (más `check-a11y.mjs`, `MANUAL.md` y `PROPUESTA-RELOOK.md`): sin cambios en el backend, la base, `openapi.json`, la CSP ni el CI.
+
+- **Primero los datos, después la navegación.** `useProfileNavigation` pide el perfil con `queryClient.fetchQuery` (la misma clave que `useCuratedProfile`, extraída como `curatedProfileQueryKey`) y navega al llegar con `viewTransition`; si tarda más de 1 s o falla, navega sin transición. Una sola petición y una sola visita por cambio; un segundo clic gana. Solo con clic primario sin modificadores, tema con animaciones, sin `prefers-reduced-motion: reduce` y con `document.startViewTransition`. `router.navigate` (por `UNSAFE_DataRouterContext`) y no `useNavigate`, que bajo el `<Routes>` declarativo descarta la opción.
+- **Fundido sobrio.** En `theme.css`, dentro de `@supports (view-transition-name: none)` y `@media screen and (prefers-reduced-motion: no-preference)`: fundido de la raíz con `--t-dur-base` y `--t-ease-in-out`, y la barra con su propio `view-transition-name` (`.vt-topbar`). Un bloque con `reduce` apaga las animaciones de las transiciones. Sin `<style>` ni `style=`.
+- **Foco al título.** Después de elegir un perfil (con o sin transición) el foco va a `#hero-title` (`tabIndex={-1}`), o al `<main>` si no hay hero. Una vez por navegación PUSH; no en la carga inicial, ni con atrás o adelante, ni al cambiar idioma o tema.
+- **Espera visible.** El enlace elegido lleva `aria-busy` y `cursor-progress` en el panel móvil (que se cierra al navegar); el menú de escritorio lo cierra Radix al elegir.
+- **`a11y:check`.** Entrada `home-menu-navegacion` (escritorio y móvil): elige un perfil con el teclado, exige el foco en `#hero-title` y una llamada a `startViewTransition`; con `prefers-reduced-motion: reduce` exige cero llamadas, el mismo foco y 0 `serious`/`critical`.
+- **Manual.** TC-76, sin capturas.
+- **Medido.** `perf:check` (5 corridas, base de ejemplo, mobile) contra la línea base de la F4 en la misma sesión: Performance 95 y CLS 0,002 en las tres páginas públicas, LCP −1, −1 y +1 ms; arranque +0,5 KB gzip (152,4 KB de 155). La regla de descarte del owner no se cumple: la transición se queda.
+
 ## Update — Diciembre 2026 (`relook-motion`)
 
 F4 del re-look: la entrada de las secciones pasa a CSS donde el navegador lo permite y el movimiento gana tokens. **Solo frontend** (más `check-a11y.mjs`, `MANUAL.md` y `PROPUESTA-RELOOK.md`): sin cambios en el backend, la base, `openapi.json`, la CSP ni el CI.

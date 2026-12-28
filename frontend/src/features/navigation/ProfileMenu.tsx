@@ -27,6 +27,7 @@ import type { CuratedProfileSummary } from '@/shared/types/portfolio';
 import { groupProfilesByRoleType } from './group-profiles';
 import { useCuratedProfiles } from '../curated-view/hooks/use-curated-profile';
 import type { DeferredMenuInitProps } from './DeferredMenu';
+import { PROFILE_NAV_STATE, useProfileNavigation } from './profile-navigation';
 import { MobileMenuTrigger, ProfilesTrigger } from './menu-triggers';
 
 interface ProfileMenuProps extends DeferredMenuInitProps {
@@ -156,16 +157,24 @@ interface ProfileLinkProps extends Omit<ComponentProps<typeof Link>, 'to' | 'chi
  */
 function ProfileLink({ profile, active, className, onNavigate, ...rest }: ProfileLinkProps) {
   const [params] = useSearchParams();
+  const to = buildProfileLink(profile.slug, params);
+  const { onProfileLinkClick, pendingSlug } = useProfileNavigation();
+  const busy = pendingSlug === profile.slug;
   return (
     <Link
       {...rest}
-      to={buildProfileLink(profile.slug, params)}
+      to={to}
+      state={PROFILE_NAV_STATE}
       onClick={(event) => {
         rest.onClick?.(event);
-        onNavigate?.();
+        // Si la transición tomó la navegación, el panel móvil sigue abierto con el enlace en
+        // espera y se cierra al navegar; si no, se cierra enseguida como siempre.
+        if (!onProfileLinkClick(event, to, profile.slug, onNavigate)) onNavigate?.();
       }}
       aria-current={active ? 'page' : undefined}
+      aria-busy={busy || undefined}
       className={cn(
+        busy && 'cursor-progress',
         'flex min-h-(--t-control-h) items-center gap-2 rounded-theme-sm border border-border bg-card px-3 py-2 text-left leading-tight transition-colors hover:border-brand hover:text-text',
         // El activo se distingue sin depender del color (D1 de `relook-components`): tinte, borde
         // fuerte, ícono y `aria-current`.

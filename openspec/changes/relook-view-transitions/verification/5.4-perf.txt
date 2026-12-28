@@ -1,0 +1,43 @@
+# 5.4 — perf:check, 5 corridas por página, Lighthouse 13.5.0 mobile (412 px), Chrome 159 de Windows, imagen de frontend/Dockerfile + API de la rama + base descartable con seed:example (PERF_CHECK_PROFILE=ejemplo-backend, PERF_CHECK_MIN_PERFORMANCE=85).
+# Misma máquina y misma sesión para las dos mediciones: la línea base se volvió a medir con la imagen construida desde la punta de la F4 (6fa118b), contra la misma API y la misma base, para comparar LCP exacto (la tabla de relook-motion/verification/4.3-perf.txt redondea a 0,1 s).
+
+## Rama de la F5 (con la transición)
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 198 |
+| /ejemplo-backend | 5 | 95 | 96 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 192 |
+| /ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 192 |
+| /admin/login (SEO y Perf informativos) | 1 | 87 | 100 | 96 | 66 | 3.6 s | 0 ms | 0.000 | 322 |
+
+Performance por corrida: home [95, 95, 95, 95, 95] · profile [95, 95, 96, 95, 95] · profile-en-dark-sidebar [95, 95, 95, 96, 97] · admin-login [87]
+
+Todas las medianas cumplen el umbral.
+
+## Línea base (punta de la F4, misma sesión)
+| Página | Corridas | Perf | A11y | BP | SEO | LCP | TBT | CLS | JS (KB transf.) |
+|---|---|---|---|---|---|---|---|---|---|
+| / | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 197 |
+| /ejemplo-backend | 5 | 95 | 96 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 191 |
+| /ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar | 5 | 95 | 100 | 100 | 100 | 2.7 s | 0 ms | 0.002 | 191 |
+| /admin/login (SEO y Perf informativos) | 1 | 87 | 100 | 96 | 66 | 3.6 s | 0 ms | 0.000 | 322 |
+
+Performance por corrida: home [95, 95, 95, 94, 95] · profile [95, 95, 95, 95, 95] · profile-en-dark-sidebar [95, 96, 95, 96, 95] · admin-login [87]
+
+Todas las medianas cumplen el umbral.
+
+## LCP exacto (mediana de 5, del JSON de Lighthouse)
+perf-base|home                     LCP mediana 2717 ms [ 2717, 2716, 2715, 2866, 2717 ] FCP 1884 Perf 95 CLS 0.0023
+perf-base|profile-en-dark-sidebar  LCP mediana 2713 ms [ 2713, 2410, 2714, 2411, 2715 ] FCP 1881 Perf 95 CLS 0.0018
+perf-base|profile                  LCP mediana 2714 ms [ 2714, 2712, 2717, 2714, 2716 ] FCP 1882 Perf 95 CLS 0.0018
+perf-f5|home                       LCP mediana 2716 ms [ 2715, 2717, 2717, 2715, 2716 ] FCP 1884 Perf 95 CLS 0.0023
+perf-f5|profile-en-dark-sidebar    LCP mediana 2714 ms [ 2725, 2714, 2718, 2425, 2411 ] FCP 1882 Perf 95 CLS 0.0018
+perf-f5|profile                    LCP mediana 2713 ms [ 2713, 2714, 2411, 2715, 2711 ] FCP 1882 Perf 95 CLS 0.0018
+
+## Regla de descarte (decisión del owner del 2026-12-28)
+Se descarta si la mediana de LCP de alguna página pública sube más de 100 ms respecto de la línea base, o si la mediana de Performance baja de 85.
+- Performance: 95 en las tres páginas (línea base 95; umbral 85).
+- LCP, F5 menos línea base: home 2716 - 2717 = -1 ms; /ejemplo-backend 2713 - 2714 = -1 ms; /ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar 2714 - 2713 = +1 ms. El límite es +100 ms.
+- CLS 0,002 / 0,002 / 0,002 (línea base igual).
+- JS transferido: +1 KB por página (198 contra 197 y 192 contra 191), el hook del arranque.
+
+DECISIÓN: SE QUEDA. Ninguna de las dos condiciones de descarte se cumple, y la transición solo actúa en navegaciones internas, que perf:check (cargas en frío) no mide.

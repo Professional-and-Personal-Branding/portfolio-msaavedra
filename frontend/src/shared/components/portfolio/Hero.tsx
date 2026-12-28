@@ -35,6 +35,8 @@ export function Hero({ data, variant = 'default' }: SectionProps) {
 
       <h1
         id="hero-title"
+        // Destino del foco al cambiar de perfil (D4 de `relook-view-transitions`); no entra en el Tab.
+        tabIndex={-1}
         className={cn(
           'mb-3 font-extrabold tracking-tight text-balance',
           compact ? 'text-step-2 leading-tight' : 'text-step-4 leading-[1.05] text-text',

@@ -1,0 +1,13 @@
+# 6.1 — TC-76 recorrido en Chrome 159 (puppeteer-core, escritorio 1280 x 800) contra la imagen de frontend/Dockerfile, la API de la rama y una base descartable con seed:example (28 de diciembre de 2026)
+# Cada perfil se pide una sola vez; las visitas se cuentan con un SELECT sobre "ProfileView" de la base descartable antes y después. Las peticiones, interceptando GET /api/curated-profiles/<slug> en el navegador.
+# Paso 1 y 2 (mouse y teclado): se recorrió con el teclado (Enter en «Perfiles», Enter en el ítem). El esqueleto se vigila con un MutationObserver desde el clic (el de la carga inicial no cuenta).
+# Paso 7 (Ctrl+clic): clic real del mouse con Ctrl sobre el ítem del menú.
+# Paso 8 (atrás): ver el hallazgo en design.md D1: React Router vuelve a aplicar la transición al volver entre rutas que ya la usaron, sin esperar datos.
+
+Chrome Chrome/159.0.8154.113
+[1-2] teclado: ruta /ejemplo-backend, startViewTransition=1, esqueleto visto=0, foco=h1#hero-title, peticiones a ejemplo-backend=1, visitas nuevas en la base=1, 1671 ms
+[3] nombre de la barra: ruta /, startViewTransition=1, foco=h1#hero-title, peticiones a all=0 (0 si el perfil sigue en la caché de 5 minutos), visitas nuevas=0
+[8] atrás: ruta /ejemplo-backend, startViewTransition=1 (lo llama React Router al volver entre rutas ya animadas), esqueleto visto=0, peticiones=0
+[5] movimiento reducido: ruta /ejemplo-backend, startViewTransition=0, foco=h1#hero-title
+[6] red lenta (3 s): a los 0,6 s ruta /; al navegar (tope de 1 s) ruta /ejemplo-backend, esqueleto visto=1, startViewTransition=0, foco final=h1#hero-title, peticiones a ejemplo-backend=1, visitas nuevas=1
+[7] Ctrl+clic sobre el enlace: ruta de esta pestaña /, startViewTransition=0, aria-busy=0, pestañas 2 -> 3

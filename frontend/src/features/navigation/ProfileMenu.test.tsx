@@ -1,7 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { makeCuratedProfileList } from '@/test/fixtures/curated-profile';
 import { groupProfilesByRoleType } from './group-profiles';
@@ -29,11 +28,9 @@ describe('groupProfilesByRoleType', () => {
 
 describe('ProfileMenuList', () => {
   it('desde un link con código de seguimiento conserva lang pero no lleva via ni src', () => {
-    render(
-      <MemoryRouter initialEntries={['/?via=k7m2q9xw4t&src=indeed&lang=en']}>
-        <ProfileMenuList profiles={makeCuratedProfileList()} activeSlug="all" />
-      </MemoryRouter>,
-    );
+    renderWithProviders(<ProfileMenuList profiles={makeCuratedProfileList()} activeSlug="all" />, {
+      route: '/?via=k7m2q9xw4t&src=indeed&lang=en',
+    });
 
     const links = within(screen.getByRole('navigation', { name: 'Profiles' })).getAllByRole('link');
     expect(links).toHaveLength(14);
@@ -46,10 +43,9 @@ describe('ProfileMenuList', () => {
   });
 
   it('muestra los grupos, el techFocus y resalta el activo', () => {
-    render(
-      <MemoryRouter initialEntries={['/perfil-3?lang=en&theme=elegant&token=x']}>
-        <ProfileMenuList profiles={makeCuratedProfileList()} activeSlug="perfil-3" />
-      </MemoryRouter>,
+    renderWithProviders(
+      <ProfileMenuList profiles={makeCuratedProfileList()} activeSlug="perfil-3" />,
+      { route: '/perfil-3?lang=en&theme=elegant&token=x' },
     );
 
     // La URL lleva lang=en → la interfaz se traduce
@@ -72,10 +68,9 @@ describe('ProfileMenuList', () => {
 
 describe('ProfileMenuList — estado activo sin depender del color (D1 de relook-components)', () => {
   it('el perfil activo lleva aria-current, un check oculto y tinte con borde fuerte; los demás no', () => {
-    render(
-      <MemoryRouter initialEntries={['/perfil-3']}>
-        <ProfileMenuList profiles={makeCuratedProfileList()} activeSlug="perfil-3" />
-      </MemoryRouter>,
+    renderWithProviders(
+      <ProfileMenuList profiles={makeCuratedProfileList()} activeSlug="perfil-3" />,
+      { route: '/perfil-3' },
     );
 
     const nav = screen.getByRole('navigation', { name: 'Perfiles' });

@@ -353,6 +353,34 @@
 }
 
 /*
+ * Transición entre perfiles (D3 de `relook-view-transitions`): fundido sobrio de la raíz con los
+ * tokens de movimiento, y la barra superior en su propio grupo para que no parpadee. Solo en
+ * pantalla y con movimiento permitido; la CSP no cambia (todo sale de este archivo, sin `style`).
+ */
+@supports (view-transition-name: none) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: var(--t-dur-base);
+      animation-timing-function: var(--t-ease-in-out);
+    }
+
+    .vt-topbar {
+      view-transition-name: topbar;
+    }
+  }
+}
+
+/* Segunda red con movimiento reducido: una transición iniciada por otra vía no anima. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/*
  * Impresión (spec `printable-curated-profile`, decisiones D1, D5 y D7). Al imprimir solo se ve
  * la hoja `[data-print-sheet]`; el layout de pantalla lleva `print:hidden`. Los colores de la
  * hoja salen de `themes/presets/paper.ts`, no de acá.

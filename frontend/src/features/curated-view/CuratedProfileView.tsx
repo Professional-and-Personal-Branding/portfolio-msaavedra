@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useEffect, useMemo, useRef } from 'react';
+import { useLocation, useNavigate, useNavigationType } from 'react-router';
 import { TopBar } from '@/features/navigation/TopBar';
 import { Footer } from '@/shared/components/portfolio/Footer';
 import { MAIN_CONTENT_ID, SkipLink } from '@/shared/components/skip-link';
@@ -69,6 +69,24 @@ export function CuratedProfileView({ slug }: CuratedProfileViewProps) {
     }
   }, [canonicalSlug, slug, search, navigate]);
 
+  // Foco al título del perfil después de elegirlo en el menú o en la barra (D4 de
+  // `relook-view-transitions`): solo con una navegación PUSH que trae la marca (atrás, adelante y la
+  // carga inicial no la traen o son POP) y una sola vez por ubicación, así que cambiar idioma o tema
+  // después no lo vuelve a mover. Sin hero (404, token o error) va al `<main>`.
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const focusRequested =
+    navigationType === 'PUSH' &&
+    (location.state as { focusProfileHeading?: boolean } | null)?.focusProfileHeading === true;
+  const focusedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusRequested || state.status === 'loading' || focusedKey.current === location.key)
+      return;
+    focusedKey.current = location.key;
+    const heading = state.status === 'success' ? document.getElementById('hero-title') : null;
+    (heading ?? document.getElementById(MAIN_CONTENT_ID))?.focus();
+  }, [focusRequested, state.status, location.key]);
+
   // Metadatos para buscadores y para las vistas previas de los links (spec `public-seo`).
   useEffect(() => {
     if (!data) return;
@@ -104,7 +122,11 @@ export function CuratedProfileView({ slug }: CuratedProfileViewProps) {
   }
 
   return (
-    <ThemeProvider documentColorScheme profileTokens={data?.theme?.tokens ?? null} presetSlug={url.theme}>
+    <ThemeProvider
+      documentColorScheme
+      profileTokens={data?.theme?.tokens ?? null}
+      presetSlug={url.theme}
+    >
       <SkipLink />
       <div className="relative flex min-h-screen flex-col print:hidden">
         <div aria-hidden className="pointer-events-none fixed inset-0 bg-glow" />
