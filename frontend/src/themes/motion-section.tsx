@@ -15,7 +15,8 @@ interface MotionSectionProps extends Omit<ComponentProps<'section'>, 'children'>
  * `auto` del tamaño intrínseco recuerda la altura real ya renderizada, así la barra de
  * desplazamiento se estabiliza. El hero no usa `MotionSection`: es el LCP.
  */
-const OFFSCREEN_SKIP = '[content-visibility:auto] [contain-intrinsic-size:auto_640px]';
+const OFFSCREEN_SKIP =
+  'supports-[content-visibility:auto]:[content-visibility:auto] supports-[content-visibility:auto]:[contain-intrinsic-size:auto_640px]';
 
 /**
  * `<section>` con animación de entrada solo si el tema la habilita y el

@@ -126,8 +126,10 @@ describe('MotionSection — content-visibility (D2)', () => {
     );
 
     const experience = container.querySelector('#experience');
-    expect(experience).toHaveClass('[content-visibility:auto]');
-    expect(experience).toHaveClass('[contain-intrinsic-size:auto_640px]');
+    expect(experience).toHaveClass('supports-[content-visibility:auto]:[content-visibility:auto]');
+    expect(experience).toHaveClass(
+      'supports-[content-visibility:auto]:[contain-intrinsic-size:auto_640px]',
+    );
     const hero = container.querySelector('#hero');
     expect(hero?.className).not.toContain('content-visibility');
     expect(hero?.className).not.toContain('contain-intrinsic-size');
@@ -135,6 +137,8 @@ describe('MotionSection — content-visibility (D2)', () => {
 
   it('también las que tienen las animaciones apagadas', () => {
     const { container } = renderExperience('minimal');
-    expect(container.querySelector('#experience')).toHaveClass('[content-visibility:auto]');
+    expect(container.querySelector('#experience')).toHaveClass(
+      'supports-[content-visibility:auto]:[content-visibility:auto]',
+    );
   });
 });
