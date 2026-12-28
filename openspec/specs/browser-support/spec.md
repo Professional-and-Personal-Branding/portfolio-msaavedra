@@ -1,7 +1,7 @@
 # browser-support Specification
 
 ## Purpose
-TBD - created by archiving change adopt-browser-support-policy. Update Purpose after archive.
+Política de navegadores del frontend por disponibilidad Baseline: el destino declarado (`browserslist` y `build.target` de Vite) no baja de lo que exigen Vite y Tailwind, y las funciones Newly available se usan solo detrás de `@supports` o de una detección, con un respaldo liviano.
 
 ## Requirements
 
