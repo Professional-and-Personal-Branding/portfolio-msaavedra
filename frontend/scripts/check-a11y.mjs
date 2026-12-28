@@ -1675,7 +1675,7 @@ async function chooseProfileFromMenu(page, label) {
       (b) =>
         b.offsetParent !== null &&
         (mobile
-          ? b.getAttribute('aria-label') === 'Abrir menú'
+          ? /^(Abrir menú|Open menu)$/.test(b.getAttribute('aria-label') ?? '')
           : /^(Perfiles|Profiles)$/.test(b.textContent?.trim() ?? '')),
     );
     trigger?.focus();

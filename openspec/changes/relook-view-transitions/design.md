@@ -72,6 +72,13 @@
 
 `curatedProfileQueryKey(slug, opts)` se extrae de `use-curated-profile.ts` y la usan el hook y la navegación. Si las dos claves divergieran, habría dos peticiones y dos visitas; un test lo cubre.
 
+**Hallazgo de la implementación: la opción `viewTransition` exige el router de datos.** Las rutas reales son declarativas (`<Routes>` dentro de la ruta comodín). Bajo un `<Routes>`, `useNavigate()` navega por el `navigator` del router, que descarta `viewTransition` (`react-router/dist/development/lib/components.js:261`), y `<Link viewTransition>` pasa por el mismo camino: la transición no llegaría a `document.startViewTransition`. El hook navega entonces con `router.navigate(to, { viewTransition: true, state })`, con el router de `UNSAFE_DataRouterContext`; sin router de datos o sin respuesta a tiempo usa `useNavigate()` sin transición. No cambia la decisión (primero los datos, después la navegación) ni suma dependencias; solo es la vía para pedir la opción.
+
+**Detalles de la implementación (sin cambio de diseño):**
+- El tope de 1000 ms y la cancelación por un segundo clic son del módulo y no de cada enlace (un contador de intento compartido): gana el último destino aunque los dos clics sean en enlaces distintos del menú.
+- El temporizador no se limpia al desmontar el enlace: el menú de escritorio se cierra al elegir y desmonta el `ProfileLink`, y la navegación igual tiene que ocurrir al vencer el tope. Por eso `aria-busy` y el cursor `progress` solo se ven en el panel móvil, que se mantiene abierto hasta navegar (se cierra al navegar); en el menú de escritorio, que Radix cierra al elegir, la espera no tiene indicio visible. Es el comportamiento de menor costo; si hiciera falta, el indicio iría en el disparador.
+- Atrás y adelante: React Router vuelve a aplicar la transición a una navegación POP entre dos rutas que ya la usaron (`appliedViewTransitions`). El hook no espera datos en ese caso: con el perfil en la caché de 5 minutos el hero ya está; sin él, la foto nueva puede ser el esqueleto. Se anota en TC-76 y no se cambia (sería reemplazar el comportamiento de React Router).
+
 **Por qué no las otras opciones.** Evidencia del router y de los datos actuales:
 
 - **Loader de React Router** (`loader` + `ensureQueryData`). Las rutas son declarativas, dentro de una sola ruta comodín (`App.tsx:9`), y un loader exige pasarlas a objetos de ruta. Además, en la carga inicial React Router corre los loaders antes de renderizar: la barra y el esqueleto esperarían a la API, y se rompería el acople con `profile-prefetch.js`, que hoy adelanta esa petición en paralelo al bundle. Es justo lo que cuida «Petición temprana del perfil» y lo que pone en riesgo el LCP.

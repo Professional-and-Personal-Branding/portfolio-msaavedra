@@ -1,6 +1,6 @@
 # Propuesta de re-look visual: portfolio-msaavedra
 
-**Fecha:** 2026-11-25. **Estado:** aprobada; en ejecución (el owner aprobó la dirección el 2026-12-26; F0 a F3 hechas; el 2026-12-28 adoptó la política de navegadores y metió la F4 y la F5 antes del deploy 1.0.0, ver «Decisiones del owner (2026-12-28)»).
+**Fecha:** 2026-11-25. **Estado:** aprobada; en ejecución (el owner aprobó la dirección el 2026-12-26; F0 a F5 hechas; el 2026-12-28 adoptó la política de navegadores y metió la F4 y la F5 antes del deploy 1.0.0, ver «Decisiones del owner (2026-12-28)»).
 
 **Recomendación:** quedarse con **shadcn/ui** y re-tematizarlo. Los cambios para el usuario:
 - campos que se ven;
@@ -182,7 +182,7 @@ Cada fase deja la app funcionando, con las pruebas y los gates en verde. Se har�
 | F2 Tipografía y controles (2 a 3 días) — **hecha** (`relook-typography-and-controls`, 2026-12-26) | Escala fluida solo en pantalla, fuera los px y `h-9`, y pruebas por rol | `print:check` A4 y Letter, más `perf:check` (CLS y LCP a 375 px) |
 | F3 Componentes (3 a 4 días) — **hecha** (`relook-components`, 2026-12-26) | Badge, menú activo, tabs, card como contenedor, tabla responsive y hero sin degradado | `a11y:check` con tablas con filas y formularios con errores |
 | F4 Movimiento (1 a 2 días) — **hecha** (`relook-motion`, 2026-12-28) | Scroll-driven con `to` explícito y `motion` solo como alternativa | `motion-section` y `entrance-animation` cubren las dos ramas; `perf:budget` en verde |
-| F5 View transitions (2 a 3 días, opcional) | Loader o espera de datos, `Link viewTransition`, foco al h1 y nada en `reduce` ni en impresión | `perf:check` con mediana de 85 o más, sin regresión del LCP |
+| F5 View transitions (2 a 3 días, opcional) — **hecha** (`relook-view-transitions`, 2026-12-28; se queda: ver la medición debajo) | Espera de datos con `fetchQuery` antes de navegar (no loader), `router.navigate` con `viewTransition`, foco al h1 y nada en `reduce` ni en impresión | `perf:check` con mediana de 85 o más, sin regresión del LCP |
 | F6 (después, del plan B) | Modo «Semillas» en el customizador: deriva en OKLCH en el editor y guarda hex en `themeOverrides`. Contraste en vivo | Sin cambio de esquema; `theme-draft.spec` y `contrast.spec` en verde |
 
 ## Resultado del panel
@@ -255,7 +255,17 @@ El primero se midió en F4 y el segundo en F2.
 2. **F4 y F5 (preguntas 3 y 5):** entran **ahora, antes del deploy 1.0.0**. La F4 es el change `relook-motion` y la F5, `relook-view-transitions`, apilado sobre la F4.
 3. **Regla de descarte de la F5:** si la mediana del LCP sube más de 100 ms respecto de la línea base de la F4 (umbral elegido por el owner el 2026-12-28) o la mediana de Performance de `perf:check` baja de 85, la F5 se descarta y queda solo un fundido, o nada.
 
-**Estado (2026-12-28):** las cinco preguntas de abajo están respondidas. Quedan por hacer la F4, la F5 y la política (tres changes en orden: `adopt-browser-support-policy`, `relook-motion` y `relook-view-transitions`) y, más adelante, la F6.
+**Medición de la F5 (2026-12-28, regla de descarte):** `perf:check` (5 corridas, mobile, base de ejemplo, perfil `ejemplo-backend`, imagen de `frontend/Dockerfile`), con la línea base de la F4 medida otra vez en la misma sesión:
+
+| Página | Performance (F4 → F5) | LCP, mediana (F4 → F5) | CLS (F4 → F5) |
+|---|---|---|---|
+| `/` | 95 → 95 | 2717 → 2716 ms (−1 ms) | 0,002 → 0,002 |
+| `/ejemplo-backend` | 95 → 95 | 2714 → 2713 ms (−1 ms) | 0,002 → 0,002 |
+| `/ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar` | 95 → 95 | 2713 → 2714 ms (+1 ms) | 0,002 → 0,002 |
+
+Ninguna condición de descarte se cumple (el límite era +100 ms de LCP o Performance por debajo de 85): **la transición se queda**. El arranque suma 0,5 KB gzip. Hallazgo de la implementación: `viewTransition` solo llega a `document.startViewTransition` por el router de datos, no por `useNavigate` ni `<Link viewTransition>` bajo un `<Routes>` declarativo; el hook navega con `router.navigate` (design D1 del change). Evidencia en `verification/` de `relook-view-transitions`.
+
+**Estado (2026-12-28):** las cinco preguntas de abajo están respondidas. La política, la F4 y la F5 (tres changes en orden: `adopt-browser-support-policy`, `relook-motion` y `relook-view-transitions`) están hechas; queda, más adelante, la F6.
 
 ## Lo que tenés que decidir
 

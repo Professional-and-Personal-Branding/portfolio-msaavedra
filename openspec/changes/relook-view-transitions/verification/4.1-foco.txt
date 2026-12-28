@@ -1,0 +1,21 @@
+# 4.1 — caso forzado: sin el tabIndex del h1 (#hero-title), la entrada home-menu-navegacion sale con código 1
+# Imagen de frontend/Dockerfile construida con el h1 sin tabIndex={-1} (el cambio se revirtió después), API de la rama y base descartable con seed:example. Solo corre esa entrada (copia temporal del script con la lista filtrada, ya borrada).
+
+  home-menu-navegacion.mobile: con movimiento: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#); con movimiento reducido: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#)
+home-menu-navegacion.mobile: sin violaciones
+  home-menu-navegacion.desktop: con movimiento: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#); con movimiento reducido: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#)
+home-menu-navegacion.desktop: sin violaciones
+Entradas con error a la vista: 4 problema(s).
+- home-menu-navegacion.mobile: con movimiento: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#)
+- home-menu-navegacion.mobile: con movimiento reducido: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#)
+- home-menu-navegacion.desktop: con movimiento: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#)
+- home-menu-navegacion.desktop: con movimiento reducido: el foco no llegó a #hero-title (ruta /ejemplo-backend, foco en body#)
+Violaciones de CSP: ninguna.
+exit 1
+
+# Mismo script con el tabIndex puesto:
+home-menu-navegacion.mobile: sin violaciones
+home-menu-navegacion.desktop: sin violaciones
+Entradas con error a la vista: sin problemas.
+Violaciones de CSP: ninguna.
+exit 0

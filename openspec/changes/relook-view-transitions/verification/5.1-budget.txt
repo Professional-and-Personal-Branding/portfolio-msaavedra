@@ -1,0 +1,6 @@
+# 5.1 — npm run build + npm run perf:budget (rama feat/relook-view-transitions) contra la punta de la F4 (6fa118b, mismos comandos, mismo árbol salvo frontend/src)
+
+F5  index-DaaZd_kK.js  491.52 kB raw · gzip 152.99 kB (vite) · perf:budget: 151.2 KB el módulo, 152.4 KB con profile-prefetch.js · presupuesto 155 KB · un solo JS de módulo
+F4  index-QcFDZBOn.js  489.99 kB raw · gzip 152.48 kB (vite) · perf:budget: 150.7 KB el módulo, 151.9 KB con profile-prefetch.js
+
+Diferencia del arranque: +0,5 KB gzip (hook useProfileNavigation en TopBar y ProfileMenu, y la clave de consulta compartida). Dentro de la estimación de menos de 1 KB.
