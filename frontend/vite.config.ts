@@ -29,6 +29,9 @@ export default defineConfig({
     },
   },
   build: {
+    // Política de navegadores (CLAUDE.md, `adopt-browser-support-policy`): Baseline Widely available. Es el valor por
+    // defecto de Vite 8, escrito para que un cambio de default en otra major no pase inadvertido.
+    target: 'baseline-widely-available',
     // Nunca incrusta una fuente como `data:` (D6 de `enforce-strict-site-csp`): `font-src 'self'` la bloquearía.
     // Para el resto de los assets, `undefined` deja el criterio por defecto de Vite (4 KiB).
     assetsInlineLimit: (filePath) => (/\.woff2?$/i.test(filePath) ? false : undefined),

@@ -84,6 +84,17 @@ frontend/src/
 - **Validación frontend:** Zod schemas compartidos donde sea posible.
 - **No usar** `localStorage`/`sessionStorage` en componentes que puedan correr en SSR; preferir estado en memoria o cookies httpOnly para auth.
 
+### Política de navegadores (decisión del owner, 2026-12-28)
+
+| Disponibilidad (Baseline) | Cómo se usa | Ejemplos |
+|---|---|---|
+| Widely available | Sin fallback | `:has`, container queries, `:user-invalid`, `color-mix`, `clamp`, `light-dark()`, `text-wrap: balance` |
+| Newly available | Solo con `@supports` o detección, y un fallback liviano | view transitions, scroll-driven, `font-size-adjust`, `content-visibility`, `field-sizing` |
+| Limited | Solo como mejora que no rompe nada si falta | `text-wrap: pretty`, anchor positioning, select personalizable |
+
+- Destino: `browserslist` de `frontend/package.json` (`baseline widely available`, sin Firefox < 128 por Tailwind 4); `build.target` de Vite en `'baseline-widely-available'`. `src/themes/browser-support.spec.ts` verifica que coincidan.
+- `src/themes/browser-support-usage.spec.ts` falla si el CSS propio o una clase arbitraria usa una función Newly available de su lista fuera de `@supports`. Al usar una función nueva, sumala a la lista con su estado en webstatus.dev.
+
 ---
 
 ## Modelos por tipo de trabajo
@@ -261,6 +272,7 @@ npm ci --prefix .railway && npm run typecheck --prefix .railway && npm test --pr
 - Backoffice 2.0 y re-look (changes archivados el 2026-12-27): los botones de ícono del panel usan `IconButton` con tooltip (un test impide el suelto) y los estados, `StatusBadge` con ícono y texto; los filtros de las listas viven en la URL (`?q=`, `?estado=`, `?agrupar=`, `?dias=`, `?perfil=`, `?seguimiento=`, `?vista=`); una sesión vencida abre la reautenticación en el lugar y solo los `PATCH` y `PUT` se reenvían, sin renovación deslizante (`GET /api/auth/me` expone `expiresAt`); la IA de traducción no escribe contenido y sigue apagada en producción hasta correr `ai:eval`; el re-look usa `--t-border-strong` (≥ 3:1) para los controles y `--t-control-h` (40 px, 44 en táctil) con la escala fluida `--t-step-*` solo en pantalla; el panel usa su propio tema (`admin-light`/`admin-dark`, según `prefers-color-scheme` y la cookie `admin_theme`) y recuerda la barra lateral colapsada en la cookie `admin_nav`, ambas con `Path=/admin`, sin tocar el tema de los perfiles públicos.
 - Hardening (Fase 6): `AllExceptionsFilter` global (ningún error expone stack ni detalles de la base), `GET /health` y `/health/live` fuera de `/api`, límite de peticiones global y reforzado en el login, Helmet + HTTPS por `X-Forwarded-Proto`, logs JSON con `requestId` y redacción de credenciales, y `robots.txt`/`sitemap.xml`. **En producción la API no arranca con secretos débiles** y Swagger queda cerrado salvo `ENABLE_API_DOCS=true`. Runbook: `docs/DEPLOY.md` (referencia) y `docs/DEPLOY-RAILWAY.md` (guía corta). Uso de la plataforma caso por caso: `docs/MANUAL.md`. Caddy sirve una CSP estricta (sin `'unsafe-inline'` ni orígenes de terceros; fuentes propias, change `enforce-strict-site-csp`); la vuelta atrás es `CSP_HEADER=Content-Security-Policy-Report-Only` declarado en `.railway/railway.ts`.
 - Despliegue: **Railway**, tres servicios (`api`, `Postgres`, `web`) en un proyecto. El servicio `web` es un contenedor con **Caddy** que sirve la SPA y hace de **proxy** de `/api/*`, `/robots.txt` y `/sitemap.xml` hacia la API por la red privada: un solo origen, sin CORS, cookie con `SameSite=strict` y `VITE_API_URL` vacío. Las migraciones van en el `preDeployCommand`, no en el start, y por eso `prisma` y `tsx` están en `dependencies`. La configuración vive como IaC en `.railway/railway.ts` (`railway config plan` → `apply`); Config as Code está deprecado y no se usa; los secretos se declaran con `preserve()` y su valor se carga por CLI; Postgres es la 18 (igual que el CI); toda variable o ajuste se cambia en el archivo, nunca solo en el panel.
+- Política de navegadores: Baseline Widely available sin fallback, Newly available solo con detección y Limited solo como mejora (change `adopt-browser-support-policy`).
 
 ---
 
