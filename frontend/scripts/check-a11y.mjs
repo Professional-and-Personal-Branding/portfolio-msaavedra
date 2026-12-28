@@ -958,6 +958,16 @@ const ERROR_ENTRIES = {
   'admin-builder-traduccion': {
     async setup(page) {
       page.adminWrites = 0;
+      // `POST /translations/proposals` tiene un límite de 5 por minuto (TRANSLATION_PROPOSAL_RATE_LIMIT):
+      // cada corrida usa 2 (móvil y escritorio) y varias corridas seguidas contra la misma API lo agotan (429).
+      page.proposalThrottled = false;
+      page.on('response', (response) => {
+        if (
+          response.url().includes('/api/admin/translations/proposals') &&
+          response.request().method() === 'POST'
+        )
+          page.proposalThrottled = response.status() === 429;
+      });
       page.on('request', (request) => {
         const url = request.url();
         if (
@@ -1037,19 +1047,30 @@ const ERROR_ENTRIES = {
         return [
           'el diálogo no mostró el costo estimado («Hasta … USD por 2 muestras» o «Sin costo»)',
         ];
-      await click(() => {
-        const button = [...document.querySelectorAll('[role="dialog"] button')].find(
-          (b) => b.textContent?.trim() === 'Proponer' && !b.disabled,
-        );
-        if (!button) return null;
-        const box = button.getBoundingClientRect();
-        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      });
-      const proposed = await waitFor(page, () =>
+      const hasApply = () =>
         [...document.querySelectorAll('[role="dialog"] button')].some((b) =>
           (b.textContent ?? '').startsWith('Aplicar:'),
-        ),
-      );
+        );
+      let proposed = false;
+      // Si el servidor responde 429 (límite de 5 propuestas por minuto) se espera la ventana completa y se
+      // reintenta una vez: es la respuesta legítima del límite, no un defecto. Cualquier otro fallo no se reintenta.
+      for (let attempt = 0; attempt < 2 && !proposed; attempt++) {
+        if (attempt > 0) {
+          console.log('admin-builder-traduccion: 429 en la propuesta; se espera 61 s a que ceda el límite');
+          await new Promise((resolve) => setTimeout(resolve, 61_000));
+        }
+        page.proposalThrottled = false;
+        await click(() => {
+          const button = [...document.querySelectorAll('[role="dialog"] button')].find(
+            (b) => b.textContent?.trim() === 'Proponer' && !b.disabled,
+          );
+          if (!button) return null;
+          const box = button.getBoundingClientRect();
+          return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        });
+        proposed = await waitFor(page, hasApply);
+        if (!proposed && !page.proposalThrottled) break;
+      }
       if (!proposed) return ['no apareció la propuesta con sus botones «Aplicar»'];
       await new Promise((resolve) => setTimeout(resolve, 400));
       const problems = [];
@@ -1095,7 +1116,10 @@ const ERROR_ENTRIES = {
       await page.keyboard.press('Escape');
       const closed = await waitFor(page, () => document.querySelector('[role="dialog"]') === null);
       if (!closed) problems.push('Escape no cerró el diálogo');
-      const returned = await page.evaluate(
+      // Radix devuelve el foco al disparador después de desmontar el diálogo: se espera en vez de
+      // leerlo una sola vez, que en el runner a veces llegaba antes que el foco.
+      const returned = await waitFor(
+        page,
         () => document.activeElement?.textContent?.trim() === 'Proponer traducción',
       );
       if (!returned) problems.push('el foco no volvió a «Proponer traducción»');
