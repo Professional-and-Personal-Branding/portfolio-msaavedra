@@ -1,12 +1,14 @@
 import { Link } from 'react-router';
 import { PrintButton } from '@/features/curated-view/print/PrintButton';
 import { useLocale } from '@/shared/i18n/use-locale';
-import { useProfileLink } from '@/shared/lib/profile-link';
+import { HOME_SLUG, useProfileLink } from '@/shared/lib/profile-link';
+import { cn } from '@/shared/lib/utils';
 import type { LayoutName } from '@/themes/layouts';
 import { DeferredMenu } from './DeferredMenu';
 import { LazyProfileMenu, LazyThemeSwitcher } from './lazy-menus';
 import { LayoutSwitcher } from './LayoutSwitcher';
 import { LocaleSwitcher } from './LocaleSwitcher';
+import { PROFILE_NAV_STATE, useProfileNavigation } from './profile-navigation';
 import { MobileMenuTrigger, ProfilesTrigger, ThemeTrigger } from './menu-triggers';
 
 interface TopBarProps {
@@ -39,12 +41,19 @@ export function TopBar({
 }: TopBarProps) {
   const { t } = useLocale();
   const home = useProfileLink('all');
+  const { onProfileLinkClick, pendingSlug } = useProfileNavigation();
   return (
-    <header className="sticky top-0 z-40 border-b border-border glass print:hidden">
+    <header className="vt-topbar sticky top-0 z-40 border-b border-border glass print:hidden">
       <div className="mx-auto flex w-full max-w-(--t-max-width) items-center gap-2 px-4 py-3 md:px-6">
         <Link
           to={home}
-          className="truncate font-heading text-sm font-bold tracking-tight md:text-base"
+          state={PROFILE_NAV_STATE}
+          onClick={(event) => void onProfileLinkClick(event, home, HOME_SLUG)}
+          aria-busy={pendingSlug === HOME_SLUG || undefined}
+          className={cn(
+            'truncate font-heading text-sm font-bold tracking-tight md:text-base',
+            pendingSlug === HOME_SLUG && 'cursor-progress',
+          )}
         >
           {brand ?? t('app.title')}
         </Link>

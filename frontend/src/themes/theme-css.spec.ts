@@ -4,6 +4,21 @@ import { describe, expect, it } from 'vitest';
 
 const CSS = readFileSync(resolve(__dirname, 'theme.css'), 'utf-8');
 
+/** Contenido del bloque que sigue a `header`, con llaves anidadas balanceadas. */
+function blockAfter(css: string, header: string): string {
+  const start = css.indexOf(header);
+  if (start < 0) throw new Error(`sin ${header}`);
+  const open = css.indexOf('{', start);
+  let depth = 1;
+  let index = open + 1;
+  while (depth > 0 && index < css.length) {
+    if (css[index] === '{') depth += 1;
+    if (css[index] === '}') depth -= 1;
+    index += 1;
+  }
+  return css.slice(open + 1, index - 1);
+}
+
 /** Contenido del bloque `@theme inline { ... }` (sin llaves anidadas). */
 function themeInlineBlock(css: string): string {
   const start = css.indexOf('@theme inline');
@@ -102,19 +117,6 @@ describe('theme.css (D8 de relook-theme-tokens)', () => {
 
   describe('movimiento (D2 y D3 de relook-motion)', () => {
     /** Bloque con llaves balanceadas que sigue a `header` (el primero que aparezca). */
-    function blockAfter(css: string, header: string): string {
-      const start = css.indexOf(header);
-      if (start < 0) throw new Error(`sin ${header}`);
-      const open = css.indexOf('{', start);
-      let depth = 1;
-      let index = open + 1;
-      while (depth > 0 && index < css.length) {
-        if (css[index] === '{') depth += 1;
-        if (css[index] === '}') depth -= 1;
-        index += 1;
-      }
-      return css.slice(open + 1, index - 1);
-    }
 
     /** Todo el CSS salvo el interior de `@keyframes t-enter` y del `@supports` de la entrada. */
     function outsideScrollBlocks(css: string): string {
@@ -184,6 +186,42 @@ describe('theme.css (D8 de relook-theme-tokens)', () => {
       expect(ENTRANCE_DURATION).toBeCloseTo(Number(slow?.[1]) / 1000, 5);
       const ease = /--t-ease-out:\s*cubic-bezier\(([^)]+)\)/.exec(CSS);
       expect(ENTRANCE_EASE).toEqual((ease?.[1] ?? '').split(',').map(Number));
+    });
+  });
+
+  describe('transición entre perfiles (D3 de relook-view-transitions)', () => {
+    const sinComentarios = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+
+    it('Reglas condicionadas: fundido de la raíz y barra solo dentro de @supports y @media', () => {
+      const supports = blockAfter(sinComentarios, '@supports (view-transition-name: none)');
+      const media = blockAfter(
+        supports,
+        '@media screen and (prefers-reduced-motion: no-preference)',
+      );
+      expect(media).toMatch(/::view-transition-old\(root\),\s*::view-transition-new\(root\)/);
+      expect(media).toMatch(/animation-duration:\s*var\(--t-dur-base\)/);
+      expect(media).toMatch(/animation-timing-function:\s*var\(--t-ease-in-out\)/);
+      expect(media).toMatch(/\.vt-topbar\s*\{[^}]*view-transition-name:\s*topbar/);
+
+      // Fuera de ese bloque solo queda el apagado con `reduce`.
+      const resto = sinComentarios.replace(
+        `@supports (view-transition-name: none) {${supports}}`,
+        '',
+      );
+      expect(resto).not.toMatch(/view-transition-name/);
+      expect(resto).not.toMatch(/::view-transition-(old|new)\(root\)/);
+    });
+
+    it('Con movimiento reducido apaga las animaciones de los grupos, las fotos viejas y las nuevas', () => {
+      const reduce = blockAfter(sinComentarios, '@media (prefers-reduced-motion: reduce)');
+      expect(reduce).toMatch(/::view-transition-group\(\*\)/);
+      expect(reduce).toMatch(/::view-transition-old\(\*\)/);
+      expect(reduce).toMatch(/::view-transition-new\(\*\)/);
+      expect(reduce).toMatch(/animation:\s*none !important/);
+    });
+
+    it('no agrega <style> ni atributos style (CSP estricta)', () => {
+      expect(CSS).not.toMatch(/<style|style=/);
     });
   });
 });

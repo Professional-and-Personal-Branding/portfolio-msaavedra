@@ -67,6 +67,9 @@
  * fondo opaco de sus ancestros (≥ 3:1, WCAG 1.4.11; axe no lo mide). Un control sin borde cuyo relleno ya contrasta
  * 3:1 pasa. `A11Y_CHECK_INJECT_WEAK_BORDER=1` inyecta un `<input class="border-border">` para probar que la
  * medición falla (solo para las pruebas del propio script; no se usa en el CI).
+ * `home-menu-navegacion` (change `relook-view-transitions`, D6, escritorio y móvil) elige un perfil del menú con el
+ * teclado y exige el foco en `#hero-title`, una llamada a `startViewTransition` y, en una segunda pasada con
+ * `prefers-reduced-motion: reduce`, cero llamadas, el mismo foco y 0 violaciones `serious` o `critical`.
  * Colores forzados (change `relook-components`, D8): `home-menu-colores-forzados` (solo escritorio) abre el
  * menú de perfiles con el teclado y `admin-pestanas-colores-forzados` mira las pestañas del constructor, las
  * dos con `forced-colors: active` emulado; fallan con código 1 si el ítem o la pestaña activos pierden su
@@ -1654,6 +1657,115 @@ const forcedMenuEntry = {
 ERROR_ENTRIES['home-menu-colores-forzados'] = forcedMenuEntry;
 
 /**
+ * Cambio de perfil con el teclado (change `relook-view-transitions`, D6): en la home abre el menú de
+ * perfiles (el menú de escritorio o el panel móvil), elige con Enter el primer perfil que no es el activo y
+ * exige que el foco llegue a `#hero-title`. Cuenta las llamadas a `document.startViewTransition` (el
+ * `setup` la envuelve sin cambiar su comportamiento): la primera pasada exige exactamente una; una segunda
+ * pasada, con `prefers-reduced-motion: reduce` emulado, exige cero y el mismo foco. La CSP la vigila el
+ * `watchCsp` de la página entera.
+ */
+async function chooseProfileFromMenu(page, label) {
+  const problems = [];
+  await page.evaluate(() => {
+    window.__vtCalls = 0;
+  });
+  const opened = await page.evaluate(() => {
+    const mobile = window.innerWidth < 768;
+    const trigger = [...document.querySelectorAll('header button')].find(
+      (b) =>
+        b.offsetParent !== null &&
+        (mobile
+          ? b.getAttribute('aria-label') === 'Abrir menú'
+          : /^(Perfiles|Profiles)$/.test(b.textContent?.trim() ?? '')),
+    );
+    trigger?.focus();
+    return Boolean(trigger);
+  });
+  if (!opened) return [`${label}: no hay un disparador del menú de perfiles visible en la barra`];
+  await page.keyboard.press('Enter');
+  const ready = await waitFor(
+    page,
+    () =>
+      document.querySelector(
+        '[role="menu"] a:not([aria-current]), [role="dialog"] nav a:not([aria-current])',
+      ) !== null,
+  );
+  if (!ready) return [`${label}: el menú de perfiles no abrió con Enter`];
+  await page.evaluate(() => {
+    document
+      .querySelector(
+        '[role="menu"] a:not([aria-current]), [role="dialog"] nav a:not([aria-current])',
+      )
+      ?.focus();
+  });
+  await page.keyboard.press('Enter');
+  const landed = await waitFor(
+    page,
+    () => window.location.pathname !== '/' && document.activeElement?.id === 'hero-title',
+  );
+  const state = await page.evaluate(() => ({
+    path: window.location.pathname,
+    active: `${document.activeElement?.tagName.toLowerCase()}#${document.activeElement?.id ?? ''}`,
+    calls: window.__vtCalls,
+  }));
+  if (!landed)
+    problems.push(
+      `${label}: el foco no llegó a #hero-title (ruta ${state.path}, foco en ${state.active})`,
+    );
+  return { problems, calls: state.calls };
+}
+
+ERROR_ENTRIES['home-menu-navegacion'] = {
+  async setup(page) {
+    await page.evaluateOnNewDocument(() => {
+      window.__vtCalls = 0;
+      const original = document.startViewTransition;
+      if (typeof original === 'function') {
+        document.startViewTransition = function (...args) {
+          window.__vtCalls += 1;
+          return original.apply(this, args);
+        };
+      }
+    });
+  },
+  async prepare(page) {
+    const first = await chooseProfileFromMenu(page, 'con movimiento');
+    if (Array.isArray(first)) return first;
+    const problems = [...first.problems];
+    // Chrome del runner tiene view transitions: una sola llamada por cambio de perfil.
+    if (first.calls !== 1)
+      problems.push(
+        `con movimiento: startViewTransition se llamó ${first.calls} vez/veces y se esperaba 1`,
+      );
+    // Que termine el fundido y el revelado en dos tiempos: axe mide el estado final.
+    await settle(page);
+    return problems;
+  },
+  async finish(page) {
+    // Segunda pasada: de nuevo la home, con movimiento reducido emulado antes de cargarla.
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await settle(page);
+    const second = await chooseProfileFromMenu(page, 'con movimiento reducido');
+    if (Array.isArray(second)) return second;
+    const problems = [...second.problems];
+    if (second.calls !== 0)
+      problems.push(
+        `con movimiento reducido: startViewTransition se llamó ${second.calls} vez/veces y se esperaba 0`,
+      );
+    await settle(page);
+    const violations = (await runAxe(page)).filter(
+      (v) => v.impact === 'serious' || v.impact === 'critical',
+    );
+    for (const violation of violations)
+      problems.push(
+        `con movimiento reducido: axe ${violation.id} (${violation.impact}) x${violation.nodes.length}`,
+      );
+    return problems;
+  },
+};
+
+/**
  * Pestañas del constructor (`?tab=diseno` del perfil `all`) con colores forzados: la pestaña activa
  * conserva su borde inferior de 2 px, visible (no transparente).
  */
@@ -2242,6 +2354,8 @@ const allPublicPages = [
   { id: 'not-found', path: '/no-existe-este-perfil' },
   // Solo escritorio: en móvil el menú es un panel lateral (change `relook-components`, D8).
   { id: 'home-menu-colores-forzados', path: '/', desktopOnly: true },
+  // Elige un perfil del menú con el teclado y exige el foco en el título (change `relook-view-transitions`, D6).
+  { id: 'home-menu-navegacion', path: '/' },
   { id: 'admin-login', path: '/admin/login', skipLink: false },
   { id: 'admin-login-error', path: '/admin/login', skipLink: false },
   ...PRESETS.flatMap((preset) =>

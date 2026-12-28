@@ -23,6 +23,18 @@ interface Options {
   src?: string | null;
 }
 
+/**
+ * Clave de la consulta del perfil. La comparten `useCuratedProfile` y la navegación con transición
+ * (`useProfileNavigation`): si divergieran, el cambio de perfil haría dos peticiones y sumaría dos
+ * visitas (D1 de `relook-view-transitions`).
+ */
+export function curatedProfileQueryKey(
+  slug: string,
+  { locale, token, via = null, src = null }: Options,
+) {
+  return ['curated-profile', slug, locale, token, via, src] as const;
+}
+
 export async function fetchCuratedProfile(
   slug: string,
   locale: Locale,
@@ -56,7 +68,7 @@ export function useCuratedProfile(
   { locale, token, via = null, src = null }: Options,
 ): CuratedProfileState {
   const query = useQuery({
-    queryKey: ['curated-profile', slug, locale, token, via, src],
+    queryKey: curatedProfileQueryKey(slug, { locale, token, via, src }),
     queryFn: () => fetchCuratedProfile(slug, locale, token, via, src),
     // Al cambiar idioma/token del mismo perfil se conserva lo anterior mientras llega lo nuevo.
     placeholderData: (previous, previousQuery) =>
