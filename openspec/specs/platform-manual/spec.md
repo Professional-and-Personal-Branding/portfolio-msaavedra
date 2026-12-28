@@ -470,3 +470,10 @@ El manual SHALL incluir el caso TC-74 «La política estricta no rompe el sitio 
 #### Scenario: Diagnóstico con la vuelta atrás
 - **WHEN** se lee la fila «El sitio dejó de cargar algo (fuente, script) tras un deploy» en los dos formatos
 - **THEN** remite a la vuelta atrás con `CSP_HEADER` en `.railway/railway.ts` (`plan` y `apply`) y a `DEPLOY.md` § 9.5
+
+### Requirement: Caso TC-75 de la entrada de las secciones
+El manual SHALL incluir el caso TC-75 «La entrada de las secciones acompaña el desplazamiento y nunca deja contenido oculto» (Chrome con `data-motion="scroll"` y sin el chunk de la entrada, movimiento reducido, tema sin animaciones, impresión, un navegador sin `animation-timeline` y el lienzo del constructor). TC-75 MUST NOT sumar capturas.
+
+#### Scenario: Caso alineado
+- **WHEN** se ejecuta `npm run manual:check` con TC-75 en `MANUAL.md`, en `index.html`, en el índice lateral y en la tabla de la suite
+- **THEN** termina con código 0 y `index.html` sigue en 1 MB o menos
