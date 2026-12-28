@@ -41,6 +41,6 @@
 ## 5. Documentación y cierre
 
 - [x] 5.1 `docs/CHANGELOG.md`: `region` bloqueante y los poppers de Radix aceptados con verificación. Verificar: revisión del diff.
-- [ ] 5.2 Las piernas `a11y`, `a11y-example` y `a11y-admin-light` del PR en verde. Verificar: enlace a la corrida en la descripción del PR.
+- [x] 5.2 Las piernas `a11y`, `a11y-example` y `a11y-admin-light` del PR en verde. Verificar: enlace a la corrida en la descripción del PR.
 - [x] 5.3 Borrar las bases descartables y detener solo la API y el contenedor de prueba. Verificar: `psql -l` sin ellas; 3300 y 5173 como estaban.
-- [ ] 5.4 Al archivar: sincronizar `openspec/specs/web-accessibility/spec.md`, mover el change a `openspec/changes/archive/` y marcar `fix-radix-popper-region` en el Roadmap de `CLAUDE.md` con la fecha. Verificar: el ítem del Roadmap en el diff y `validate --all --strict` sin fallas nuevas.
+- [x] 5.4 Al archivar: sincronizar `openspec/specs/web-accessibility/spec.md`, mover el change a `openspec/changes/archive/` y marcar `fix-radix-popper-region` en el Roadmap de `CLAUDE.md` con la fecha. Verificar: el ítem del Roadmap en el diff y `validate --all --strict` sin fallas nuevas.

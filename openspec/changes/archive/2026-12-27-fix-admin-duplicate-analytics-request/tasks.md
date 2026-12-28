@@ -36,4 +36,4 @@
 - [x] 4.1 `docs/CHANGELOG.md`: la regla y, si hubo, la corrección. Verificar: revisión del diff.
 - [x] 4.2 `npx --no-install openspec validate fix-admin-duplicate-analytics-request --strict` y `validate --all --strict`. Verificar: el change pasa y no hay fallas nuevas ni «Archive would refuse».
 - [x] 4.3 Borrar `portfolio_dup_check` y detener solo la API y el contenedor de prueba. Verificar: `psql -l` sin la base; 3300 y 5173 como estaban.
-- [ ] 4.4 Al archivar: sincronizar `openspec/specs/admin-analytics-dashboard/spec.md`, mover el change a `openspec/changes/archive/` y marcar `fix-admin-duplicate-analytics-request` en el Roadmap de `CLAUDE.md` con la fecha. Verificar: el ítem del Roadmap en el diff y `validate --all --strict` sin fallas nuevas.
+- [x] 4.4 Al archivar: sincronizar `openspec/specs/admin-analytics-dashboard/spec.md`, mover el change a `openspec/changes/archive/` y marcar `fix-admin-duplicate-analytics-request` en el Roadmap de `CLAUDE.md` con la fecha. Verificar: el ítem del Roadmap en el diff y `validate --all --strict` sin fallas nuevas.
