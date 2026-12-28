@@ -88,9 +88,9 @@ frontend/src/
 
 | Disponibilidad (Baseline) | Cómo se usa | Ejemplos |
 |---|---|---|
-| Widely available | Sin fallback | `:has`, container queries, `:user-invalid`, `color-mix`, `clamp` |
-| Newly available | Solo con `@supports` o detección, y un fallback liviano | view transitions, scroll-driven, `light-dark()`, `font-size-adjust`, `content-visibility` |
-| Limited | Solo como mejora que no rompe nada si falta | `text-wrap: pretty`, `field-sizing`, anchor positioning, select personalizable |
+| Widely available | Sin fallback | `:has`, container queries, `:user-invalid`, `color-mix`, `clamp`, `light-dark()`, `text-wrap: balance` |
+| Newly available | Solo con `@supports` o detección, y un fallback liviano | view transitions, scroll-driven, `font-size-adjust`, `content-visibility`, `field-sizing` |
+| Limited | Solo como mejora que no rompe nada si falta | `text-wrap: pretty`, anchor positioning, select personalizable |
 
 - Destino: `browserslist` de `frontend/package.json` (`baseline widely available`, sin Firefox < 128 por Tailwind 4); `build.target` de Vite en `'baseline-widely-available'`. `src/themes/browser-support.spec.ts` verifica que coincidan.
 - `src/themes/browser-support-usage.spec.ts` falla si el CSS propio o una clase arbitraria usa una función Newly available de su lista fuera de `@supports`. Al usar una función nueva, sumala a la lista con su estado en webstatus.dev.
