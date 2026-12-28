@@ -1,6 +1,6 @@
 # Propuesta de re-look visual: portfolio-msaavedra
 
-**Fecha:** 2026-11-25. **Estado:** aprobada; en ejecución (el owner aprobó la dirección el 2026-12-26; F1 hecha en `relook-theme-tokens`).
+**Fecha:** 2026-11-25. **Estado:** aprobada; en ejecución (el owner aprobó la dirección el 2026-12-26; F0 a F3 hechas; el 2026-12-28 adoptó la política de navegadores y metió la F4 y la F5 antes del deploy 1.0.0, ver «Decisiones del owner (2026-12-28)»).
 
 **Recomendación:** quedarse con **shadcn/ui** y re-tematizarlo. Los cambios para el usuario:
 - campos que se ven;
@@ -235,14 +235,27 @@ El primero se midió en F4 y el segundo en F2.
 
 1. **Dirección:** aprobada. «shadcn/ui re-tematizado», con la F6 del plan B para más adelante. Se hacen la F1, la F2 y la F3 (changes `relook-theme-tokens`, `relook-typography-and-controls` y `relook-components`) y después el change 16 del panel (`restyle-admin-shell-and-components`).
 2. **F0 (CSP estricta):** va como change aparte, después; no entra al re-look.
-3. **F5 (view transitions), política de navegadores y momento (preguntas 3, 4 y 5):** siguen abiertas. La F4, la F5 y la F6 no entran todavía.
+3. **F5 (view transitions), política de navegadores y momento (preguntas 3, 4 y 5):** quedaron abiertas ese día; se respondieron el 2026-12-28 (ver «Decisiones del owner (2026-12-28)»). La F6 sigue para más adelante.
 
 **Decisiones del owner (2026-12-27) sobre la F0** (change `enforce-strict-site-csp`):
 
 1. **Fuentes:** las cinco familias (Poppins, Playfair Display, JetBrains Mono, Lora y Merriweather) se alojan en el propio sitio con `@fontsource/*`, bajo demanda y sin bytes en el arranque; se descartó retirarlas del customizador.
 2. **Activación:** la política estricta se activa directa en producción, con vuelta atrás sin reconstruir (`CSP_HEADER=Content-Security-Policy-Report-Only` declarado en `.railway/railway.ts`; `docs/DEPLOY.md` § 9.5). No hay endpoint de reportes de CSP y el manual HTML sigue con Google Fonts (el contenedor `web` no lo sirve).
 
-**Estado (2026-12-27):** el change 16 del backoffice (`restyle-admin-shell-and-components`) aplicó al panel lo hecho en las fases F1 a F3: los tokens propios `admin-light` y `admin-dark`, los controles `--t-control-h-sm` y `-xs`, los estados sin color ni degradado y la tabla apilable. Las preguntas 1 y 2 están respondidas más arriba; las preguntas 3 a 5 siguen abiertas.
+**Estado (2026-12-27):** el change 16 del backoffice (`restyle-admin-shell-and-components`) aplicó al panel lo hecho en las fases F1 a F3: los tokens propios `admin-light` y `admin-dark`, los controles `--t-control-h-sm` y `-xs`, los estados sin color ni degradado y la tabla apilable. Las preguntas 1 y 2 están respondidas más arriba; las preguntas 3 a 5, en la sección siguiente.
+
+## Decisiones del owner (2026-12-28)
+
+1. **Política de navegadores (pregunta 4):** se adopta la propuesta, tal cual está en «Condiciones y supuestos»:
+   - **Baseline Widely available:** se usa sin respaldo;
+   - **Newly available:** solo con `@supports` o detección, y un respaldo liviano;
+   - **Limited:** solo como mejora que no rompe nada si falta.
+
+   Va a `CLAUDE.md` y a `browserslist`. Change `adopt-browser-support-policy`.
+2. **F4 y F5 (preguntas 3 y 5):** entran **ahora, antes del deploy 1.0.0**. La F4 es el change `relook-motion` y la F5, `relook-view-transitions`, apilado sobre la F4.
+3. **Regla de descarte de la F5:** si la mediana del LCP sube más de 100 ms respecto de la línea base de la F4 (umbral elegido por el owner el 2026-12-28) o la mediana de Performance de `perf:check` baja de 85, la F5 se descarta y queda solo un fundido, o nada.
+
+**Estado (2026-12-28):** las cinco preguntas de abajo están respondidas. Quedan por hacer la F4, la F5 y la política (tres changes en orden: `adopt-browser-support-policy`, `relook-motion` y `relook-view-transitions`) y, más adelante, la F6.
 
 ## Lo que tenés que decidir
 

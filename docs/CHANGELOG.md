@@ -11,6 +11,15 @@ F4 del re-look: la entrada de las secciones pasa a CSS donde el navegador lo per
 - **Primer commit aparte.** `content-visibility` detrás de `supports-[…]:` (el mismo cambio que `adopt-browser-support-policy`, para que las dos ramas no choquen).
 - **Manual.** TC-75, sin capturas. Medido: `perf:check` (5 corridas, base de ejemplo, mobile) con Performance 95, LCP 2,7 s y CLS 0,002 en las tres páginas públicas.
 
+## Update — Diciembre 2026 (`adopt-browser-support-policy`)
+
+Se adopta la política de navegadores del re-look (pregunta 4, decisión del owner del 2026-12-28). **Solo frontend y documentación**: sin cambios en el backend, la base, `openapi.json`, el CI ni el manual.
+
+- **Destino declarado.** `browserslist` en `frontend/package.json` (`baseline widely available`, `not firefox < 128`; hoy Chrome y Edge 125, Firefox 128, Safari e iOS 17.5) y `build.target: 'baseline-widely-available'` en `vite.config.ts`. `browserslist` pasa a `devDependency` directa.
+- **Dos tests.** `browser-support.spec.ts` verifica la consulta y que su piso no quede por debajo del destino de Vite 8 ni del de Tailwind 4; `browser-support-usage.spec.ts` falla si el CSS propio o una clase arbitraria usa una función Newly available de su lista (scroll-driven, view transitions, `font-size-adjust`, `content-visibility`) sin `@supports`, o si se llama a `startViewTransition` sin detección.
+- **Código en regla.** `MotionSection` aplica `content-visibility` y `contain-intrinsic-size` solo con `supports-[content-visibility:auto]:`.
+- **`CLAUDE.md`.** Subsección «Política de navegadores» y una línea en «Decisiones tomadas».
+
 ## Update — Diciembre 2026 (`fix-radix-popper-region`)
 
 `a11y:check` deja de informar `region` sobre los menús y tooltips de Radix y pasa a bloquear cualquier contenido suelto fuera de landmarks. **Solo el script de calidad**: sin cambios en `frontend/src`, el backend, la base, `openapi.json` ni `.railway/`.
