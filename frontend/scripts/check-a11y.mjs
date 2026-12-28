@@ -1116,7 +1116,10 @@ const ERROR_ENTRIES = {
       await page.keyboard.press('Escape');
       const closed = await waitFor(page, () => document.querySelector('[role="dialog"]') === null);
       if (!closed) problems.push('Escape no cerró el diálogo');
-      const returned = await page.evaluate(
+      // Radix devuelve el foco al disparador después de desmontar el diálogo: se espera en vez de
+      // leerlo una sola vez, que en el runner a veces llegaba antes que el foco.
+      const returned = await waitFor(
+        page,
         () => document.activeElement?.textContent?.trim() === 'Proponer traducción',
       );
       if (!returned) problems.push('el foco no volvió a «Proponer traducción»');
