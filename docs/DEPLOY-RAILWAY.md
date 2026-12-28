@@ -26,8 +26,8 @@ flowchart LR
 - [ ] Cuenta de Railway con el plan **Hobby** (USD 5 incluidos; el costo es por uso).
 - [ ] **Railway CLI 5.49.1 o posterior** (`railway --version`; probada con 5.75.0) y `railway login`. La app de GitHub de Railway instalada con acceso al repositorio.
 - [ ] `main` al día con este cambio (trae `.railway/`). Desde la raíz: `npm ci --prefix .railway` (instala el paquete `railway` que evalúa el archivo).
-- [ ] **El CI del último commit de `main` en verde** (pestaña *Actions* de GitHub: backend, frontend, `web-quality` e `Infra · IaC de Railway (sin red)`). El repositorio es **público** y `main` tiene *required checks*; además los dos servicios nacen con *Wait for CI* (`checkSuites` en `railway.ts`): Railway espera al CI antes de desplegar.
-- [ ] `openspec/changes/` con **solo `archive/`**: `polish-pre-deploy-cleanup`, `add-ai-foundation` y `prepare-deploy-1-0-0` ya están archivados; falta archivar `migrate-railway-iac` después de su merge. Ningún change a medio implementar en `main`.
+- [ ] **El CI del último commit de `main` en verde** (pestaña *Actions* de GitHub: los 9 checks requeridos de `main`, es decir backend lint/build y e2e, frontend, las cinco piernas de `web-quality` —`a11y`, `a11y-example`, `a11y-admin-light`, `a11y-ai` y `lighthouse`— e `Infra · IaC de Railway (sin red)`). El repositorio es **público** y `main` tiene *required checks*; además los dos servicios nacen con *Wait for CI* (`checkSuites` en `railway.ts`): Railway espera al CI antes de desplegar.
+- [ ] `openspec/changes/` con **solo `archive/`**: `polish-pre-deploy-cleanup`, `add-ai-foundation`, `prepare-deploy-1-0-0` y `migrate-railway-iac` ya están archivados, igual que los del backoffice 2.0 y el re-look (F0 a F5, más la política de navegadores). Ningún change a medio implementar en `main`.
 - [ ] En tu máquina: Node 22, `git`, **Docker** (para la prueba de restauración del paso 9) y el `.env` de `backend/` apuntando a **tu base local**, nunca a producción.
 - [ ] Un gestor de contraseñas abierto: ahí van los secretos del paso 1.
 - [ ] Cuenta de GitHub para pedir `mjsaavedra.is-a.dev` (paso 6). Mientras el PR de is-a.dev no esté aprobado, los pasos 1 a 5 se pueden hacer y mirar el sitio con el dominio generado `*.up.railway.app` del servicio `web` (paso 5); el `FRONTEND_URL` ya lleva el dominio final, así que hasta que exista el `canonical` y el sitemap apuntan a un dominio que todavía no resuelve (no importa antes del lanzamiento). Los pasos 6 a 8 quedan para cuando el dominio exista.
@@ -286,6 +286,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" -X POST "$SITIO/api/auth/login" -H 'Conte
 
 - [ ] Logs de `api` y `web` (panel): JSON con `reqId`, sin contraseñas ni tokens.
 - [ ] Abrir el sitio, entrar a `/admin` con el email y la contraseña del paso 4 y mirar un perfil.
+- [ ] **CSP estricta en el navegador** (TC-74), con DevTools abierto en la pestaña *Console*: recorrer un perfil, cambiar de perfil desde el menú (view transition de la F5), abrir un `Select` del panel y el customizador con un tema de fuente alojada (Poppins, Playfair Display, JetBrains Mono, Lora o Merriweather). **Cero** mensajes «Refused to apply / load … Content Security Policy» y las fuentes llegan de `/assets/` del propio dominio (pestaña *Network*, sin `fonts.googleapis.com`). Si aparece alguno, la vuelta atrás es `CSP_HEADER` (paso 5).
 
 Contra el dominio de la API (el generado con `railway domain --service api`, si lo creaste), donde se ve la respuesta cruda:
 
@@ -616,7 +617,7 @@ Una página para tachar en el día del deploy. Cada fila apunta al paso numerado
 | Hecho | Qué | Criterio de verificación |
 |---|---|---|
 | [ ] | [Paso 0](#0-antes-de-empezar): cuenta Hobby, CLI ≥ 5.49.1, `npm ci --prefix .railway`, CI de `main` en verde | pestaña *Actions*: backend, frontend, `web-quality` e `Infra · IaC de Railway (sin red)` en verde en el último commit |
-| [ ] | `openspec/changes/` solo con `archive/` (se archivaron `polish-pre-deploy-cleanup`, `add-ai-foundation`, `prepare-deploy-1-0-0` y `migrate-railway-iac`) | `ls openspec/changes` muestra solo `archive` |
+| [ ] | `openspec/changes/` solo con `archive/` (se archivaron `polish-pre-deploy-cleanup`, `add-ai-foundation`, `prepare-deploy-1-0-0`, `migrate-railway-iac`, el backoffice 2.0 y el re-look F0 a F5) | `ls openspec/changes` muestra solo `archive` |
 | [ ] | [Paso 1](#1-secretos--1): función `New-Secret` y contraseña del administrador, directo al gestor | la contraseña en el gestor; ningún valor en un archivo del repo |
 
 ### Fase 2. Servicios
@@ -633,7 +634,7 @@ Una página para tachar en el día del deploy. Cada fila apunta al paso numerado
 | [ ] | [Paso 3](#3-servicio-api--95): `railway.ts` declara `NODE_ENV=production` y `FRONTEND_URL=https://mjsaavedra.is-a.dev` (sin barra); `ANALYTICS_SALT` cargada por CLI | la API arranca; sin `ANALYTICS_SALT` o con barra final, el log nombra la variable y no arranca |
 | [ ] | Secretos sellados | los secretos ya no se ven en el panel; `railway.ts` los declara con `preserve()` |
 | [ ] | [Paso 5](#5-servicio-web--4--95): `API_ORIGIN=http://api.railway.internal:8080` (lo declara `railway.ts`) y **sin** `VITE_API_URL` | `curl.exe -s https://<dominio-de-web>/health` devuelve JSON |
-| [ ] | Variables `INTEGRATIONS_*`, `GITHUB_*`, `AI_*` y `ANTHROPIC_API_KEY` **sin definir** | no figuran en `railway.ts` ni en las variables de `api` |
+| [ ] | Variables `INTEGRATIONS_*`, `GITHUB_*`, `AI_*` y `ANTHROPIC_API_KEY` **sin definir** en `api`, y `CSP_HEADER` **sin definir** en `web` | no figuran en `railway.ts` ni en las variables de los servicios; sin `CSP_HEADER` la CSP bloquea (la vuelta atrás la declara solo si hace falta) |
 
 ### Fase 4. Primer deploy
 
@@ -660,7 +661,7 @@ Una página para tachar en el día del deploy. Cada fila apunta al paso numerado
 
 | Hecho | Qué | Criterio de verificación |
 |---|---|---|
-| [ ] | [Paso 7](#7-verificación-completa--5): health, `/health/live`, robots, sitemap, error sin stack, Swagger cerrado, CSP | cada comando da lo que dice su comentario; la CSP trae `style-src 'self' 'sha256-…'` sin `'unsafe-inline'` |
+| [ ] | [Paso 7](#7-verificación-completa--5): health, `/health/live`, robots, sitemap, error sin stack, Swagger cerrado, CSP | cada comando da lo que dice su comentario; la CSP trae `style-src 'self' 'sha256-…'` sin `'unsafe-inline'`; en el navegador, cero violaciones de CSP y fuentes propias |
 | [ ] | Cookie de sesión | `Set-Cookie` con `HttpOnly`, `Secure` y `SameSite=Strict` |
 | [ ] | Límite del login e IP real (7a, 7b y 7c) | seis intentos: cinco 401 y un 429; desde otra red, 401; el `X-Real-IP` falso no evade el límite |
 | [ ] | [Paso 8](#8-vistas-previas-de-los-links): LinkedIn, Slack y Rich Results | tarjetas distintas por perfil; `ProfilePage` sin errores |
