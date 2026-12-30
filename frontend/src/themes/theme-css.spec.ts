@@ -160,7 +160,7 @@ describe('theme.css (D8 de relook-theme-tokens)', () => {
       );
       expect(media).toMatch(/\[data-motion='scroll'\]\s*\{/);
       expect(media).toMatch(/animation-timeline:\s*view\(\)/);
-      expect(media).toMatch(/animation-range:\s*entry 0% entry 40%/);
+      expect(media).toMatch(/animation-range:\s*entry 0% entry 20%/);
       expect(media).toMatch(/animation:\s*t-enter var\(--t-ease-out\) both/);
 
       // Ninguna regla estática oculta `scroll`: fuera del keyframe, del @supports y de impresión no aparece.
@@ -222,6 +222,37 @@ describe('theme.css (D8 de relook-theme-tokens)', () => {
 
     it('no agrega <style> ni atributos style (CSP estricta)', () => {
       expect(CSS).not.toMatch(/<style|style=/);
+    });
+  });
+
+  describe('indicio de carga del cambio de perfil (D2 de polish-motion-range-and-nav-pending)', () => {
+    const sinComentarios = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+
+    it('la barra es de 3 px, usa el ink del acento y no tiene colores literales', () => {
+      const base = /\.t-progress\s*\{([^}]*)\}/.exec(sinComentarios)?.[1] ?? '';
+      expect(base).toMatch(/position:\s*absolute/);
+      expect(base).toMatch(/bottom:\s*0/);
+      expect(base).toMatch(/height:\s*3px/);
+      const tramo = /\.t-progress::before\s*\{([^}]*)\}/.exec(sinComentarios)?.[1] ?? '';
+      expect(tramo).toMatch(/background-color:\s*var\(--t-accent-ink\)/);
+      expect(literalColorLines(`${base}\n${tramo}`)).toEqual([]);
+    });
+
+    it('sin animación por defecto: el tramo se mueve solo con movimiento permitido', () => {
+      const media = blockAfter(
+        sinComentarios,
+        '@media screen and (prefers-reduced-motion: no-preference) {\n  .t-progress',
+      );
+      expect(media).toMatch(/\.t-progress::before\s*\{[^}]*animation:\s*t-progress/);
+      // Fuera de ese bloque ninguna regla del indicio anima: con `reduce` queda una barra quieta.
+      const fuera = sinComentarios.replace(media, '');
+      expect(fuera).not.toMatch(/animation:\s*t-progress/);
+    });
+
+    it('en impresión no se muestra', () => {
+      expect(blockAfter(sinComentarios, '@media print')).toMatch(
+        /\.t-progress\s*\{\s*display:\s*none/,
+      );
     });
   });
 });

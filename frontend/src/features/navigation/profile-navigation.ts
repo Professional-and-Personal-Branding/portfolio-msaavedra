@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type MouseEvent, useCallback, useContext, useRef, useState } from 'react';
+import { type MouseEvent, useCallback, useContext, useRef } from 'react';
 import { UNSAFE_DataRouterContext, useLocation, useNavigate } from 'react-router';
 import { useLocale } from '@/shared/i18n/use-locale';
 import type { ProfileLink } from '@/shared/lib/profile-link';
@@ -8,6 +8,7 @@ import {
   curatedProfileQueryKey,
   fetchCuratedProfile,
 } from '../curated-view/hooks/use-curated-profile';
+import { usePendingProfileStore } from './pending-profile-store';
 
 /** Estado de la ubicación que pide mover el foco al título del perfil nuevo (D4). */
 export const PROFILE_NAV_STATE = { focusProfileHeading: true } as const;
@@ -16,9 +17,6 @@ export const PROFILE_NAV_STATE = { focusProfileHeading: true } as const;
 export const PROFILE_FETCH_TIMEOUT_MS = 1000;
 
 const STALE_TIME_MS = 5 * 60 * 1000;
-
-/** Último clic que tomó la navegación; vale para todos los enlaces (gana el último destino). */
-let latestAttempt = 0;
 
 export interface ProfileNavigation {
   /**
@@ -52,7 +50,7 @@ export function useProfileNavigation(): ProfileNavigation {
   const { locale } = useLocale();
   // Sin `ThemeProvider` (tests de piezas sueltas) no hay animaciones: el enlace navega como siempre.
   const animationsEnabled = useContext(ThemeContext)?.animationsEnabled ?? false;
-  const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+  const pendingSlug = usePendingProfileStore((state) => state.pendingSlug);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // El temporizador no se limpia al desmontar: el menú se cierra al elegir y desmonta el enlace, y
@@ -81,8 +79,8 @@ export function useProfileNavigation(): ProfileNavigation {
       }
 
       event.preventDefault();
-      const current = ++latestAttempt;
-      setPendingSlug(slug);
+      const { start, finish } = usePendingProfileStore.getState();
+      const current = start(slug);
       if (timer.current) clearTimeout(timer.current);
 
       const arrived = queryClient
@@ -102,8 +100,7 @@ export function useProfileNavigation(): ProfileNavigation {
       void Promise.race([arrived, expired]).then((ok) => {
         if (timer.current) clearTimeout(timer.current);
         // Un clic posterior ya tomó la navegación: gana el último destino.
-        setPendingSlug(null);
-        if (latestAttempt !== current) return;
+        if (!finish(current)) return;
         if (ok && dataRouter) {
           void dataRouter.navigate(to, { viewTransition: true, state: PROFILE_NAV_STATE });
         } else {
