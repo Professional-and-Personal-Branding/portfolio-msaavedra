@@ -1,5 +1,13 @@
 # CHANGELOG — Datos del Portafolio
 
+## Update — Diciembre 2026 (`polish-motion-range-and-nav-pending`)
+
+Dos ajustes chicos que quedaron de la F4 y la F5 del re-look. **Solo frontend** (más `MANUAL.md` y `PROPUESTA-RELOOK.md`): sin cambios en el backend, la base, `openapi.json`, la CSP ni el contrato.
+
+- **Fundido más corto.** La entrada scroll-driven pasa de `animation-range: entry 0% entry 40%` a `entry 0% entry 20%`. Con 40 %, una sección que asoma en el pliegue del móvil (`#stats` de `/ejemplo-backend`) se medía con la opacidad en 0,85 y su `text-text-dim` daba 4,42:1: Lighthouse Accessibility 96. El rango se eligió midiendo con axe sobre 101 alturas de viewport (la ventana de fallo baja de 30 a 14 px de pliegue) y 20 % deja la entrada perceptible. Con el cambio, Accessibility 100 en las tres páginas públicas; Performance 95, 95 y 96, LCP 2,7, 2,7 y 2,4 s y CLS 0,002, sin cambios.
+- **Indicio de carga al cambiar de perfil.** La espera de `useProfileNavigation` pasa a un store de Zustand (`pending-profile-store.ts`) y la barra superior muestra, pasados 150 ms, una barra indeterminada de 3 px en su borde inferior (`role="progressbar"`, «Cargando perfil» o *Loading profile*), con `aria-busy` en el `<header>`. En escritorio Radix cierra el menú al elegir y el enlace en espera desaparecía; ahora la espera sigue a la vista. Color `--t-accent-ink`, estática sin movimiento permitido, oculta al imprimir y sin estilos en línea (CSP). Un clic posterior ya no pierde el `aria-busy` por la limpieza del intento anterior.
+- **Manual.** TC-76 suma el paso 9 (indicio de carga).
+
 ## Update — Diciembre 2026 (`relook-view-transitions`)
 
 F5 del re-look: el cambio de perfil desde el menú o desde el nombre de la barra se hace con una view transition, con el perfil nuevo ya cargado, y el foco va al título. **Solo frontend** (más `check-a11y.mjs`, `MANUAL.md` y `PROPUESTA-RELOOK.md`): sin cambios en el backend, la base, `openapi.json`, la CSP ni el CI.

@@ -102,6 +102,8 @@ Mismo esquema `Theme.tokens`. Lo nuevo es derivado: se calcula en `css-vars.ts`,
 @keyframes t-enter { from { opacity: 0; translate: 0 20px; } to { opacity: 1; translate: none; } }
 ```
 
+> **Actualización (2026-12-30, `polish-motion-range-and-nav-pending`).** El tramo implementado es `animation-range: entry 0% entry 20%`: con 40 %, una sección que asoma en el pliegue del móvil se medía con opacidad parcial y su texto atenuado bajaba de 4,5:1 (Lighthouse Accessibility 96). Ver el `design.md` del change.
+
 **Contraste medido** de `--t-border-strong` contra bg, bgSoft y card:
 
 | Preset | Color | Mínimo |

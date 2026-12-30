@@ -1,0 +1,10 @@
+Chrome 159 (puppeteer-core), 1280 x 800, imagen de frontend/Dockerfile, base de ejemplo; GET de
+/api/curated-profiles/ejemplo-backend demorado 2,5 s por intercepcion de red. Home -> Perfiles -> Backend.
+
+normal : a los 60 ms sin barra; a los ~410 ms: role=progressbar "Loading profile" (el navegador esta en ingles), 3 px de alto
+         pegada al borde inferior del <header>, header aria-busy="true", menu ya cerrado, color rgb(56, 189, 248)
+         (--t-accent-ink), animation-name t-progress, sin atributo style. Al llegar: /ejemplo-backend, sin barra
+         y sin aria-busy. Violaciones de CSP: 0.
+rapida : respuesta sin demora: la barra nunca aparece. Violaciones de CSP: 0.
+reduce : prefers-reduced-motion emulado: el enlace navega sin esperar (animationsEnabled es falso), no hay
+         espera y por lo tanto no hay barra. Violaciones de CSP: 0.
