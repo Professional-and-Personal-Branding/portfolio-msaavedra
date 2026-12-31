@@ -8,6 +8,7 @@ import { DeferredMenu } from './DeferredMenu';
 import { LazyProfileMenu, LazyThemeSwitcher } from './lazy-menus';
 import { LayoutSwitcher } from './LayoutSwitcher';
 import { LocaleSwitcher } from './LocaleSwitcher';
+import { ProfileLoadingBar } from './ProfileLoadingBar';
 import { PROFILE_NAV_STATE, useProfileNavigation } from './profile-navigation';
 import { MobileMenuTrigger, ProfilesTrigger, ThemeTrigger } from './menu-triggers';
 
@@ -43,7 +44,11 @@ export function TopBar({
   const home = useProfileLink('all');
   const { onProfileLinkClick, pendingSlug } = useProfileNavigation();
   return (
-    <header className="vt-topbar sticky top-0 z-40 border-b border-border glass print:hidden">
+    <header
+      aria-busy={pendingSlug !== null || undefined}
+      className="vt-topbar sticky top-0 z-40 border-b border-border glass print:hidden"
+    >
+      <ProfileLoadingBar />
       <div className="mx-auto flex w-full max-w-(--t-max-width) items-center gap-2 px-4 py-3 md:px-6">
         <Link
           to={home}

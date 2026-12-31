@@ -205,6 +205,36 @@ describe('cambio de perfil con view transition (D1 y D2 de relook-view-transitio
     await screen.findByRole('heading', { level: 1, name: 'Nombre de perfil-3' });
   });
 
+  it('Indicio de carga en escritorio: el menú se cierra y la barra superior sigue mostrando la espera (D2 de polish-motion-range-and-nav-pending)', async () => {
+    stubViewTransition();
+    serveProfiles([], 900);
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await openMenuAndPick(user, /Perfil 3/);
+
+    // Radix cerró el menú y desmontó el enlace: lo único que queda es la barra.
+    expect(screen.queryByRole('menuitem', { name: /Perfil 3/ })).toBeNull();
+    const bar = await screen.findByRole('progressbar', { name: 'Cargando perfil' });
+    expect(bar.closest('header')).toHaveAttribute('aria-busy', 'true');
+
+    await screen.findByRole('heading', { level: 1, name: 'Nombre de perfil-3' });
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
+    expect(screen.getByRole('banner')).not.toHaveAttribute('aria-busy');
+  });
+
+  it('Respuesta rápida: el indicio no llega a mostrarse', async () => {
+    stubViewTransition();
+    serveProfiles([], 20);
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await openMenuAndPick(user, /Perfil 3/);
+    await screen.findByRole('heading', { level: 1, name: 'Nombre de perfil-3' });
+
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
   it('Un segundo clic gana: se navega al último destino', async () => {
     const start = stubViewTransition();
     serveProfiles([], 800);

@@ -1,0 +1,17 @@
+Barrido de rangos con axe (color-contrast) sobre la imagen de frontend/Dockerfile, base de ejemplo,
+ancho 412, alturas de viewport de 600 a 1000 px cada 4 (101 alturas). Cada rango inyectado con
+setBypassCSP. Cifra: alturas con al menos un nodo en violacion.
+
+rango        /ejemplo-backend   /   /ejemplo-backend?lang=en&theme=modern-dark&layout=sidebar
+entry 40%          7            8                 20
+entry 30%          6            5                 13
+entry 25%          5            5                 11
+entry 20%          5            5                  9
+entry 15%          4            3                  7
+entry 10%          1            2                  6
+
+Ventana de fallo en /ejemplo-backend, alturas de 780 a 850 px cada 1 (px de altura con violacion):
+40%: 787-816 (30) · 25%: 787-804 (18) · 20%: 787-800 (14) · 15%: 787-797 (11) · 10%: 787-793 (7)
+
+Avance de #stats en 412 x 823 (viewport de Lighthouse), imagen anterior / nueva:
+/ 0,385 (opacidad 0,9998 / 1) · /ejemplo-backend 0,151 -> 0,158 (opacidad 0,902 / 0,994) · sidebar contact 0,308 (0,993 / 1)
